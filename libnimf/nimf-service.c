@@ -159,7 +159,7 @@ nimf_service_change_engine (NimfService *service,
 
   NimfServiceClass *class = NIMF_SERVICE_GET_CLASS (service);
 
-  if (class->change_engine_by_id)
+  if (class->change_engine)
     class->change_engine (service, engine_id, method_id);
 }
 
