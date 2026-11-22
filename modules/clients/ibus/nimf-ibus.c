@@ -26,11 +26,13 @@ preedit_changed (NimfIM *im, IBusEngine *engine)
   gint cursor = 0;
   nimf_im_get_preedit_string (im, &text, &attrs, &cursor);
   IBusText *preedit = ibus_text_new_from_string (text);
+  /* A double underline marks the highlighted segment without fixed colors. */
   for (guint i = 0; attrs && attrs[i]; i++)
-    if (attrs[i]->type == NIMF_PREEDIT_ATTR_UNDERLINE)
-      ibus_text_append_attribute (preedit, IBUS_ATTR_TYPE_UNDERLINE,
-                                  IBUS_ATTR_UNDERLINE_SINGLE,
-                                  attrs[i]->start_index, attrs[i]->end_index);
+    ibus_text_append_attribute (preedit, IBUS_ATTR_TYPE_UNDERLINE,
+                                attrs[i]->type == NIMF_PREEDIT_ATTR_HIGHLIGHT
+                                  ? IBUS_ATTR_UNDERLINE_DOUBLE
+                                  : IBUS_ATTR_UNDERLINE_SINGLE,
+                                attrs[i]->start_index, attrs[i]->end_index);
   ibus_engine_update_preedit_text (engine, preedit, cursor, *text != '\0');
   nimf_preedit_attr_freev (attrs);
 }
@@ -108,6 +110,24 @@ reset (IBusEngine *engine)
   nimf_im_reset (((NimfIBusEngine *) engine)->im);
 }
 
+/* Mutter sends global stage coordinates, which Nimf windows use as root
+ * coordinates. Surface-relative locations cannot be placed, so the
+ * set_cursor_location_relative vfunc stays unhandled. */
+static void
+set_cursor_location (IBusEngine *engine, gint x, gint y, gint w, gint h)
+{
+  NimfRectangle area = { x, y, w, h };
+  nimf_im_set_cursor_location (((NimfIBusEngine *) engine)->im, &area);
+}
+
+/* Without client preedit support, Nimf shows its own preedit window. */
+static void
+set_capabilities (IBusEngine *engine, guint caps)
+{
+  nimf_im_set_use_preedit (((NimfIBusEngine *) engine)->im,
+                           (caps & IBUS_CAP_PREEDIT_TEXT) != 0);
+}
+
 static void
 dispose (GObject *object)
 {
@@ -125,6 +145,8 @@ nimf_ibus_engine_class_init (NimfIBusEngineClass *klass)
   klass->focus_in = focus_in;
   klass->focus_out = focus_out;
   klass->reset = reset;
+  klass->set_cursor_location = set_cursor_location;
+  klass->set_capabilities = set_capabilities;
 }
 
 static void
