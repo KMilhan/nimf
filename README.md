@@ -133,6 +133,25 @@ After installation:
 
 **Reference**: [How to use Nimf in GNOME](https://nimfsoft.art/support/how-to-use-nimf-in-gnome/)
 
+### GNOME on Wayland
+
+Some Wayland native apps send input only through GNOME, which passes it to
+IBus. JetBrains IDEs in Wayland mode, Chromium, and Electron apps are examples.
+These apps ignore `GTK_IM_MODULE` and `QT_IM_MODULE`, so Nimf reaches them
+through its IBus engine (built when `ibus-1.0` is available).
+
+Add Nimf as the only input source:
+
+```bash
+gsettings set org.gnome.desktop.input-sources sources "[('ibus', 'nimf')]"
+```
+
+Or add it in **Settings → Keyboard → Input Sources → Other → Nimf**.
+
+Keep Nimf as the only input source and switch languages with Nimf hotkeys or
+the tray icon. Another GNOME input source next to Nimf adds a second switching
+layer, and keys stop reaching Nimf while that source is active.
+
 ## 🔧 Build from Source
 
 ### Quick Start

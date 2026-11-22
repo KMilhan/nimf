@@ -199,6 +199,25 @@ export XMODIFIERS="@im=nimf"
 export GTK4_IM_MODULE=nimf
 ```
 
+#### GNOME Wayland
+
+일부 Wayland 네이티브 앱은 입력을 GNOME에만 보내고, GNOME은 이를 IBus로
+넘깁니다. Wayland 모드의 JetBrains IDE, Chromium, Electron 앱이 그렇습니다.
+이 앱들은 `GTK_IM_MODULE`, `QT_IM_MODULE`을 쓰지 않으므로 Nimf의 IBus
+엔진(`ibus-1.0`이 있을 때 빌드됨)으로 입력합니다.
+
+입력 소스를 Nimf 하나로 지정합니다:
+
+```bash
+gsettings set org.gnome.desktop.input-sources sources "[('ibus', 'nimf')]"
+```
+
+또는 **설정 → 키보드 → 입력 소스 → 기타 → Nimf**에서 추가합니다.
+
+입력 소스는 Nimf 하나만 두고, 언어 전환은 Nimf 단축키나 트레이 아이콘으로
+합니다. 다른 GNOME 입력 소스를 함께 두면 전환 단계가 둘로 나뉘고, 그 소스가
+선택된 동안에는 키가 Nimf에 전달되지 않습니다.
+
 ## 🔧 소스에서 빌드
 
 ### Docker 기반 패키지 빌드 (권장)
