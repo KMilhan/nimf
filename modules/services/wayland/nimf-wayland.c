@@ -72,6 +72,7 @@ nimf_wayland_clear_context (NimfWayland *wayland)
   g_clear_pointer (&wayland->context, zwp_input_method_context_v1_destroy);
   g_clear_pointer (&wayland->state, xkb_state_unref);
   g_clear_pointer (&wayland->keymap, xkb_keymap_unref);
+  g_clear_pointer (&wayland->surrounding_text, g_free);
 }
 
 static void nimf_wayland_stop (NimfService *service)
@@ -194,20 +195,42 @@ nimf_wayland_source_new (NimfWayland *wayland)
 }
 
 static void
-handle_surrounding_text (G_GNUC_UNUSED void *data,
+handle_surrounding_text (void *data,
                          G_GNUC_UNUSED struct zwp_input_method_context_v1 *context,
-                         G_GNUC_UNUSED const char *text,
-                         G_GNUC_UNUSED uint32_t cursor,
+                         const char *text,
+                         uint32_t    cursor,
                          G_GNUC_UNUSED uint32_t anchor)
 {
   g_debug (G_STRLOC ": %s", G_STRFUNC);
+
+  NimfWayland *wayland = data;
+
+  g_clear_pointer (&wayland->surrounding_text, g_free);
+
+  /* Keep only text whose cursor sits on a character boundary. */
+  if (text == NULL || !g_utf8_validate (text, -1, NULL) ||
+      cursor > strlen (text) ||
+      (text[cursor] & 0xc0) == 0x80)
+    return;
+
+  wayland->surrounding_text   = g_strdup (text);
+  wayland->surrounding_cursor = cursor;
 }
 
 static void
-handle_reset (G_GNUC_UNUSED void *data,
+handle_reset (void *data,
               G_GNUC_UNUSED struct zwp_input_method_context_v1 *context)
 {
   g_debug (G_STRLOC ": %s", G_STRFUNC);
+
+  NimfWayland *wayland = data;
+  struct zwp_input_method_context_v1 *active = wayland->context;
+
+  /* The client already replaced the preedit with its commit text, so drop
+   * the engine state without sending a commit or preedit. */
+  wayland->context = NULL;
+  nimf_service_ic_reset (NIMF_SERVICE_IC (wayland->wic));
+  wayland->context = active;
 }
 
 static void
@@ -350,8 +373,6 @@ input_method_keyboard_key (void *data,
 
   NimfWayland *wayland = data;
   uint32_t code;
-  uint32_t num_syms;
-  const xkb_keysym_t *syms;
   xkb_keysym_t sym;
   enum wl_keyboard_key_state state = state_w;
   guint32 modifiers;
@@ -361,11 +382,8 @@ input_method_keyboard_key (void *data,
     return;
 
   code = key + 8;
-  num_syms = xkb_state_key_get_syms (wayland->state, code, &syms);
-
-  sym = XKB_KEY_NoSymbol;
-  if (num_syms == 1)
-    sym = syms[0];
+  /* Unlike xkb_state_key_get_syms(), this applies Caps Lock capitalization. */
+  sym = xkb_state_key_get_one_sym (wayland->state, code);
 
   event = nimf_event_new (NIMF_EVENT_NOTHING);
 
@@ -438,8 +456,8 @@ input_method_keyboard_modifiers (void *data,
     wayland->modifiers |= NIMF_META_MASK;
 
   zwp_input_method_context_v1_modifiers (context, serial,
-                                         mods_depressed, mods_depressed,
-                                         mods_latched, group);
+                                         mods_depressed, mods_latched,
+                                         mods_locked, group);
 }
 
 static const struct wl_keyboard_listener input_method_keyboard_listener = {
@@ -468,6 +486,8 @@ input_method_activate (void *data,
   wl_keyboard_add_listener (wayland->keyboard,
                             &input_method_keyboard_listener,
                             wayland);
+  /* Lets the tray and hotkeys target this context. */
+  nimf_service_ic_focus_in (NIMF_SERVICE_IC (wayland->wic));
 }
 
 static void
@@ -483,6 +503,7 @@ input_method_deactivate (void *data,
     return;
 
   nimf_service_ic_reset (NIMF_SERVICE_IC (wayland->wic));
+  nimf_service_ic_focus_out (NIMF_SERVICE_IC (wayland->wic));
   nimf_wayland_clear_context (wayland);
 }
 
@@ -579,6 +600,33 @@ static gboolean nimf_wayland_start (NimfService *service)
   return TRUE;
 }
 
+static void
+nimf_wayland_change_engine_by_id (NimfService *service,
+                                  const gchar *engine_id)
+{
+  g_debug (G_STRLOC ": %s", G_STRFUNC);
+
+  NimfWayland *wayland = NIMF_WAYLAND (service);
+
+  if (wayland->wic)
+    nimf_service_ic_change_engine_by_id (NIMF_SERVICE_IC (wayland->wic),
+                                         engine_id);
+}
+
+static void
+nimf_wayland_change_engine (NimfService *service,
+                            const gchar *engine_id,
+                            const gchar *method_id)
+{
+  g_debug (G_STRLOC ": %s", G_STRFUNC);
+
+  NimfWayland *wayland = NIMF_WAYLAND (service);
+
+  if (wayland->wic)
+    nimf_service_ic_change_engine (NIMF_SERVICE_IC (wayland->wic),
+                                   engine_id, method_id);
+}
+
 static const gchar *
 nimf_wayland_get_id (NimfService *service)
 {
@@ -594,7 +642,7 @@ nimf_wayland_init (NimfWayland *wayland)
 {
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
-  wayland->id = g_strdup ("nimf-wayland");
+  wayland->id = g_strdup (NIMF_WAYLAND_ID);
 }
 
 static void
@@ -623,6 +671,8 @@ nimf_wayland_class_init (NimfWaylandClass *class)
   service_class->start     = nimf_wayland_start;
   service_class->stop      = nimf_wayland_stop;
   service_class->is_active = nimf_wayland_is_active;
+  service_class->change_engine       = nimf_wayland_change_engine;
+  service_class->change_engine_by_id = nimf_wayland_change_engine_by_id;
 
   object_class->finalize = nimf_wayland_finalize;
 }

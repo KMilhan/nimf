@@ -45,6 +45,8 @@
 #define NIMF_IS_WAYLAND_CLASS(class)  (G_TYPE_CHECK_CLASS_TYPE ((class), NIMF_TYPE_WAYLAND))
 #define NIMF_WAYLAND_GET_CLASS(obj)   (G_TYPE_INSTANCE_GET_CLASS ((obj), NIMF_TYPE_WAYLAND, NimfWaylandClass))
 
+#define NIMF_WAYLAND_ID "nimf-wayland"
+
 typedef struct _NimfWaylandIC  NimfWaylandIC;
 
 typedef struct _NimfWayland      NimfWayland;
@@ -89,6 +91,10 @@ struct _NimfWayland
   xkb_mod_mask_t meta_mask;
 
   uint32_t serial;
+
+  /* Latest surrounding text from the client; cursor is a byte offset. */
+  gchar   *surrounding_text;
+  guint    surrounding_cursor;
 };
 
 GType nimf_wayland_get_type (void) G_GNUC_CONST;

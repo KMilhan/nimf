@@ -48,6 +48,11 @@ struct _NimfWaylandIC
 {
   NimfServiceIC parent_instance;
   NimfWayland *wayland;
+
+  /* Last preedit from the engine, sent again after a surrounding delete. */
+  gchar            *preedit_string;
+  NimfPreeditAttr **preedit_attrs;
+  gint              preedit_cursor;
 };
 
 GType          nimf_wayland_ic_get_type (void) G_GNUC_CONST;

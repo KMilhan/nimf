@@ -1,11 +1,15 @@
 moduledir = $(libdir)/nimf/modules/services
 module_LTLIBRARIES = libnimf-wayland.la
 
-WAYLAND_IM_XML_PATH = `pkg-config --variable=pkgdatadir wayland-protocols`/unstable/input-method/input-method-unstable-v1.xml
+WAYLAND_PROTOCOLS_DIR = `pkg-config --variable=pkgdatadir wayland-protocols`
+WAYLAND_IM_XML_PATH = $(WAYLAND_PROTOCOLS_DIR)/unstable/input-method/input-method-unstable-v1.xml
+# Only the preedit style enum is used from text-input v1.
+WAYLAND_TI_XML_PATH = $(WAYLAND_PROTOCOLS_DIR)/unstable/text-input/text-input-unstable-v1.xml
 
 BUILT_SOURCES = \
 	input-method-unstable-v1-client-protocol.h \
 	input-method-unstable-v1-protocol.c \
+	text-input-unstable-v1-client-protocol.h \
 	$(NULL)
 
 libnimf_wayland_la_SOURCES = \
@@ -31,6 +35,10 @@ input-method-unstable-v1-client-protocol.h:
 input-method-unstable-v1-protocol.c:
 	$(AM_V_GEN) wayland-scanner code < $(WAYLAND_IM_XML_PATH) \
 	                            > input-method-unstable-v1-protocol.c
+
+text-input-unstable-v1-client-protocol.h:
+	$(AM_V_GEN) wayland-scanner client-header < $(WAYLAND_TI_XML_PATH) \
+	                            > text-input-unstable-v1-client-protocol.h
 
 install-data-hook:
 	chmod -x $(DESTDIR)$(moduledir)/libnimf-wayland.so
