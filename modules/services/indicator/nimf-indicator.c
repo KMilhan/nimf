@@ -318,6 +318,8 @@ nimf_indicator_build_menu (NimfIndicator *indicator)
 {
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
+  /* Same backend preference as nimf-candidate.c. */
+  gdk_set_allowed_backends ("x11,wayland");
   if (!gtk_init_check (NULL, NULL))
     return NULL;
 

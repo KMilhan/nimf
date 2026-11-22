@@ -198,6 +198,8 @@ static gboolean nimf_preedit_window_start (NimfService *service)
   if (preedit_window->active)
     return TRUE;
 
+  /* Same backend preference as nimf-candidate.c. */
+  gdk_set_allowed_backends ("x11,wayland");
   if (!gtk_init_check (NULL, NULL))
     return FALSE;
 

@@ -559,6 +559,10 @@ nimf_candidate_start (NimfService *service)
   gint               fixed_height = 32;
   gint               horizontal_space;
 
+  /* GTK3 on Wayland cannot place popups, so prefer Xwayland and fall back
+   * to Wayland. GDK_BACKEND still wins, and children do not inherit this.
+   * Every module that may initialize GTK first does the same. */
+  gdk_set_allowed_backends ("x11,wayland");
   gtk_init (NULL, NULL);
 
   /* gtk entry */
