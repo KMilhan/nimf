@@ -426,12 +426,14 @@ nimf_gtk4_im_context_get_preedit_string (GtkIMContext   *context,
     return;
   }
 
+  gchar *preedit_str = NULL;
   NimfPreeditAttr **nimf_attrs = NULL;
-  nimf_im_get_preedit_string (nimf_context->im, str, &nimf_attrs, cursor_pos);
+  nimf_im_get_preedit_string (nimf_context->im, &preedit_str, &nimf_attrs, cursor_pos);
 
   if (attrs)
   {
     *attrs = pango_attr_list_new ();
+    glong n_chars = g_utf8_strlen (preedit_str, -1);
     if (nimf_attrs)
     {
       for (int i = 0; nimf_attrs[i]; i++)
@@ -452,8 +454,12 @@ nimf_gtk4_im_context_get_preedit_string (GtkIMContext   *context,
         
         if (attr)
         {
-          attr->start_index = nimf_attrs[i]->start_index;
-          attr->end_index = nimf_attrs[i]->end_index;
+          guint start_index = MIN (nimf_attrs[i]->start_index, (guint) n_chars);
+          guint end_index = MIN (nimf_attrs[i]->end_index, (guint) n_chars);
+          attr->start_index = g_utf8_offset_to_pointer (preedit_str,
+                                                        start_index) - preedit_str;
+          attr->end_index = g_utf8_offset_to_pointer (preedit_str,
+                                                     end_index) - preedit_str;
           pango_attr_list_insert (*attrs, attr);
         }
       }
@@ -461,6 +467,10 @@ nimf_gtk4_im_context_get_preedit_string (GtkIMContext   *context,
   }
 
   nimf_preedit_attr_freev (nimf_attrs);
+  if (str)
+    *str = preedit_str;
+  else
+    g_free (preedit_str);
 }
 
 static gboolean
