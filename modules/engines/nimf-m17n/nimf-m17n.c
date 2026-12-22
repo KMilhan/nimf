@@ -170,7 +170,7 @@ nimf_m17n_update_candidate (NimfEngine    *engine,
 
       for (i = 0; i < len; i++)
       {
-        gchar  item[4];
+        gchar  item[7]; /* g_utf8_strncpy () needs up to 6 bytes plus NUL */
         gchar *p = g_utf8_offset_to_pointer (items, i);
         g_utf8_strncpy (item, p, 1);
         nimf_candidatable_append (m17n->candidatable, item, NULL);

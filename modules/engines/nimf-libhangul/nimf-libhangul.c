@@ -407,7 +407,7 @@ nimf_libhangul_filter_event (NimfEngine    *engine,
   {
     if (nimf_candidatable_is_visible (hangul->candidatable) == FALSE)
     {
-      gchar item[4];
+      gchar item[7]; /* g_utf8_strncpy () needs up to 6 bytes plus NUL */
       const char *key = hangul->preedit_string;
       gboolean use_preedit;
 
