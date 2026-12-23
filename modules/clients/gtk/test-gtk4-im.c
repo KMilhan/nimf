@@ -291,7 +291,6 @@ test_surrounding_offsets_and_selection (void)
   GtkIMContext *context = g_object_new (NIMF_GTK4_TYPE_IM_CONTEXT, NULL);
   const gchar *mixed = "a한😀b";
 
-#if GTK_CHECK_VERSION (4, 2, 0)
   /* Cursor byte 8 -> char 3; anchor byte 1 stays byte 1 on simple context. */
   gtk_im_context_set_surrounding_with_selection (context, mixed, -1, 8, 1);
   g_mutex_lock (&server->lock);
@@ -306,7 +305,6 @@ test_surrounding_offsets_and_selection (void)
   g_mutex_lock (&server->lock);
   g_assert_cmpuint (server->surrounding_count, ==, 1);
   g_mutex_unlock (&server->lock);
-#endif
 
   /* Explicit len and out-of-range cursor_index clamp to UTF-8 character count. */
   nimf_gtk4_im_context_set_surrounding (context, mixed, 4, 99);

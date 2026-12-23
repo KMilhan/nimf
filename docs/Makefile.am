@@ -25,7 +25,10 @@ IGNORE_HFILES = \
 	nimf-message-enum-types-private.h \
 	nimf-message-private.h \
 	nimf-module-private.h \
-	nimf-server-private.h
+	nimf-profile-private.h \
+	nimf-server-private.h \
+	nimf-utils-private.h \
+	nimf-xkb-private.h
 
 GTKDOC_LIBS = $(top_builddir)/libnimf/libnimf.la
 

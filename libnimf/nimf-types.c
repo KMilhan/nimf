@@ -40,7 +40,7 @@ nimf_key_new ()
 {
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
-  return g_slice_new0 (NimfKey);
+  return g_new0 (NimfKey, 1);
 }
 
 /**
@@ -54,7 +54,7 @@ nimf_key_new_from_nicks (const gchar **nicks)
 {
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
-  NimfKey     *key = g_slice_new0 (NimfKey);
+  NimfKey     *key = g_new0 (NimfKey, 1);
   GEnumValue  *enum_value;  /* Do not free */
   GFlagsValue *flags_value; /* Do not free */
   GFlagsClass *flags_class = g_type_class_ref (NIMF_TYPE_MODIFIER_TYPE);
@@ -152,7 +152,7 @@ nimf_key_free (NimfKey *key)
 
   g_return_if_fail (key != NULL);
 
-  g_slice_free (NimfKey, key);
+  g_free (key);
 }
 
 /**
@@ -204,11 +204,7 @@ nimf_preedit_attrs_copy (NimfPreeditAttr **attrs)
   for (i = 0; attrs[i] != NULL; i++)
   {
     preedit_attrs = g_realloc_n (preedit_attrs, 1 + i + 1, sizeof (NimfPreeditAttr *));
-#if GLIB_CHECK_VERSION(2, 68, 0)
     preedit_attrs[i] = g_memdup2 (attrs[i], sizeof (NimfPreeditAttr));
-#else
-    preedit_attrs[i] = g_memdup (attrs[i], sizeof (NimfPreeditAttr));
-#endif
     preedit_attrs[i + 1] = NULL;
   }
 
@@ -261,7 +257,7 @@ nimf_method_info_new ()
 {
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
-  return g_slice_new0 (NimfMethodInfo);
+  return g_new0 (NimfMethodInfo, 1);
 }
 
 /**
@@ -280,7 +276,7 @@ nimf_method_info_free (NimfMethodInfo *info)
     g_free (info->method_id);
     g_free (info->label);
     g_free (info->group);
-    g_slice_free (NimfMethodInfo, info);
+    g_free (info);
   }
 }
 

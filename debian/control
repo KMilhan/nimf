@@ -2,38 +2,35 @@ Source: nimf
 Section: utils
 Priority: optional
 Maintainer: Kevin Kim <chaeya@gmail.com>
-Build-Depends: debhelper (>= 11),
-               libglib2.0-dev (>= 2.54),
+Build-Depends: debhelper-compat (= 13),
+               libglib2.0-dev (>= 2.72),
                pkgconf | pkg-config,
-               intltool (>= 0.50.1),
+               gettext,
+               autopoint,
                libgtk-3-dev,
                libgtk-3-bin,
-               libgtk-4-dev,
+               libgtk-4-dev (>= 4.6),
                libgtk-4-bin,
-               libgtk2.0-dev,
-               qtbase5-dev,
-               qtbase5-private-dev,
                qt6-base-dev,
                qt6-base-private-dev,
                qt6-tools-dev,
                qt6-tools-dev-tools,
-               libayatana-appindicator3-dev,
                librsvg2-bin,
                fonts-noto-cjk,
-               libhangul-dev,
+               libhangul-dev (>= 0.1.0),
                libanthy-dev,
                anthy,
-               librime-dev (>= 1.2.9),
+               librime-dev (>= 1.7.0),
                libm17n-dev (>= 1.7.0) <pkg.nimf.m17n>,
                m17n-db (>= 1.7.0) <pkg.nimf.m17n>,
-               libxkbcommon-dev (>= 0.5.0),
+               libxkbcommon-dev (>= 1.0.0),
+               libxkbregistry-dev (>= 1.0.0),
+               libx11-dev,
+               libxkbfile-dev,
                libwayland-dev,
                wayland-protocols,
-               libxklavier-dev,
                gtk-doc-tools (>= 1.26),
-               lsb-release,
-               sudo,
-Standards-Version: 4.6.2
+Standards-Version: 4.7.4
 Rules-Requires-Root: no
 Homepage: https://github.com/hamonikr/nimf
 Vcs-Browser: https://github.com/hamonikr/nimf
@@ -69,13 +66,13 @@ Description: Modern Input Method Framework
  .
  Features:
   * Lightweight and fast input method framework
-  * Supports GTK2, GTK3, GTK4, Qt5, Qt6
+  * Supports GTK3, GTK4, Qt6
   * Korean input (libhangul)
-  * Japanese input (anthy)
+  * Japanese input (anthy, mozc)
   * Chinese input (rime)
   * System keyboard integration
-  * Wayland support
-  * Modern UI with system tray indicator
+  * Wayland support (input-method v2 and v1)
+  * GTK4 UI and StatusNotifierItem system tray indicator
  .
  This package provides the core Nimf framework and the K/J/C input method
  engines (libhangul, anthy, rime).

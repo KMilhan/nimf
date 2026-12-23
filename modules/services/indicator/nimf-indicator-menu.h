@@ -102,4 +102,209 @@ nimf_indicator_populate_method_submenu (GMenu           *submenu1,
   g_clear_object (&submenu2);
 }
 
+/* com.canonical.dbusmenu tree materialized from a GMenuModel. */
+typedef struct _NimfDbusMenuNode NimfDbusMenuNode;
+
+struct _NimfDbusMenuNode
+{
+  gint32     id;
+  gboolean   is_separator;
+  gchar     *label;
+  gchar     *icon_name;
+  gchar     *action;
+  gchar     *target;
+  GPtrArray *children; /* element-type: NimfDbusMenuNode* */
+};
+
+static inline void
+nimf_dbus_menu_node_free (gpointer data)
+{
+  NimfDbusMenuNode *node = data;
+
+  if (node == NULL)
+    return;
+
+  g_free (node->label);
+  g_free (node->icon_name);
+  g_free (node->action);
+  g_free (node->target);
+  if (node->children != NULL)
+    g_ptr_array_unref (node->children);
+  g_free (node);
+}
+
+static inline NimfDbusMenuNode *
+nimf_dbus_menu_node_new (gint32 id)
+{
+  NimfDbusMenuNode *node = g_new0 (NimfDbusMenuNode, 1);
+
+  node->id = id;
+  node->children = g_ptr_array_new_with_free_func (nimf_dbus_menu_node_free);
+  return node;
+}
+
+static inline void
+nimf_dbus_menu_append_model (NimfDbusMenuNode *parent,
+                             GMenuModel       *model,
+                             gint32           *next_id,
+                             GHashTable       *id_map)
+{
+  gint n_items;
+
+  if (parent == NULL || model == NULL)
+    return;
+
+  n_items = g_menu_model_get_n_items (model);
+  for (gint i = 0; i < n_items; i++)
+  {
+    g_autoptr(GMenuModel) section = g_menu_model_get_item_link (model, i, G_MENU_LINK_SECTION);
+
+    if (section != NULL)
+    {
+      if (parent->children->len > 0 && g_menu_model_get_n_items (section) > 0)
+      {
+        NimfDbusMenuNode *sep = nimf_dbus_menu_node_new ((*next_id)++);
+        sep->is_separator = TRUE;
+        g_ptr_array_add (parent->children, sep);
+        if (id_map != NULL)
+          g_hash_table_insert (id_map, GINT_TO_POINTER (sep->id), sep);
+      }
+      nimf_dbus_menu_append_model (parent, section, next_id, id_map);
+      continue;
+    }
+
+    NimfDbusMenuNode *node = nimf_dbus_menu_node_new ((*next_id)++);
+    g_menu_model_get_item_attribute (model, i, G_MENU_ATTRIBUTE_LABEL, "s", &node->label);
+    g_menu_model_get_item_attribute (model, i, G_MENU_ATTRIBUTE_ACTION, "s", &node->action);
+    g_menu_model_get_item_attribute (model, i, G_MENU_ATTRIBUTE_TARGET, "s", &node->target);
+
+    g_autoptr(GVariant) icon_val = g_menu_model_get_item_attribute_value (model, i,
+                                                                          G_MENU_ATTRIBUTE_ICON,
+                                                                          NULL);
+    if (icon_val != NULL)
+    {
+      g_autoptr(GIcon) icon = g_icon_deserialize (icon_val);
+      if (G_IS_THEMED_ICON (icon))
+      {
+        const gchar *const *names = g_themed_icon_get_names (G_THEMED_ICON (icon));
+        if (names != NULL && names[0] != NULL)
+          node->icon_name = g_strdup (names[0]);
+      }
+    }
+
+    g_ptr_array_add (parent->children, node);
+    if (id_map != NULL)
+      g_hash_table_insert (id_map, GINT_TO_POINTER (node->id), node);
+
+    g_autoptr(GMenuModel) submenu = g_menu_model_get_item_link (model, i, G_MENU_LINK_SUBMENU);
+    if (submenu != NULL)
+      nimf_dbus_menu_append_model (node, submenu, next_id, id_map);
+  }
+}
+
+static inline NimfDbusMenuNode *
+nimf_dbus_menu_build_tree (GMenuModel  *model,
+                           GHashTable **id_map_out)
+{
+  NimfDbusMenuNode *root = nimf_dbus_menu_node_new (0);
+  GHashTable       *id_map = g_hash_table_new (g_direct_hash, g_direct_equal);
+  gint32            next_id = 1;
+
+  g_hash_table_insert (id_map, GINT_TO_POINTER (0), root);
+  nimf_dbus_menu_append_model (root, model, &next_id, id_map);
+
+  if (id_map_out != NULL)
+    *id_map_out = id_map;
+  else
+    g_hash_table_unref (id_map);
+
+  return root;
+}
+
+static inline gboolean
+nimf_dbus_menu_want_prop (const gchar *const *property_names,
+                          const gchar        *name)
+{
+  if (property_names == NULL || property_names[0] == NULL)
+    return TRUE;
+
+  return g_strv_contains (property_names, name);
+}
+
+static inline GVariant *
+nimf_dbus_menu_node_props_variant (const NimfDbusMenuNode *node,
+                                   const gchar *const     *property_names)
+{
+  GVariantBuilder builder;
+
+  g_variant_builder_init (&builder, G_VARIANT_TYPE ("a{sv}"));
+
+  if (node->id == 0)
+  {
+    if (node->children->len > 0 &&
+        nimf_dbus_menu_want_prop (property_names, "children-display"))
+      g_variant_builder_add (&builder, "{sv}", "children-display",
+                             g_variant_new_string ("submenu"));
+    return g_variant_builder_end (&builder);
+  }
+
+  if (node->is_separator)
+  {
+    if (nimf_dbus_menu_want_prop (property_names, "type"))
+      g_variant_builder_add (&builder, "{sv}", "type",
+                             g_variant_new_string ("separator"));
+    return g_variant_builder_end (&builder);
+  }
+
+  if (node->label != NULL && nimf_dbus_menu_want_prop (property_names, "label"))
+    g_variant_builder_add (&builder, "{sv}", "label",
+                           g_variant_new_string (node->label));
+
+  if (node->icon_name != NULL && nimf_dbus_menu_want_prop (property_names, "icon-name"))
+    g_variant_builder_add (&builder, "{sv}", "icon-name",
+                           g_variant_new_string (node->icon_name));
+
+  if (nimf_dbus_menu_want_prop (property_names, "enabled"))
+    g_variant_builder_add (&builder, "{sv}", "enabled",
+                           g_variant_new_boolean (TRUE));
+
+  if (nimf_dbus_menu_want_prop (property_names, "visible"))
+    g_variant_builder_add (&builder, "{sv}", "visible",
+                           g_variant_new_boolean (TRUE));
+
+  if (node->children->len > 0 &&
+      nimf_dbus_menu_want_prop (property_names, "children-display"))
+    g_variant_builder_add (&builder, "{sv}", "children-display",
+                           g_variant_new_string ("submenu"));
+
+  return g_variant_builder_end (&builder);
+}
+
+static inline GVariant *
+nimf_dbus_menu_node_layout_variant (const NimfDbusMenuNode *node,
+                                    gint32                  recursion_depth,
+                                    const gchar *const     *property_names)
+{
+  GVariantBuilder children_builder;
+
+  g_variant_builder_init (&children_builder, G_VARIANT_TYPE ("av"));
+  if (recursion_depth != 0)
+  {
+    gint32 next_depth = recursion_depth > 0 ? recursion_depth - 1 : -1;
+    for (guint i = 0; i < node->children->len; i++)
+    {
+      const NimfDbusMenuNode *child = g_ptr_array_index (node->children, i);
+      GVariant *child_layout = nimf_dbus_menu_node_layout_variant (child,
+                                                                   next_depth,
+                                                                   property_names);
+      g_variant_builder_add (&children_builder, "v", child_layout);
+    }
+  }
+
+  return g_variant_new ("(i@a{sv}@av)",
+                        node->id,
+                        nimf_dbus_menu_node_props_variant (node, property_names),
+                        g_variant_builder_end (&children_builder));
+}
+
 #endif /* __NIMF_INDICATOR_MENU_H__ */

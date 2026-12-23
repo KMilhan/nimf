@@ -4,10 +4,10 @@
 #export DH_VERBOSE=1
 
 %:
-	dh $@ --with autoreconf
+	dh $@
 
 override_dh_autoreconf:
-	./autogen.sh
+	NOCONFIGURE=1 ./autogen.sh
 	# stale libtool artifacts cause wrong install libdir (/usr/local) to be embedded
 	# ensure a clean rebuild of modules so .la files are regenerated with correct --prefix/--libdir
 	find . -name '*.la' -delete
@@ -37,7 +37,7 @@ override_dh_clean:
 	
 override_dh_shlibdeps:
 	# Skip Qt ABI virtual packages that are Ubuntu-specific
-	dh_shlibdeps --dpkg-shlibdeps-params="--ignore-missing-info -xqt6-base-abi -xqtbase-abi-5-15-13"
+	dh_shlibdeps --dpkg-shlibdeps-params="--ignore-missing-info -xqt6-base-abi"
 	# Make Qt dependencies flexible for different distributions
 	sed -i 's/libqt6gui6t64/libqt6gui6t64 | libqt6gui6/g' debian/nimf.substvars || true
 	sed -i 's/libqt6widgets6t64/libqt6widgets6t64 | libqt6widgets6/g' debian/nimf.substvars || true 

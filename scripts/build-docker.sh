@@ -20,14 +20,15 @@ echo -e "${YELLOW}프로젝트 디렉토리: ${NC}$PROJECT_ROOT"
 # 사용 가능한 Dockerfile 목록
 AVAILABLE_DOCKERFILES=(
     "ubuntu.2204.Dockerfile"
-    "ubuntu.2404.Dockerfile" 
+    "ubuntu.2404.Dockerfile"
     "ubuntu.2404.arm64.Dockerfile"
+    "ubuntu.2604.Dockerfile"
+    "ubuntu.2604.arm64.Dockerfile"
     "debian.bookworm.Dockerfile"
     "debian.bookworm.arm64.Dockerfile"
     "debian.trixie.Dockerfile"
     "debian.trixie.arm64.Dockerfile"
     "debian.sid.Dockerfile"
-    "fedora.40.Dockerfile"
     "fedora.latest.Dockerfile"
     "fedora.latest.arm64.Dockerfile"
     "opensuse.Dockerfile"
@@ -149,8 +150,10 @@ test_dockerfile() {
             cd /tmp &&
             cp -r /src nimf-\${VERSION} &&
             
-            # Remove unwanted files
+            # Remove unwanted files and stale build artifacts
             find nimf-\${VERSION} -name '.git*' -exec rm -rf {} + 2>/dev/null || true &&
+            find nimf-\${VERSION} \( -name '*.la' -o -name '*.lo' -o -name '*.o' -o -name '*.moc' \) -delete 2>/dev/null || true &&
+            find nimf-\${VERSION} -name '.libs' -type d -prune -exec rm -rf {} + 2>/dev/null || true &&
             rm -rf nimf-\${VERSION}/dist 2>/dev/null || true &&
             rm -f nimf-\${VERSION}/*.tar.gz 2>/dev/null || true &&
             
@@ -163,7 +166,7 @@ test_dockerfile() {
             
             echo \"Starting RPM build...\" &&
             # RPM 패키지 빌드
-            rpmbuild -ba \$RPMBUILD_DIR/SPECS/nimf.spec --define \"_topdir \$RPMBUILD_DIR\" || true &&
+            rpmbuild -ba \$RPMBUILD_DIR/SPECS/nimf.spec --define \"_topdir \$RPMBUILD_DIR\" &&
             
             # 빌드 결과 확인
             echo \"Checking build results:\" &&

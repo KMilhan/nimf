@@ -34,9 +34,10 @@
 #include <sys/mman.h>
 #include <errno.h>
 #include <wayland-client.h>
-#include <wayland-server.h>
 #include <xkbcommon/xkbcommon.h>
 #include "input-method-unstable-v1-client-protocol.h"
+#include "input-method-unstable-v2-client-protocol.h"
+#include "virtual-keyboard-unstable-v1-client-protocol.h"
 
 #define NIMF_TYPE_WAYLAND             (nimf_wayland_get_type ())
 #define NIMF_WAYLAND(obj)             (G_TYPE_CHECK_INSTANCE_CAST ((obj), NIMF_TYPE_WAYLAND, NimfWayland))
@@ -66,18 +67,39 @@ struct _NimfWayland
   gboolean       active;
   NimfWaylandIC *wic;
 
-  struct zwp_input_method_v1 *input_method;
-  struct zwp_input_method_context_v1 *context;
   struct wl_display  *display;
   struct wl_registry *registry;
-  struct wl_keyboard *keyboard;
+  struct wl_seat     *seat;
+
+  /* input-method-unstable-v2 (preferred) + virtual-keyboard-unstable-v1 */
+  struct zwp_input_method_manager_v2       *im_manager_v2;
+  struct zwp_input_method_v2               *input_method_v2;
+  struct zwp_input_method_keyboard_grab_v2 *keyboard_grab_v2;
+  struct zwp_virtual_keyboard_manager_v1   *vk_manager;
+  struct zwp_virtual_keyboard_v1           *virtual_keyboard;
+  gboolean                                  vk_has_keymap;
+  gboolean                                  v2_active;
+  gboolean                                  v2_suppress_send;
+
+  /* Pending double-buffered v2 state until the next done event. */
+  gboolean  pending_active;
+  gboolean  pending_activate;
+  gboolean  pending_has_surrounding;
+  gchar    *pending_surrounding_text;
+  guint     pending_surrounding_cursor;
+  uint32_t  pending_change_cause;
+
+  /* input-method-unstable-v1 (fallback) */
+  struct zwp_input_method_v1         *input_method;
+  struct zwp_input_method_context_v1 *context;
+  struct wl_keyboard                 *keyboard;
 
   struct xkb_context *xkb_context;
 
   NimfModifierType modifiers;
 
   struct xkb_keymap *keymap;
-  struct xkb_state *state;
+  struct xkb_state  *state;
   xkb_mod_mask_t shift_mask;
   xkb_mod_mask_t lock_mask;
   xkb_mod_mask_t control_mask;

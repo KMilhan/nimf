@@ -5,13 +5,13 @@
 [![Donate Liberapay](https://liberapay.com/assets/widgets/donate.svg)](https://ko.liberapay.com/hamonikr/)
 
 ![version](https://img.shields.io/badge/version-1.4.19-blue)
-![toolkits](https://img.shields.io/badge/GTK-2%2F3%2F4-green)
-![qt](https://img.shields.io/badge/Qt-5%2F6-green)
+![toolkits](https://img.shields.io/badge/GTK-3%2F4-green)
+![qt](https://img.shields.io/badge/Qt-6-green)
 ![arch](https://img.shields.io/badge/arch-x86__64%20%7C%20arm64-darkblue)
-![ubuntu](https://img.shields.io/badge/Ubuntu-24.04%2B-orange)
+![ubuntu](https://img.shields.io/badge/Ubuntu-24.04%20%7C%2026.04-orange)
 ![debian](https://img.shields.io/badge/Debian-Bookworm%2FTrixie-brown)
-![fedora](https://img.shields.io/badge/Fedora-33%2B-blue)
-![opensuse](https://img.shields.io/badge/openSUSE-Leap%2015.6-green)
+![fedora](https://img.shields.io/badge/Fedora-43%2B-blue)
+![opensuse](https://img.shields.io/badge/openSUSE-Leap%2016.1-green)
 ![archlinux](https://img.shields.io/badge/Arch-Rolling-blue)
 
 **🇺🇸 English** | [🇰🇷 한국어](README-ko.md)
@@ -35,35 +35,36 @@ Nimf is a lightweight, fast and extensible input method framework for Korean, Ja
 Nimf is maintained by the **HamoniKR Team** as a continuation of the original nimf project. This fork ensures the sustainability of this essential input method framework for Korean and multilingual text input on Linux systems.
 
 ### What's New
-- **Full GTK4 support** with backwards compatibility (GTK2/3/4)
-- **Default engines**: Korean, Japanese, and Chinese; legacy m17n is disabled
-- **Enhanced platform support** across major Linux distributions
-- **Improved Wayland compatibility** and environment integration
+- **GTK4 UI and client stack**: `nimf-settings`, `nimf-candidate`, and `nimf-preedit-window` use GTK4; client modules support GTK3, GTK4, Qt6, and IBus
+- **Pure D-Bus tray indicator**: `nimf-indicator` speaks `org.kde.StatusNotifierItem` and `com.canonical.dbusmenu` directly over GDBus
+- **Wayland input-method v2**: supports `zwp_input_method_v2` and `zwp_virtual_keyboard_v1`, with fallback to `zwp_input_method_v1`
+- **XKB modernization**: uses `libxkbregistry` and `libxkbfile` instead of `libxklavier`
+- **Default engines**: Korean (libhangul), Japanese (anthy / mozc), and Chinese (librime); legacy m17n is disabled
 
 ## ⚡ Key Features
 
 ### 🌐 **Multilingual Input Support**
-- **Korean**: Advanced Hangul input with libhangul (Dubeolsik, Sebeolsik, etc.)
-- **Japanese**: Comprehensive hiragana/katakana/kanji input via Anthy
-- **Chinese**: Traditional and simplified Chinese with librime engine  
-- **Legacy m17n**: Available only through an explicit source build option; excluded from default support and validation
+- **Korean**: Hangul input with `libhangul` (Dubeolsik, Sebeolsik, and custom layouts)
+- **Japanese**: Hiragana, katakana, and kanji input with `anthy-unicode` / `anthy`, plus optional Mozc via `mozc_emacs_helper`
+- **Chinese**: Traditional and simplified Chinese with `librime` (`RimeApi`)
+- **Legacy m17n**: Available only with `--enable-nimf-m17n`; excluded from default support and validation
 
-### 🖥️ **Universal Compatibility**
-- **Toolkit Support**: GTK2, GTK3, GTK4, Qt5, Qt6
-- **Display Protocols**: X11 and Wayland native support
-- **Desktop Environments**: GNOME, KDE, XFCE, and others
+### 🖥️ **Platform Support**
+- **Toolkits**: GTK3, GTK4, Qt6, IBus
+- **Display Protocols**: X11 and Wayland (`zwp_input_method_v2` and `v1`)
+- **Desktop Environments**: GNOME, KDE, XFCE, wlroots compositors, and others
 
 ### 🚀 **Performance & Usability**
-- **Lightweight**: Minimal resource usage and fast startup
-- **System Integration**: Native desktop indicator and configuration tools
-- **Customizable**: Flexible keyboard layouts and input preferences
+- **Low overhead**: Small daemon footprint and fast startup
+- **Desktop integration**: StatusNotifierItem system tray indicator and GTK4 settings application
+- **Configurable**: Keyboard layouts, XKB options, and per-engine preferences
 
 ### 📦 **Supported Platforms**
 
 | Architecture | Distributions |
 |--------------|---------------|
-| **x86_64** | Ubuntu 24.04+, Debian 12+, Fedora 33+, openSUSE 15.6+, Arch Linux |
-| **arm64** | Ubuntu 24.04+, Debian 12+, Arch Linux |
+| **x86_64** | Ubuntu 24.04 / 26.04, Debian 12 / 13, Fedora 43+, openSUSE Leap 16.1, Arch Linux |
+| **arm64** | Ubuntu 24.04 / 26.04, Debian 12 / 13, Fedora 43+, openSUSE Leap 16.1, Arch Linux |
 
 ## 🚀 Installation
 
@@ -159,7 +160,7 @@ layer, and keys stop reaching Nimf while that source is active.
 ```bash
 git clone --recurse-submodules https://github.com/hamonikr/nimf
 cd nimf
-./autogen.sh
+NOCONFIGURE=1 ./autogen.sh
 ./configure --prefix=/usr/local
 make -j "$(nproc)"
 sudo make install
@@ -171,9 +172,11 @@ For cross-platform package building:
 
 ```bash
 # Build for specific distributions
+./scripts/build-docker.sh ubuntu.2604
 ./scripts/build-docker.sh ubuntu.2404
-./scripts/build-docker.sh debian.bookworm  
+./scripts/build-docker.sh debian.trixie
 ./scripts/build-docker.sh fedora.latest
+./scripts/build-docker.sh opensuse
 ./scripts/build-docker.sh arch
 
 # Generated packages will be in dist/ folder

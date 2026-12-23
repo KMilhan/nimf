@@ -22,6 +22,12 @@
 #include "config.h"
 #include <glib/gi18n.h>
 #include <gtk/gtk.h>
+#if defined(GDK_WINDOWING_X11) && defined(HAVE_GTK4_X11)
+#include <gdk/x11/gdkx.h>
+#include <X11/Xlib.h>
+#include <X11/Xatom.h>
+#include <unistd.h>
+#endif
 #include "nimf.h"
 #include "nimf-preedit-position.h"
 
@@ -44,8 +50,8 @@ struct _NimfPreeditWindow
 {
   NimfService parent_instance;
 
-  gchar    *id;
-  gboolean  active;
+  gchar         *id;
+  gboolean       active;
 
   GtkWidget     *window;
   GtkWidget     *entry;
@@ -54,45 +60,139 @@ struct _NimfPreeditWindow
 
 GType nimf_preedit_window_get_type (void) G_GNUC_CONST;
 
-static void nimf_preedit_window_show (NimfPreeditable *preeditable)
+static gboolean
+nimf_preedit_get_monitor_geometry (GtkWidget    *window,
+                                   gint          x,
+                                   gint          y,
+                                   GdkRectangle *geometry)
+{
+  GdkDisplay *display = gtk_widget_get_display (window);
+  GListModel *monitors;
+  guint       n_monitors;
+  GdkMonitor *fallback = NULL;
+
+  if (display == NULL)
+    return FALSE;
+
+  monitors = gdk_display_get_monitors (display);
+  n_monitors = g_list_model_get_n_items (monitors);
+
+  for (guint i = 0; i < n_monitors; i++)
+  {
+    g_autoptr(GdkMonitor) monitor = g_list_model_get_item (monitors, i);
+    GdkRectangle rect;
+
+    if (monitor == NULL)
+      continue;
+
+    if (fallback == NULL)
+      fallback = g_object_ref (monitor);
+
+    gdk_monitor_get_geometry (monitor, &rect);
+    if (x >= rect.x && x < rect.x + rect.width &&
+        y >= rect.y && y < rect.y + rect.height)
+    {
+      *geometry = rect;
+      g_clear_object (&fallback);
+      return TRUE;
+    }
+  }
+
+  if (fallback != NULL)
+  {
+    gdk_monitor_get_geometry (fallback, geometry);
+    g_object_unref (fallback);
+    return TRUE;
+  }
+
+  return FALSE;
+}
+
+#if defined(GDK_WINDOWING_X11) && defined(HAVE_GTK4_X11)
+/* GTK 4.18 deprecated the X11 backend APIs, but X11 sessions still need
+ * override-redirect positioning for floating preedit popups. */
+G_GNUC_BEGIN_IGNORE_DEPRECATIONS
+static void
+nimf_preedit_configure_x11_popup (GtkWidget *window)
+{
+  GdkDisplay *display = gtk_widget_get_display (window);
+
+  if (display == NULL || !GDK_IS_X11_DISPLAY (display))
+    return;
+
+  GdkSurface *surface = gtk_native_get_surface (GTK_NATIVE (window));
+  if (surface == NULL || !GDK_IS_X11_SURFACE (surface))
+    return;
+
+  Display *xdisplay = gdk_x11_display_get_xdisplay (display);
+  Window   xid      = gdk_x11_surface_get_xid (surface);
+
+  XSetWindowAttributes attrs;
+  attrs.override_redirect = True;
+  XChangeWindowAttributes (xdisplay, xid, CWOverrideRedirect, &attrs);
+
+  Atom wm_type = XInternAtom (xdisplay, "_NET_WM_WINDOW_TYPE", False);
+  Atom popup_type = XInternAtom (xdisplay, "_NET_WM_WINDOW_TYPE_POPUP_MENU", False);
+  XChangeProperty (xdisplay, xid, wm_type, XA_ATOM, 32, PropModeReplace,
+                   (const unsigned char *) &popup_type, 1);
+
+  Atom wm_pid = XInternAtom (xdisplay, "_NET_WM_PID", False);
+  unsigned long pid = (unsigned long) getpid ();
+  XChangeProperty (xdisplay, xid, wm_pid, XA_CARDINAL, 32, PropModeReplace,
+                   (const unsigned char *) &pid, 1);
+
+  XFlush (xdisplay);
+}
+
+static void
+nimf_preedit_move_x11_popup (GtkWidget *window, gint x, gint y, gint w, gint h)
+{
+  GdkDisplay *display = gtk_widget_get_display (window);
+
+  if (display == NULL || !GDK_IS_X11_DISPLAY (display))
+    return;
+
+  GdkSurface *surface = gtk_native_get_surface (GTK_NATIVE (window));
+  if (surface == NULL || !GDK_IS_X11_SURFACE (surface))
+    return;
+
+  Display *xdisplay = gdk_x11_display_get_xdisplay (display);
+  Window   xid      = gdk_x11_surface_get_xid (surface);
+
+  XMoveResizeWindow (xdisplay, xid, x, y,
+                     (unsigned int) MAX (w, 1),
+                     (unsigned int) MAX (h, 1));
+  XRaiseWindow (xdisplay, xid);
+  XFlush (xdisplay);
+}
+G_GNUC_END_IGNORE_DEPRECATIONS
+#endif
+
+static void
+nimf_preedit_window_show (NimfPreeditable *preeditable)
 {
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
   NimfPreeditWindow *preedit_window = NIMF_PREEDIT_WINDOW (preeditable);
+  int                x, y;
+  int                w = 1, h = 1;
+  GdkRectangle       geometry;
+  gboolean           has_geometry;
 
-  GtkRequisition  natural_size;
-  int             x, y, w, h;
-  GdkRectangle    geometry;
-  gboolean        has_geometry = FALSE;
+  if (preedit_window->window == NULL)
+    return;
 
-#if GTK_CHECK_VERSION (3, 22, 0)
-  GdkDisplay *display = gtk_widget_get_display (preedit_window->window);
-  GdkMonitor *monitor = gdk_display_get_monitor_at_point (display,
-                                                          preedit_window->cursor_area.x,
-                                                          preedit_window->cursor_area.y);
-  if (monitor == NULL)
-    monitor = gdk_display_get_primary_monitor (display);
-  if (monitor == NULL && gdk_display_get_n_monitors (display) > 0)
-    monitor = gdk_display_get_monitor (display, 0);
-  if (monitor != NULL)
-  {
-    gdk_monitor_get_geometry (monitor, &geometry);
-    has_geometry = TRUE;
-  }
-#else
-  GdkScreen *screen = gtk_widget_get_screen (preedit_window->window);
-  gint  monitor_num = gdk_screen_get_monitor_at_point (screen,
-                                                       preedit_window->cursor_area.x,
-                                                       preedit_window->cursor_area.y);
-  gdk_screen_get_monitor_geometry (screen, monitor_num, &geometry);
-  has_geometry = TRUE;
-#endif
+  has_geometry = nimf_preedit_get_monitor_geometry (preedit_window->window,
+                                                    preedit_window->cursor_area.x,
+                                                    preedit_window->cursor_area.y,
+                                                    &geometry);
 
-  gtk_widget_show_all (preedit_window->window);
-  gtk_widget_get_preferred_size (preedit_window->window, NULL, &natural_size);
-  w = natural_size.width;
-  h = natural_size.height;
-  gtk_window_resize (GTK_WINDOW (preedit_window->window), w, h);
+  gtk_widget_measure (preedit_window->window, GTK_ORIENTATION_HORIZONTAL, -1,
+                      NULL, &w, NULL, NULL);
+  gtk_widget_measure (preedit_window->window, GTK_ORIENTATION_VERTICAL, MAX (w, 1),
+                      NULL, &h, NULL, NULL);
+  w = MAX (w, 1);
+  h = MAX (h, 1);
 
   if (has_geometry)
   {
@@ -107,33 +207,55 @@ static void nimf_preedit_window_show (NimfPreeditable *preeditable)
     y = preedit_window->cursor_area.y + preedit_window->cursor_area.height;
   }
 
-  gtk_window_move (GTK_WINDOW (preedit_window->window), x, y);
+  gtk_window_set_default_size (GTK_WINDOW (preedit_window->window), w, h);
+#if defined(GDK_WINDOWING_X11) && defined(HAVE_GTK4_X11)
+  nimf_preedit_configure_x11_popup (preedit_window->window);
+#endif
+  gtk_widget_set_visible (preedit_window->window, TRUE);
+#if defined(GDK_WINDOWING_X11) && defined(HAVE_GTK4_X11)
+  nimf_preedit_move_x11_popup (preedit_window->window, x, y, w, h);
+#endif
 }
 
-static void nimf_preedit_window_hide (NimfPreeditable *preeditable)
+static void
+nimf_preedit_window_hide (NimfPreeditable *preeditable)
 {
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
-  gtk_widget_hide (NIMF_PREEDIT_WINDOW (preeditable)->window);
+  NimfPreeditWindow *preedit_window = NIMF_PREEDIT_WINDOW (preeditable);
+
+  if (preedit_window->window != NULL)
+    gtk_widget_set_visible (preedit_window->window, FALSE);
 }
 
-static gboolean nimf_preedit_window_is_visible (NimfPreeditable *preeditable)
+static gboolean
+nimf_preedit_window_is_visible (NimfPreeditable *preeditable)
 {
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
-  return gtk_widget_is_visible (NIMF_PREEDIT_WINDOW (preeditable)->window);
+  NimfPreeditWindow *preedit_window = NIMF_PREEDIT_WINDOW (preeditable);
+
+  return preedit_window->window != NULL &&
+         gtk_widget_get_visible (preedit_window->window);
 }
 
-static void nimf_preedit_window_set_text (NimfPreeditable *preeditable,
-                                          const gchar     *text,
-                                          gint             cursor_pos)
+static void
+nimf_preedit_window_set_text (NimfPreeditable *preeditable,
+                              const gchar     *text,
+                              gint             cursor_pos)
 {
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
-  GtkEntry *entry = GTK_ENTRY (NIMF_PREEDIT_WINDOW (preeditable)->entry);
-  gtk_entry_set_text        (entry, text);
-  gtk_editable_set_position (GTK_EDITABLE (entry), cursor_pos);
-  gtk_entry_set_width_chars (entry, g_utf8_strlen (text, -1) * 2);
+  NimfPreeditWindow *preedit_window = NIMF_PREEDIT_WINDOW (preeditable);
+  if (preedit_window->entry == NULL)
+    return;
+
+  GtkEditable *editable = GTK_EDITABLE (preedit_window->entry);
+  const gchar *safe_text = text ? text : "";
+
+  gtk_editable_set_text (editable, safe_text);
+  gtk_editable_set_position (editable, cursor_pos);
+  gtk_editable_set_width_chars (editable, (gint) (g_utf8_strlen (safe_text, -1) * 2));
 }
 
 static void
@@ -173,7 +295,8 @@ nimf_preedit_window_get_id (NimfService *service)
   return NIMF_PREEDIT_WINDOW (service)->id;
 }
 
-static gboolean nimf_preedit_window_is_active (NimfService *service)
+static gboolean
+nimf_preedit_window_is_active (NimfService *service)
 {
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
@@ -181,31 +304,7 @@ static gboolean nimf_preedit_window_is_active (NimfService *service)
 }
 
 static gboolean
-on_entry_draw (GtkWidget *widget,
-               cairo_t   *cr,
-               G_GNUC_UNUSED gpointer   user_data)
-{
-  g_debug (G_STRLOC ": %s", G_STRFUNC);
-
-  GtkStyleContext *style_context;
-  PangoContext    *pango_context;
-  PangoLayout     *layout;
-  const char      *text;
-  gint             cursor_index;
-  gint             x, y;
-
-  style_context = gtk_widget_get_style_context (widget);
-  pango_context = gtk_widget_get_pango_context (widget);
-  layout = gtk_entry_get_layout (GTK_ENTRY (widget));
-  text = pango_layout_get_text (layout);
-  gtk_entry_get_layout_offsets (GTK_ENTRY (widget), &x, &y);
-  cursor_index = g_utf8_offset_to_pointer (text, gtk_editable_get_position (GTK_EDITABLE (widget))) - text;
-  gtk_render_insertion_cursor (style_context, cr, x, y, layout, cursor_index,
-                               pango_context_get_base_dir (pango_context));
-  return FALSE;
-}
-
-static gboolean nimf_preedit_window_start (NimfService *service)
+nimf_preedit_window_start (NimfService *service)
 {
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
@@ -217,29 +316,29 @@ static gboolean nimf_preedit_window_start (NimfService *service)
   /* Same backend preference as nimf-candidate.c. */
   if (gdk_display_get_default () == NULL)
     gdk_set_allowed_backends ("x11,wayland");
-  if (!gtk_init_check (NULL, NULL))
+  if (!gtk_init_check ())
     return FALSE;
 
   preedit_window->entry = gtk_entry_new ();
   gtk_editable_set_editable (GTK_EDITABLE (preedit_window->entry), FALSE);
-  g_signal_connect_after (preedit_window->entry, "draw",
-                          G_CALLBACK (on_entry_draw), NULL);
-  /* gtk window */
-  preedit_window->window = gtk_window_new (GTK_WINDOW_POPUP);
-  gtk_window_set_type_hint (GTK_WINDOW (preedit_window->window),
-                            GDK_WINDOW_TYPE_HINT_POPUP_MENU);
-  gtk_container_set_border_width (GTK_CONTAINER (preedit_window->window), 1);
-  gtk_container_add (GTK_CONTAINER (preedit_window->window),
-                     preedit_window->entry);
+
+  preedit_window->window = gtk_window_new ();
+  gtk_window_set_decorated (GTK_WINDOW (preedit_window->window), FALSE);
+  gtk_window_set_resizable (GTK_WINDOW (preedit_window->window), FALSE);
+  gtk_widget_set_focusable (preedit_window->window, FALSE);
+  gtk_window_set_child (GTK_WINDOW (preedit_window->window), preedit_window->entry);
   gtk_widget_realize (preedit_window->window);
-  gtk_window_move (GTK_WINDOW (preedit_window->window), 0, 0);
+#if defined(GDK_WINDOWING_X11) && defined(HAVE_GTK4_X11)
+  nimf_preedit_configure_x11_popup (preedit_window->window);
+#endif
 
   preedit_window->active = TRUE;
 
   return TRUE;
 }
 
-static void nimf_preedit_window_stop (NimfService *service)
+static void
+nimf_preedit_window_stop (NimfService *service)
 {
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
@@ -249,6 +348,14 @@ static void nimf_preedit_window_stop (NimfService *service)
     return;
 
   preedit_window->active = FALSE;
+
+  if (preedit_window->window != NULL)
+  {
+    gtk_window_destroy (GTK_WINDOW (preedit_window->window));
+    preedit_window->window = NULL;
+  }
+
+  preedit_window->entry = NULL;
 }
 
 static void
@@ -269,8 +376,6 @@ nimf_preedit_window_finalize (GObject *object)
   if (preedit_window->active)
     nimf_preedit_window_stop (NIMF_SERVICE (preedit_window));
 
-  if (preedit_window->window)
-    gtk_widget_destroy (preedit_window->window);
   g_free (preedit_window->id);
 
   G_OBJECT_CLASS (nimf_preedit_window_parent_class)->finalize (object);
@@ -298,14 +403,16 @@ nimf_preedit_window_class_finalize (G_GNUC_UNUSED NimfPreeditWindowClass *class)
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 }
 
-void module_register_type (GTypeModule *type_module)
+void
+module_register_type (GTypeModule *type_module)
 {
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
   nimf_preedit_window_register_type (type_module);
 }
 
-GType module_get_type ()
+GType
+module_get_type ()
 {
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 

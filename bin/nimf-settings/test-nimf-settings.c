@@ -18,6 +18,7 @@
  */
 
 #include "nimf-settings-helpers.h"
+#include "nimf-xkb-private.h"
 #include <errno.h>
 #include <glib/gstdio.h>
 #include <string.h>
@@ -32,6 +33,8 @@ assert_strv_equal (gchar **actual, const gchar *const *expected)
   gsize i = 0;
 
   g_assert_nonnull (actual);
+  if (actual == NULL)
+    return;
   while (expected[i] != NULL)
   {
     g_assert_nonnull (actual[i]);
@@ -85,11 +88,7 @@ test_active_engines_strv (void)
 static gboolean
 check_wait_status (gint wait_status, GError **error)
 {
-#if GLIB_CHECK_VERSION (2, 70, 0)
   return g_spawn_check_wait_status (wait_status, error);
-#else
-  return g_spawn_check_exit_status (wait_status, error);
-#endif
 }
 
 static gboolean
@@ -608,6 +607,31 @@ test_wrapper (void)
   g_free (tmp_root);
 }
 
+static void
+test_xkb_join_options (void)
+{
+  const gchar *const empty_opts[] = { NULL };
+  const gchar *const blank_opts[] = { "", "", NULL };
+  const gchar *const mixed_opts[] = { "ctrl:nocaps", "", "korean:ralt_hangul", NULL };
+  gchar *joined;
+
+  joined = nimf_xkb_join_options (NULL);
+  g_assert_cmpstr (joined, ==, "");
+  g_free (joined);
+
+  joined = nimf_xkb_join_options (empty_opts);
+  g_assert_cmpstr (joined, ==, "");
+  g_free (joined);
+
+  joined = nimf_xkb_join_options (blank_opts);
+  g_assert_cmpstr (joined, ==, "");
+  g_free (joined);
+
+  joined = nimf_xkb_join_options (mixed_opts);
+  g_assert_cmpstr (joined, ==, "ctrl:nocaps,korean:ralt_hangul");
+  g_free (joined);
+}
+
 int
 main (int argc, char **argv)
 {
@@ -624,6 +648,7 @@ main (int argc, char **argv)
   g_test_add_func ("/nimf-settings/remove-dangling-symlink", test_remove_dangling_symlink);
   g_test_add_func ("/nimf-settings/group-title-markup", test_group_title_markup);
   g_test_add_func ("/nimf-settings/wrapper", test_wrapper);
+  g_test_add_func ("/nimf-settings/xkb-join-options", test_xkb_join_options);
 
   return g_test_run ();
 }

@@ -4,15 +4,15 @@ pkgname=nimf
 pkgver=1.4.19
 pkgrel=1
 pkgdesc="Nimf is an input method framework."
-arch=('any')
+arch=('x86_64' 'aarch64')
 url="https://github.com/hamonikr/nimf"
-license=('LGPL3')
-makedepends=('binutils' 'autoconf' 'automake' 'gcc' 'make' 'glib2' 'glib2-devel' 'intltool'
-             'gtk3' 'qt5-base' 'qt6-base' 'libappindicator-gtk3' 'libayatana-appindicator' 'librsvg'
-             'noto-fonts-cjk' 'anthy' 'librime' 'libxkbcommon'
-             'wayland' 'wayland-protocols' 'libxklavier' 'gtk-doc')
-depends=('glib2' 'gtk3' 'qt5-base' 'qt6-base' 'libappindicator-gtk3'
-         'anthy' 'librime' 'libxkbcommon' 'wayland' 'libxklavier')
+license=('LGPL-3.0-or-later')
+makedepends=('base-devel' 'git' 'glib2' 'glib2-devel' 'gettext'
+             'gtk3' 'gtk4' 'qt6-base' 'librsvg'
+             'noto-fonts-cjk' 'libhangul' 'anthy' 'librime'
+             'libxkbcommon' 'libxkbfile' 'wayland' 'wayland-protocols' 'gtk-doc')
+depends=('glib2' 'gtk3' 'gtk4' 'qt6-base'
+         'libhangul' 'anthy' 'librime' 'libxkbcommon' 'libxkbfile' 'wayland')
 provides=('nimf-git')
 conflicts=('nimf-git')         
 optdepends=('brise: Rime schema repository'
@@ -36,9 +36,7 @@ post_install() {
 To use Nimf as your input method framework, add the following lines to your ~/.xprofile:
 
 export GTK_IM_MODULE=nimf
-export QT4_IM_MODULE="nimf"
 export QT_IM_MODULE=nimf
-export QT6_IM_MODULE=nimf
 export XMODIFIERS="@im=nimf"
 
 EOF

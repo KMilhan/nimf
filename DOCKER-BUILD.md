@@ -5,13 +5,16 @@
 ## 지원 플랫폼
 
 ### DEB 패키지 (Debian/Ubuntu)
+- Ubuntu 26.04 (Resolute)
 - Ubuntu 24.04 (Noble)
-- Debian Bookworm
-- Debian Trixie
+- Ubuntu 22.04 (Jammy)
+- Debian 12 (Bookworm)
+- Debian 13 (Trixie)
+- Debian Sid
 
-### RPM 패키지 (Red Hat 계열)
+### RPM 패키지 (Red Hat 계열 / openSUSE)
 - Fedora Latest
-- OpenSUSE Leap
+- openSUSE Leap 16.1
 
 ### Arch 패키지
 - Arch Linux
@@ -33,6 +36,7 @@
 ./scripts/build-docker.sh debian.bookworm
 ./scripts/build-docker.sh debian.trixie
 ./scripts/build-docker.sh ubuntu.2404
+./scripts/build-docker.sh ubuntu.2604
 ./scripts/build-docker.sh fedora.latest
 ./scripts/build-docker.sh opensuse
 ./scripts/build-docker.sh arch
@@ -106,9 +110,9 @@ docker run --rm -v $PWD/dist:/packages --entrypoint="/bin/bash" nimf-builder:arc
   2. ARM64 빌드 테스트
 
   # 기존 스크립트 대신 멀티아키텍처 스크립트 사용
+  ./scripts/build-docker-multiarch.sh ubuntu.2604.arm64
   ./scripts/build-docker-multiarch.sh ubuntu.2404.arm64
-  ./scripts/build-docker-multiarch.sh debian.bookworm.arm64
-  ./scripts/build-docker-multiarch.sh arch.arm64
+  ./scripts/build-docker-multiarch.sh debian.trixie.arm64
 
 
 ## 빌드 결과

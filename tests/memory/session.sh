@@ -10,6 +10,10 @@ if [[ $NIMF_CHECK_MODE == analyze ]]; then
 fi
 export ASAN_OPTIONS="$ASAN_OPTIONS:log_path=/results/asan"
 export NO_AT_BRIDGE=1
+export GDK_BACKEND=x11 GSK_RENDERER=cairo GDK_DISABLE=gl,vulkan GTK_A11Y=none
+if ! pkg-config --atleast-version=4.18 gtk4; then
+    export GDK_DEBUG=gl-disable,vulkan-disable
+fi
 status=0
 bash /src/tests/mozc/session.sh || status=1
 profile=$(mktemp -d /tmp/nimf-memory-XXXXXX)

@@ -249,7 +249,7 @@ test_multi_instance_and_lifecycle (void)
   /* Wayland mode must not swallow Ctrl+C or bare ASCII/digits/spaces when
    * Rime returns FALSE with no composition. */
   g_setenv ("XDG_SESSION_TYPE", "wayland", TRUE);
-  RimeSetOption (r2->session_id, "ascii_mode", True);
+  nimf_rime_get_api ()->set_option (r2->session_id, "ascii_mode", True);
 
   {
     NimfEvent ctrl_c = {
@@ -344,25 +344,28 @@ main (int argc, char **argv)
                                           "  - schema: luna_pinyin\n",
                                           -1, NULL));
 
-    ensure_rime_api ();
+    RimeApi *api = nimf_rime_get_api ();
 #ifdef HAVE_RIME_SET_LOG_HANDLER
-    if (RIME_API_AVAILABLE (g_rime_api, set_log_handler))
-      g_rime_api->set_log_handler (quiet_rime_log_handler, NULL);
+    if (RIME_API_AVAILABLE (api, set_log_handler))
+      api->set_log_handler (quiet_rime_log_handler, NULL);
 #endif
 
     traits.shared_data_dir        = "/usr/share/rime-data";
     traits.user_data_dir          = user_data_dir;
     traits.distribution_name      = "Rime";
     traits.distribution_code_name = "nimf-rime";
-    traits.distribution_version   = RimeGetVersion ();
+    traits.distribution_version   = RIME_API_AVAILABLE (api, get_version)
+                                      ? api->get_version () : "unknown";
     traits.app_name               = "nimf-rime";
     traits.min_log_level          = 3;
     traits.log_dir                = "";
-    RimeInitialize (&traits);
-    RimeStartMaintenance (False);
-    if (RIME_API_AVAILABLE (g_rime_api, join_maintenance_thread))
-      g_rime_api->join_maintenance_thread ();
-    RimeFinalize ();
+    if (RIME_API_AVAILABLE (api, setup))
+      api->setup (&traits);
+    api->initialize (&traits);
+    api->start_maintenance (False);
+    if (RIME_API_AVAILABLE (api, join_maintenance_thread))
+      api->join_maintenance_thread ();
+    api->finalize ();
   }
 
   GTypeModule *module = g_object_new (test_type_module_get_type (), NULL);

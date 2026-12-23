@@ -27,9 +27,7 @@
 #include <nimf.h>
 #include "nimf-gtk-preedit.h"
 #include <X11/XKBlib.h>
-#if GTK_CHECK_VERSION (3, 6, 0)
-  #include <gdk/gdkx.h>
-#endif
+#include <gdk/gdkx.h>
 
 
 #define NIMF_GTK_TYPE_IM_CONTEXT  (nimf_gtk_im_context_get_type ())
@@ -115,11 +113,7 @@ translate_xkey_event (XEvent *xevent)
 
   nimf_event->key.state = (NimfModifierType) xevent->xkey.state;
 
-#if GTK_CHECK_VERSION (3, 6, 0)
   gint group = gdk_x11_keymap_get_group_for_state (keymap, xevent->xkey.state);
-#else
-  gint group = XkbGroupForCoreState (xevent->xkey.state);
-#endif
 
   nimf_event->key.hardware_keycode = xevent->xkey.keycode;
   nimf_event->key.keyval = NIMF_KEY_VoidSymbol;

@@ -24,9 +24,9 @@ show_usage() {
     echo -e "\n${YELLOW}사용법:${NC}"
     echo -e "  $0 [dockerfile_name]"
     echo -e "\n${YELLOW}예제:${NC}"
+    echo -e "  $0 ubuntu.2604.arm64     # Ubuntu 26.04 ARM64 빌드"
     echo -e "  $0 ubuntu.2404.arm64     # Ubuntu 24.04 ARM64 빌드"
-    echo -e "  $0 debian.bookworm.arm64 # Debian Bookworm ARM64 빌드"
-    echo -e "  $0 arch.arm64            # Arch Linux ARM64 빌드"
+    echo -e "  $0 debian.trixie.arm64   # Debian Trixie ARM64 빌드"
     echo -e "\n${YELLOW}주의사항:${NC}"
     echo -e "  ARM64 빌드 전에 먼저 ./scripts/setup-multiarch.sh를 실행하세요."
 }

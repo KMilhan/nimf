@@ -52,7 +52,9 @@ $(status_32_icon_DATA): $(status_scalable_icon_DATA)
 	  $(RSVG_CONVERT) -d 300 -p 300 -w 32 -h 32 scalable/`basename "$@" .png`.svg -o $@
 
 update-gtk-icon-cache:
-	@if [ -d "$(icon_themedir)" ]; then \
+	@if [ "x$(GTK_UPDATE_ICON_CACHE)" = "xno" ]; then \
+	  echo "gtk-update-icon-cache not found, skipping."; \
+	elif [ -d "$(icon_themedir)" ]; then \
 	  $(GTK_UPDATE_ICON_CACHE) -f -t $(icon_themedir); \
 	else \
 	  echo "GTK icon cache is not updated. Try after make; sudo make install"; \
@@ -102,7 +104,9 @@ uninstall-hook:
 	-rmdir -p $(DESTDIR)$(icon_themedir)/96x96/status
 	-rmdir -p $(DESTDIR)$(icon_themedir)/256x256/status
 	-rmdir -p $(DESTDIR)$(icon_themedir)/scalable/status
-	-$(GTK_UPDATE_ICON_CACHE) -f -t $(icon_themedir)
+	-if [ "x$(GTK_UPDATE_ICON_CACHE)" != "xno" ]; then \
+	  $(GTK_UPDATE_ICON_CACHE) -f -t $(icon_themedir); \
+	fi
 
 CLEANFILES = $(status_16_icon_DATA) \
 	           $(status_22_icon_DATA) \

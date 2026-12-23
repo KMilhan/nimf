@@ -41,6 +41,7 @@ libnimf_la_SOURCES = \
 	nimf-utils.c \
 	nimf-utils.h \
 	nimf-utils-private.h \
+	nimf-xkb-private.h \
 	$(BUILT_SOURCES) \
 	$(NULL)
 

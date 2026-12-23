@@ -12,74 +12,59 @@ Source0:  %{name}-%{version}.tar.gz
 
 BuildRequires: gcc-c++
 BuildRequires: libtool
-BuildRequires: glib2-devel
+BuildRequires: glib2-devel >= 2.72
 BuildRequires: pkgconfig
-BuildRequires: intltool >= 0.50.1
+BuildRequires: gettext-devel >= 0.21
 BuildRequires: gtk3-devel
-BuildRequires: gtk2-devel
+BuildRequires: gtk4-devel >= 4.6
+BuildRequires: libX11-devel
+BuildRequires: libxkbfile-devel
 BuildRequires: git
 %if 0%{?suse_version}
 BuildRequires: libexpat-devel
-BuildRequires: libqt5-qtbase-devel
-BuildRequires: libQt5Gui-private-headers-devel
-BuildRequires: libqt5-qtbase-private-headers-devel
-BuildRequires: libappindicator3-devel
-BuildRequires: libayatana-appindicator3-devel
+BuildRequires: anthy-devel
+BuildRequires: anthy
+BuildRequires: libxkbcommon-devel >= 1.0.0
+BuildRequires: libxkbregistry-devel >= 1.0.0
 BuildRequires: rsvg-convert
 BuildRequires: librsvg-devel
 BuildRequires: google-noto-sans-cjk-fonts
 BuildRequires: qt6-base-devel
 BuildRequires: qt6-base-private-devel
 %else
-BuildRequires: expat
 BuildRequires: expat-devel
+BuildRequires: anthy-unicode-devel
+BuildRequires: anthy-unicode
+BuildRequires: libxkbcommon-devel >= 1.0.0
 BuildRequires: im-chooser
-BuildRequires: qt5-qtbase-devel
-BuildRequires: qt5-qtbase-private-devel
-%if 0%{?fedora} >= 42
 BuildRequires: qt6-qtbase-devel
 BuildRequires: qt6-qtbase-private-devel
-%else
-BuildRequires: qt6-qtbase-devel
-BuildRequires: qt6-qtbase-private-devel
-%endif
-BuildRequires: libappindicator-gtk3-devel
+BuildRequires: qt6-qttools-devel
 BuildRequires: librsvg2-tools
 BuildRequires: google-noto-cjk-fonts
 %endif
-BuildRequires: libhangul-devel
-BuildRequires: anthy-devel
-BuildRequires: anthy
-BuildRequires: libxkbcommon-devel
+BuildRequires: libhangul-devel >= 0.1.0
 BuildRequires: wayland-devel
-BuildRequires: libxklavier-devel
+BuildRequires: wayland-protocols-devel
 BuildRequires: gtk-doc
 %if 0%{?fedora} || 0%{?suse_version}
-BuildRequires: librime-devel
+BuildRequires: librime-devel >= 1.7.0
 %endif
 
-Requires: anthy
 Requires: glib2
 Requires: gtk3
-Requires: git
+Requires: gtk4
 %if 0%{?suse_version}
-Requires: libappindicator3-1
-BuildRequires: libexpat-devel
+Requires: anthy
 Requires: libhangul1
 Requires: libxkbcommon0
-Requires: libxklavier16
-Requires: libqt5-qtbase
-Requires: qt6-qtbase
+Requires: qt6-base
 Requires: librime1
 %else
+Requires: anthy-unicode
 Requires: im-chooser
-Requires: libappindicator-gtk3
-Requires: expat
-Requires: expat-devel
 Requires: libhangul
 Requires: libxkbcommon
-Requires: libxklavier
-Requires: qt5-qtbase
 Requires: qt6-qtbase
 Requires: librime
 %endif
@@ -97,22 +82,19 @@ Summary:  Development files for nimf
 Group:    Development/Libraries
 Requires: %{name}%{?_isa} = %{version}-%{release}
 Requires: glib2-devel
-Requires: gtk3-devel
+Requires: gtk4-devel
 
 %description devel
 This package contains development files.
 
 %prep
 %setup -q -n nimf-%{version}
-autoreconf -ivf
+find . \( -name '*.la' -o -name '*.lo' -o -name '*.o' -o -name '*.moc' \) -delete
+find . -name '.libs' -type d -prune -exec rm -rf {} +
+NOCONFIGURE=1 ./autogen.sh
 
 %build
-%if 0%{?rhel}
-./autogen.sh --prefix=/usr --libdir=%{_libdir} --enable-gtk-doc --disable-nimf-m17n \
-  --with-imsettings-data
-%else
-./autogen.sh --prefix=/usr --libdir=%{_libdir} --with-imsettings-data --enable-gtk-doc --disable-nimf-m17n
-%endif
+./configure --prefix=/usr --libdir=%{_libdir} --with-imsettings-data --enable-gtk-doc --disable-nimf-m17n
 make %{?_smp_mflags}
 
 %install
@@ -136,7 +118,7 @@ echo "Add environment variables ..."
 for dir in /home/*; do
   if [ -d "$dir" ]; then
     # .xprofile 파일에 환경변수 추가
-    echo -e "\n# Nimf environment variables\nexport GTK_IM_MODULE=nimf\nexport QT4_IM_MODULE=xim\nexport QT_IM_MODULE=nimf\nexport XMODIFIERS=@im=nimf" >> "$dir/.xprofile"
+    echo -e "\n# Nimf environment variables\nexport GTK_IM_MODULE=nimf\nexport QT_IM_MODULE=nimf\nexport XMODIFIERS=@im=nimf" >> "$dir/.xprofile"
     # 파일 권한 설정
     chown $(basename $dir):$(basename $dir) "$dir/.xprofile"
   fi
@@ -165,7 +147,7 @@ echo "Remove environment variables ..."
 for dir in /home/*; do
   if [ -d "$dir" ]; then
     if [ -f "$dir/.xprofile" ]; then
-      sed -i '/# Nimf environment variables/,+4d' "$dir/.xprofile"
+      sed -i '/# Nimf environment variables/,+3d' "$dir/.xprofile"
     fi
   fi
 done
@@ -179,11 +161,10 @@ done
 %config %{_xinputconf}
 %config %{_sysconfdir}/apparmor.d/abstractions/nimf
 %{_bindir}/*
-%{_libdir}/gtk-2.0/*
 %{_libdir}/gtk-3.0/*
-/usr/lib/x86_64-linux-gnu/libnimf.so*
-/usr/lib/x86_64-linux-gnu/nimf/*
-%{_libdir}/qt5/*
+%{_libdir}/gtk-4.0/*
+%{_libdir}/libnimf.so.*
+%{_libdir}/nimf/*
 %{_libdir}/qt6/*
 %{_datadir}/applications/*
 %{_datadir}/glib-2.0/*
@@ -196,8 +177,8 @@ done
 %files devel
 %{_datadir}/gtk-doc/*
 %{_includedir}/*
-/usr/lib/x86_64-linux-gnu/libnimf.so
-/usr/lib/x86_64-linux-gnu/pkgconfig/*
+%{_libdir}/libnimf.so
+%{_libdir}/pkgconfig/*
 
 %changelog
 * Fri Jul 26 2024 Kevin Kim <chaeya@gmail.com> - 1.3.8-2

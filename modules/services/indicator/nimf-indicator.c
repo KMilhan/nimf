@@ -21,16 +21,11 @@
 
 #include "config.h"
 #include <glib/gi18n.h>
-#include <gtk/gtk.h>
+#include <gio/gio.h>
 #include "nimf.h"
-#include <libayatana-appindicator/app-indicator.h>
-#include <libxklavier/xklavier.h>
-#include <gdk/gdkx.h>
 #include "nimf-utils-private.h"
+#include "nimf-xkb-private.h"
 #include "nimf-indicator-menu.h"
-
-/* The tray keeps both the Ayatana AppIndicator and GtkStatusIcon backends. */
-G_GNUC_BEGIN_IGNORE_DEPRECATIONS
 
 #define NIMF_TYPE_INDICATOR             (nimf_indicator_get_type ())
 #define NIMF_INDICATOR(obj)             (G_TYPE_CHECK_INSTANCE_CAST ((obj), NIMF_TYPE_INDICATOR, NimfIndicator))
@@ -39,8 +34,121 @@ G_GNUC_BEGIN_IGNORE_DEPRECATIONS
 #define NIMF_IS_INDICATOR_CLASS(class)  (G_TYPE_CHECK_CLASS_TYPE ((class), NIMF_TYPE_INDICATOR))
 #define NIMF_INDICATOR_GET_CLASS(obj)   (G_TYPE_INSTANCE_GET_CLASS ((obj), NIMF_TYPE_INDICATOR, NimfIndicatorClass))
 
+#define SNI_OBJECT_PATH     "/StatusNotifierItem"
+#define SNI_INTERFACE       "org.kde.StatusNotifierItem"
+#define SNI_WATCHER_BUS     "org.kde.StatusNotifierWatcher"
+#define SNI_WATCHER_PATH    "/StatusNotifierWatcher"
+#define SNI_WATCHER_IFACE   "org.kde.StatusNotifierWatcher"
+#define DBUSMENU_PATH       "/MenuBar"
+#define DBUSMENU_IFACE      "com.canonical.dbusmenu"
+
+static const gchar sni_introspection_xml[] =
+  "<node>"
+  "  <interface name='org.kde.StatusNotifierItem'>"
+  "    <property name='Category' type='s' access='read'/>"
+  "    <property name='Id' type='s' access='read'/>"
+  "    <property name='Title' type='s' access='read'/>"
+  "    <property name='Status' type='s' access='read'/>"
+  "    <property name='WindowId' type='u' access='read'/>"
+  "    <property name='IconName' type='s' access='read'/>"
+  "    <property name='IconPixmap' type='a(iiay)' access='read'/>"
+  "    <property name='OverlayIconName' type='s' access='read'/>"
+  "    <property name='OverlayIconPixmap' type='a(iiay)' access='read'/>"
+  "    <property name='AttentionIconName' type='s' access='read'/>"
+  "    <property name='AttentionIconPixmap' type='a(iiay)' access='read'/>"
+  "    <property name='AttentionMovieName' type='s' access='read'/>"
+  "    <property name='ToolTip' type='(sa(iiay)ss)' access='read'/>"
+  "    <property name='ItemIsMenu' type='b' access='read'/>"
+  "    <property name='Menu' type='o' access='read'/>"
+  "    <method name='ContextMenu'>"
+  "      <arg name='x' type='i' direction='in'/>"
+  "      <arg name='y' type='i' direction='in'/>"
+  "    </method>"
+  "    <method name='Activate'>"
+  "      <arg name='x' type='i' direction='in'/>"
+  "      <arg name='y' type='i' direction='in'/>"
+  "    </method>"
+  "    <method name='SecondaryActivate'>"
+  "      <arg name='x' type='i' direction='in'/>"
+  "      <arg name='y' type='i' direction='in'/>"
+  "    </method>"
+  "    <method name='Scroll'>"
+  "      <arg name='delta' type='i' direction='in'/>"
+  "      <arg name='orientation' type='s' direction='in'/>"
+  "    </method>"
+  "    <signal name='NewTitle'/>"
+  "    <signal name='NewIcon'/>"
+  "    <signal name='NewAttentionIcon'/>"
+  "    <signal name='NewOverlayIcon'/>"
+  "    <signal name='NewToolTip'/>"
+  "    <signal name='NewStatus'>"
+  "      <arg name='status' type='s'/>"
+  "    </signal>"
+  "  </interface>"
+  "</node>";
+
+static const gchar dbusmenu_introspection_xml[] =
+  "<node>"
+  "  <interface name='com.canonical.dbusmenu'>"
+  "    <property name='Version' type='u' access='read'/>"
+  "    <property name='TextDirection' type='s' access='read'/>"
+  "    <property name='Status' type='s' access='read'/>"
+  "    <property name='IconThemePath' type='as' access='read'/>"
+  "    <method name='GetLayout'>"
+  "      <arg name='parentId' type='i' direction='in'/>"
+  "      <arg name='recursionDepth' type='i' direction='in'/>"
+  "      <arg name='propertyNames' type='as' direction='in'/>"
+  "      <arg name='revision' type='u' direction='out'/>"
+  "      <arg name='layout' type='(ia{sv}av)' direction='out'/>"
+  "    </method>"
+  "    <method name='GetGroupProperties'>"
+  "      <arg name='ids' type='ai' direction='in'/>"
+  "      <arg name='propertyNames' type='as' direction='in'/>"
+  "      <arg name='properties' type='a(ia{sv})' direction='out'/>"
+  "    </method>"
+  "    <method name='GetProperty'>"
+  "      <arg name='id' type='i' direction='in'/>"
+  "      <arg name='name' type='s' direction='in'/>"
+  "      <arg name='value' type='v' direction='out'/>"
+  "    </method>"
+  "    <method name='Event'>"
+  "      <arg name='id' type='i' direction='in'/>"
+  "      <arg name='eventId' type='s' direction='in'/>"
+  "      <arg name='data' type='v' direction='in'/>"
+  "      <arg name='timestamp' type='u' direction='in'/>"
+  "    </method>"
+  "    <method name='EventGroup'>"
+  "      <arg name='events' type='a(isvu)' direction='in'/>"
+  "      <arg name='idErrors' type='ai' direction='out'/>"
+  "    </method>"
+  "    <method name='AboutToShow'>"
+  "      <arg name='id' type='i' direction='in'/>"
+  "      <arg name='needUpdate' type='b' direction='out'/>"
+  "    </method>"
+  "    <method name='AboutToShowGroup'>"
+  "      <arg name='ids' type='ai' direction='in'/>"
+  "      <arg name='updatesNeeded' type='ai' direction='out'/>"
+  "      <arg name='idErrors' type='ai' direction='out'/>"
+  "    </method>"
+  "    <signal name='ItemsPropertiesUpdated'>"
+  "      <arg name='updatedProps' type='a(ia{sv})'/>"
+  "      <arg name='removedProps' type='a(ias)'/>"
+  "    </signal>"
+  "    <signal name='LayoutUpdated'>"
+  "      <arg name='revision' type='u'/>"
+  "      <arg name='parent' type='i'/>"
+  "    </signal>"
+  "    <signal name='ItemActivationRequested'>"
+  "      <arg name='id' type='i'/>"
+  "      <arg name='timestamp' type='u'/>"
+  "    </signal>"
+  "  </interface>"
+  "</node>";
+
 typedef struct _NimfIndicator      NimfIndicator;
 typedef struct _NimfIndicatorClass NimfIndicatorClass;
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC (NimfIndicator, g_object_unref)
 
 struct _NimfIndicatorClass
 {
@@ -51,16 +159,27 @@ struct _NimfIndicator
 {
   NimfService parent_instance;
 
-  gchar        *id;
-  gboolean      active;
-  AppIndicator *appindicator;
-  GtkStatusIcon *status_icon;
-  gchar        *engine_id;
-  guint         watcher_id;
-  guint         source_id;
-  XklEngine    *xklengine;
-  GMenu        *menu;
-  GtkWidget    *popup_menu;
+  gchar             *id;
+  gboolean           active;
+  gchar             *engine_id;
+  gchar             *icon_name;
+
+  GDBusConnection   *bus;
+  GCancellable      *cancellable;
+  guint              bus_generation;
+  GDBusNodeInfo     *sni_node_info;
+  GDBusNodeInfo     *dbusmenu_node_info;
+  guint              sni_reg_id;
+  guint              dbusmenu_reg_id;
+  guint              sni_watcher_id;
+  guint              settings_watcher_id;
+  guint              xkb_timeout_id;
+  gboolean           signals_connected;
+
+  GMenu             *menu;
+  NimfDbusMenuNode  *menu_tree;
+  GHashTable        *menu_id_map;
+  guint32            menu_revision;
 };
 
 GType nimf_indicator_get_type (void) G_GNUC_CONST;
@@ -68,148 +187,90 @@ GType nimf_indicator_get_type (void) G_GNUC_CONST;
 G_DEFINE_DYNAMIC_TYPE (NimfIndicator, nimf_indicator, NIMF_TYPE_SERVICE);
 
 static void
-on_menu_engine (G_GNUC_UNUSED GSimpleAction *action,
-                GVariant      *parameter,
-                gpointer       server)
+nimf_indicator_activate_action (const gchar *action,
+                                const gchar *target)
 {
-  g_debug (G_STRLOC ": %s", G_STRFUNC);
-
-  const gchar *engine_method;
-  gchar *engine_id = NULL;
-  gchar *method_id = NULL;
-
-  if (parameter == NULL)
-    return;
-
-  engine_method = g_variant_get_string (parameter, NULL);
-  if (!nimf_indicator_parse_engine_method (engine_method, &engine_id, &method_id))
-    return;
-
-  if (method_id == NULL)
-    nimf_server_change_engine_by_id (server, engine_id);
-  else
-    nimf_server_change_engine (server, engine_id, method_id);
-
-  g_free (engine_id);
-  g_free (method_id);
-}
-
-static void
-on_menu_settings (G_GNUC_UNUSED GSimpleAction *action,
-                  G_GNUC_UNUSED GVariant      *parameter,
-                  G_GNUC_UNUSED gpointer       user_data)
-{
-  g_debug (G_STRLOC ": %s", G_STRFUNC);
-
-  g_spawn_command_line_async ("nimf-settings", NULL);
-}
-
-static void
-on_menu_about (G_GNUC_UNUSED GSimpleAction *action,
-               G_GNUC_UNUSED GVariant      *parameter,
-               G_GNUC_UNUSED gpointer       user_data)
-{
-  g_debug (G_STRLOC ": %s", G_STRFUNC);
-
-  static GtkWidget *about = NULL;
-
-  if (!about)
+  if (g_strcmp0 (action, "indicator.engine") == 0)
   {
-    GtkWidget *parent;
+    NimfServer *server = nimf_server_get_default ();
+    gchar      *engine_id = NULL;
+    gchar      *method_id = NULL;
 
-    gchar *artists[]     = {_("Hodong Kim <cogniti@gmail.com>"), NULL};
-    gchar *authors[]     = {_("Hodong Kim <cogniti@gmail.com>"), NULL};
-    gchar *documenters[] = {_("Hodong Kim <cogniti@gmail.com>"),
-                            _("Bumsik Kim <k.bumsik@gmail.com>"), NULL};
+    if (server == NULL ||
+        !nimf_indicator_parse_engine_method (target, &engine_id, &method_id))
+      return;
 
-    parent = gtk_window_new (GTK_WINDOW_TOPLEVEL);
-    about  = gtk_about_dialog_new ();
-    gtk_window_set_transient_for (GTK_WINDOW (about), GTK_WINDOW (parent));
-    gtk_window_set_destroy_with_parent (GTK_WINDOW (about), TRUE);
-    gtk_window_set_icon_name (GTK_WINDOW (about), "nimf-logo");
-    g_object_set (about,
-      "artists",            artists,
-      "authors",            authors,
-      "comments",           _("Nimf is an input method framework"),
-      "copyright",          _("Copyright (c) 2015-2019 Hodong Kim\n2019-2025 HamoniKR"),
-      "documenters",        documenters,
-      "license-type",       GTK_LICENSE_LGPL_3_0,
-      "logo-icon-name",     "nimf-logo",
-      "program-name",       _("Nimf"),
-      "translator-credits", _("Hodong Kim, Max Neupert"),
-      "version",            VERSION,
-      "website",            "https://github.com/hamonikr/nimf",
-      "website-label",      _("Website"),
-      NULL);
+    if (method_id == NULL)
+      nimf_server_change_engine_by_id (server, engine_id);
+    else
+      nimf_server_change_engine (server, engine_id, method_id);
 
-    gtk_dialog_run (GTK_DIALOG (about));
-
-    gtk_widget_destroy (parent);
-    about = NULL;
+    g_free (engine_id);
+    g_free (method_id);
   }
-  else
+  else if (g_strcmp0 (action, "indicator.settings") == 0)
   {
-    gtk_window_present (GTK_WINDOW (about));
+    g_spawn_command_line_async ("nimf-settings-wrapper", NULL);
+  }
+  else if (g_strcmp0 (action, "indicator.about") == 0)
+  {
+    g_spawn_command_line_async ("nimf-settings-wrapper --about", NULL);
   }
 }
 
-const GActionEntry entries[] = {
-  { .name = "engine",   .activate = on_menu_engine, .parameter_type = "s" },
-  { .name = "settings", .activate = on_menu_settings },
-  { .name = "about",    .activate = on_menu_about }
-};
+static void
+nimf_indicator_set_icon (NimfIndicator *indicator,
+                         const gchar   *icon_name)
+{
+  const gchar *effective = (icon_name != NULL && icon_name[0] != '\0')
+                             ? icon_name : "nimf-focus-out";
 
-static void on_engine_changed (G_GNUC_UNUSED NimfServer    *server,
-                               const gchar   *engine_id,
-                               const gchar   *icon_name,
-                               NimfIndicator *indicator)
+  if (g_strcmp0 (indicator->icon_name, effective) == 0)
+    return;
+
+  g_free (indicator->icon_name);
+  indicator->icon_name = g_strdup (effective);
+
+  if (indicator->bus != NULL && indicator->sni_reg_id != 0)
+  {
+    g_dbus_connection_emit_signal (indicator->bus,
+                                   NULL,
+                                   SNI_OBJECT_PATH,
+                                   SNI_INTERFACE,
+                                   "NewIcon",
+                                   NULL,
+                                   NULL);
+  }
+}
+
+static void
+on_engine_changed (G_GNUC_UNUSED NimfServer *server,
+                   const gchar              *engine_id,
+                   const gchar              *icon_name,
+                   NimfIndicator            *indicator)
 {
   g_debug (G_STRLOC ": %s: icon_name: %s", G_STRFUNC, icon_name);
 
   g_free (indicator->engine_id);
   indicator->engine_id = g_strdup (engine_id);
-
-  if (indicator->appindicator)
-    app_indicator_set_icon_full(indicator->appindicator, icon_name, icon_name);
-  else if (indicator->status_icon)
-    gtk_status_icon_set_from_icon_name(indicator->status_icon, icon_name);
+  nimf_indicator_set_icon (indicator, icon_name);
 }
 
-static void on_engine_status_changed (G_GNUC_UNUSED NimfServer    *server,
-                                      const gchar   *engine_id,
-                                      const gchar   *icon_name,
-                                      NimfIndicator *indicator)
+static void
+on_engine_status_changed (G_GNUC_UNUSED NimfServer *server,
+                          const gchar              *engine_id,
+                          const gchar              *icon_name,
+                          NimfIndicator            *indicator)
 {
   g_debug (G_STRLOC ": %s: icon_name: %s", G_STRFUNC, icon_name);
 
-  if (!g_strcmp0(indicator->engine_id, engine_id)) {
-    if (indicator->appindicator)
-      app_indicator_set_icon_full(indicator->appindicator, icon_name, icon_name);
-    else if (indicator->status_icon)
-      gtk_status_icon_set_from_icon_name(indicator->status_icon, icon_name);
-  }
-}
-
-const gchar *
-nimf_indicator_get_id (NimfService *service)
-{
-  g_debug (G_STRLOC ": %s", G_STRFUNC);
-
-  g_return_val_if_fail (NIMF_IS_SERVICE (service), NULL);
-
-  return NIMF_INDICATOR (service)->id;
-}
-
-static gboolean nimf_indicator_is_active (NimfService *service)
-{
-  g_debug (G_STRLOC ": %s", G_STRFUNC);
-
-  return NIMF_INDICATOR (service)->active;
+  if (g_strcmp0 (indicator->engine_id, engine_id) == 0)
+    nimf_indicator_set_icon (indicator, icon_name);
 }
 
 static GMenu *
 nimf_indicator_build_section1 (G_GNUC_UNUSED NimfIndicator *indicator,
-                               NimfServer    *server)
+                               NimfServer                  *server)
 {
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
@@ -217,6 +278,9 @@ nimf_indicator_build_section1 (G_GNUC_UNUSED NimfIndicator *indicator,
   guint   i;
 
   GMenu *section1 = g_menu_new ();
+  if (server == NULL)
+    return section1;
+
   engine_ids = nimf_server_get_loaded_engine_ids (server);
 
   for (i = 0; engine_ids && engine_ids[i]; i++)
@@ -228,10 +292,11 @@ nimf_indicator_build_section1 (G_GNUC_UNUSED NimfIndicator *indicator,
     gchar                 *schema_id;
     gchar                 *schema_name;
     GModule               *module;
+    gchar                 *module_file;
     gchar                 *path;
     gchar                 *symbol_name;
     gchar                 *p;
-    NimfMethodInfo ** (* get_method_infos) ();
+    NimfMethodInfo ** (* get_method_infos) (void);
 
     schema_id = g_strdup_printf ("org.nimf.engines.%s", engine_ids[i]);
     schema_source = g_settings_schema_source_get_default ();
@@ -253,11 +318,12 @@ nimf_indicator_build_section1 (G_GNUC_UNUSED NimfIndicator *indicator,
       schema_name = g_strdup (engine_ids[i]);
     g_settings_schema_unref (schema);
 
-    path   = g_module_build_path (NIMF_MODULE_DIR, engine_ids[i]);
+    module_file = g_strdup_printf ("lib%s.%s", engine_ids[i], G_MODULE_SUFFIX);
+    path = g_build_filename (NIMF_MODULE_DIR, module_file, NULL);
+    g_free (module_file);
     module = g_module_open (path, G_MODULE_BIND_LAZY | G_MODULE_BIND_LOCAL);
 
     symbol_name = g_strdup_printf ("%s_get_method_infos", engine_ids[i]);
-
     for (p = symbol_name; *p; p++)
       if (*p == '-')
         *p = '_';
@@ -303,47 +369,29 @@ nimf_indicator_build_section1 (G_GNUC_UNUSED NimfIndicator *indicator,
   return section1;
 }
 
-static GtkMenu*
-nimf_indicator_build_menu (NimfIndicator *indicator)
+static void
+nimf_indicator_rebuild_menu_tree (NimfIndicator *indicator)
 {
-  g_debug (G_STRLOC ": %s", G_STRFUNC);
+  GMenu     *section1;
+  GMenu     *section2;
+  GMenuItem *settings_menu;
+  GMenuItem *about_menu;
+  GIcon     *settings_icon;
+  GIcon     *about_icon;
 
-  /* Same backend preference as nimf-candidate.c. */
-  if (gdk_display_get_default () == NULL)
-    gdk_set_allowed_backends ("x11,wayland");
-  if (!gtk_init_check (NULL, NULL))
-    return NULL;
-
-  /* menu */
-  GtkWidget          *gtk_menu;
-  GMenu              *section1;
-  GMenu              *section2;
-  GMenuItem          *settings_menu;
-  GMenuItem          *about_menu;
-  GIcon              *settings_icon;
-  GIcon              *about_icon;
-  GSimpleActionGroup *actions;
-
+  g_clear_object (&indicator->menu);
   indicator->menu = g_menu_new ();
-  gtk_menu = gtk_menu_new_from_model (G_MENU_MODEL (indicator->menu));
-  indicator->popup_menu = g_object_ref_sink (gtk_menu);
-  actions  = g_simple_action_group_new ();
 
-  NimfServer *server = nimf_server_get_default ();
-  g_action_map_add_action_entries (G_ACTION_MAP (actions), entries, G_N_ELEMENTS (entries), server);
-  gtk_widget_insert_action_group (gtk_menu, "indicator", G_ACTION_GROUP (actions));
-
-  section1 = nimf_indicator_build_section1 (indicator, server);
+  section1 = nimf_indicator_build_section1 (indicator, nimf_server_get_default ());
   section2 = g_menu_new ();
+
   settings_menu = g_menu_item_new (_("Settings"), "indicator.settings");
   about_menu    = g_menu_item_new (_("About"),    "indicator.about");
-
-  settings_icon = g_icon_new_for_string ("preferences-system", NULL);
-  about_icon    = g_icon_new_for_string ("help-about", NULL);
+  settings_icon = g_themed_icon_new ("preferences-system");
+  about_icon    = g_themed_icon_new ("help-about");
 
   g_menu_item_set_icon (settings_menu, settings_icon);
   g_menu_item_set_icon (about_menu, about_icon);
-
   g_menu_append_item (section2, settings_menu);
   g_menu_append_item (section2, about_menu);
 
@@ -356,47 +404,35 @@ nimf_indicator_build_menu (NimfIndicator *indicator)
   g_object_unref (about_icon);
   g_object_unref (settings_menu);
   g_object_unref (about_menu);
-  g_object_unref (actions);
 
-  gtk_widget_show_all (gtk_menu);
+  g_clear_pointer (&indicator->menu_id_map, g_hash_table_unref);
+  g_clear_pointer (&indicator->menu_tree, nimf_dbus_menu_node_free);
+  indicator->menu_tree = nimf_dbus_menu_build_tree (G_MENU_MODEL (indicator->menu),
+                                                    &indicator->menu_id_map);
+  indicator->menu_revision++;
 
-  return GTK_MENU (gtk_menu);
+  if (indicator->bus != NULL && indicator->dbusmenu_reg_id != 0)
+  {
+    g_dbus_connection_emit_signal (indicator->bus,
+                                   NULL,
+                                   DBUSMENU_PATH,
+                                   DBUSMENU_IFACE,
+                                   "LayoutUpdated",
+                                   g_variant_new ("(ui)", indicator->menu_revision, 0),
+                                   NULL);
+  }
 }
 
 static void
-nimf_indicator_update_menu (NimfIndicator *indicator)
+nimf_indicator_activate_xkb_options (void)
 {
-  g_debug (G_STRLOC ": %s", G_STRFUNC);
-
-  GMenu *section1;
-
-  if (indicator->menu == NULL)
-    return;
-
-  section1 = nimf_indicator_build_section1 (indicator,
-                                            nimf_server_get_default ());
-  if (g_menu_model_get_n_items (G_MENU_MODEL (indicator->menu)) > 0)
-    g_menu_remove (indicator->menu, 0);
-  g_menu_prepend_section (indicator->menu, NULL, G_MENU_MODEL (section1));
-
-  g_object_unref (section1);
-}
-
-static void
-nimf_indicator_activate_xkb_options (NimfIndicator *indicator)
-{
-  GdkDisplay            *display;
   GSettingsSchemaSource *schema_source;
   GSettingsSchema       *schema;
-  XklConfigRec          *rec;
   GSettings             *settings;
+  gchar                **options;
 
   if ((gnome_xkb_is_available () && gnome_is_running ()) ||
       g_strcmp0 (g_getenv ("XDG_SESSION_TYPE"), "x11") != 0)
-    return;
-
-  display = gdk_display_get_default ();
-  if (display == NULL || !GDK_IS_X11_DISPLAY (display))
     return;
 
   schema_source = g_settings_schema_source_get_default ();
@@ -407,202 +443,554 @@ nimf_indicator_activate_xkb_options (NimfIndicator *indicator)
   if (schema == NULL)
     return;
 
-  if (!indicator->xklengine)
-    indicator->xklengine = xkl_engine_get_instance (GDK_DISPLAY_XDISPLAY (display));
-  if (indicator->xklengine == NULL)
-  {
-    g_settings_schema_unref (schema);
-    return;
-  }
-
-  rec = xkl_config_rec_new ();
   settings = g_settings_new_full (schema, NULL, NULL);
   g_settings_schema_unref (schema);
 
-  xkl_config_rec_get_from_server (rec, indicator->xklengine);
-  g_strfreev (rec->options);
-  rec->options = g_settings_get_strv (settings, "xkb-options");
-  xkl_config_rec_activate (rec, indicator->xklengine);
+  options = g_settings_get_strv (settings, "xkb-options");
+  nimf_xkb_activate_options_x11 ((const gchar *const *) options);
 
+  g_strfreev (options);
   g_object_unref (settings);
-  g_object_unref (rec);
 }
 
 static void
-nimf_indicator_create_appindicator (NimfIndicator *indicator)
+sni_handle_method_call (G_GNUC_UNUSED GDBusConnection *connection,
+                        G_GNUC_UNUSED const gchar     *sender,
+                        G_GNUC_UNUSED const gchar     *object_path,
+                        G_GNUC_UNUSED const gchar     *interface_name,
+                        const gchar                   *method_name,
+                        G_GNUC_UNUSED GVariant        *parameters,
+                        GDBusMethodInvocation         *invocation,
+                        G_GNUC_UNUSED gpointer         user_data)
 {
-  g_debug (G_STRLOC ": %s", G_STRFUNC);
+  if (g_strcmp0 (method_name, "Activate") == 0)
+    nimf_indicator_activate_action ("indicator.settings", NULL);
 
-  GtkMenu    *gtk_menu = nimf_indicator_build_menu (indicator);
-  NimfServer *server   = nimf_server_get_default ();
-
-  if (gtk_menu == NULL)
-    return;
-
-  indicator->appindicator = app_indicator_new ("nimf-indicator",
-                                               "nimf-focus-out",
-                                               APP_INDICATOR_CATEGORY_APPLICATION_STATUS);
-  app_indicator_set_status (indicator->appindicator,
-                            APP_INDICATOR_STATUS_ACTIVE);
-  app_indicator_set_icon_full (indicator->appindicator,
-                               "nimf-focus-out", "Nimf");
-  app_indicator_set_menu (indicator->appindicator, gtk_menu);
-
-  g_signal_connect (server, "engine-changed",
-                    G_CALLBACK (on_engine_changed), indicator);
-  g_signal_connect (server, "engine-status-changed",
-                    G_CALLBACK (on_engine_status_changed), indicator);
-  g_signal_connect_swapped (server, "engine-loaded",
-                            G_CALLBACK (nimf_indicator_update_menu), indicator);
-  g_signal_connect_swapped (server, "engine-unloaded",
-                            G_CALLBACK (nimf_indicator_update_menu), indicator);
+  g_dbus_method_invocation_return_value (invocation, NULL);
 }
 
-static void on_status_icon_activate(G_GNUC_UNUSED GtkStatusIcon *status_icon, G_GNUC_UNUSED guint button, G_GNUC_UNUSED guint activate_time, gpointer user_data)
+static GVariant *
+sni_handle_get_property (G_GNUC_UNUSED GDBusConnection *connection,
+                         G_GNUC_UNUSED const gchar     *sender,
+                         G_GNUC_UNUSED const gchar     *object_path,
+                         G_GNUC_UNUSED const gchar     *interface_name,
+                         const gchar                   *property_name,
+                         G_GNUC_UNUSED GError         **error,
+                         gpointer                       user_data)
 {
-  g_debug(G_STRLOC ": %s", G_STRFUNC);
-
-  GtkMenu *menu = GTK_MENU(user_data);
-  gtk_menu_popup_at_pointer(menu, NULL);
-}
-
-static void nimf_indicator_create_status_icon(NimfIndicator *indicator)
-{
-  g_debug(G_STRLOC ": %s", G_STRFUNC);
-
-  GtkMenu *gtk_menu = nimf_indicator_build_menu(indicator);
-  NimfServer *server = nimf_server_get_default();
-
-  if (gtk_menu == NULL)
-    return;
-
-  indicator->status_icon = gtk_status_icon_new_from_icon_name("nimf-focus-out");
-  gtk_status_icon_set_visible(indicator->status_icon, TRUE);
-
-  g_signal_connect(server, "engine-changed", G_CALLBACK(on_engine_changed), indicator);
-  g_signal_connect(server, "engine-status-changed", G_CALLBACK(on_engine_status_changed), indicator);
-  g_signal_connect_swapped(server, "engine-loaded", G_CALLBACK(nimf_indicator_update_menu), indicator);
-  g_signal_connect_swapped(server, "engine-unloaded", G_CALLBACK(nimf_indicator_update_menu), indicator);
-
-  g_signal_connect(indicator->status_icon, "popup-menu", G_CALLBACK(on_status_icon_activate), gtk_menu);
-
-  nimf_indicator_activate_xkb_options (indicator);
-}
-
-static void
-on_name_appeared (G_GNUC_UNUSED GDBusConnection *connection,
-                  G_GNUC_UNUSED const gchar     *name,
-                  G_GNUC_UNUSED const gchar     *name_owner,
-                  gpointer         user_data)
-{
-  g_debug (G_STRLOC ": %s", G_STRFUNC);
-
   NimfIndicator *indicator = user_data;
 
-  if (indicator->source_id)
+  if (g_strcmp0 (property_name, "Category") == 0)
+    return g_variant_new_string ("ApplicationStatus");
+  if (g_strcmp0 (property_name, "Id") == 0)
+    return g_variant_new_string ("nimf-indicator");
+  if (g_strcmp0 (property_name, "Title") == 0)
+    return g_variant_new_string (_("Nimf"));
+  if (g_strcmp0 (property_name, "Status") == 0)
+    return g_variant_new_string ("Active");
+  if (g_strcmp0 (property_name, "WindowId") == 0)
+    return g_variant_new_uint32 (0);
+  if (g_strcmp0 (property_name, "IconName") == 0)
+    return g_variant_new_string (indicator->icon_name ? indicator->icon_name : "nimf-focus-out");
+  if (g_strcmp0 (property_name, "OverlayIconName") == 0 ||
+      g_strcmp0 (property_name, "AttentionIconName") == 0 ||
+      g_strcmp0 (property_name, "AttentionMovieName") == 0)
+    return g_variant_new_string ("");
+  if (g_strcmp0 (property_name, "IconPixmap") == 0 ||
+      g_strcmp0 (property_name, "OverlayIconPixmap") == 0 ||
+      g_strcmp0 (property_name, "AttentionIconPixmap") == 0)
+    return g_variant_new ("a(iiay)", NULL);
+  if (g_strcmp0 (property_name, "ToolTip") == 0)
+    return g_variant_new ("(sa(iiay)ss)", "", NULL, _("Nimf"), "");
+  if (g_strcmp0 (property_name, "ItemIsMenu") == 0)
+    return g_variant_new_boolean (TRUE);
+  if (g_strcmp0 (property_name, "Menu") == 0)
+    return g_variant_new_object_path (DBUSMENU_PATH);
+
+  return NULL;
+}
+
+static const GDBusInterfaceVTable sni_vtable = {
+  .method_call  = sni_handle_method_call,
+  .get_property = sni_handle_get_property,
+  .set_property = NULL,
+};
+
+static void
+dbusmenu_handle_method_call (G_GNUC_UNUSED GDBusConnection *connection,
+                             G_GNUC_UNUSED const gchar     *sender,
+                             G_GNUC_UNUSED const gchar     *object_path,
+                             G_GNUC_UNUSED const gchar     *interface_name,
+                             const gchar                   *method_name,
+                             GVariant                      *parameters,
+                             GDBusMethodInvocation         *invocation,
+                             gpointer                       user_data)
+{
+  NimfIndicator *indicator = user_data;
+
+  if (indicator->menu_tree == NULL)
+    nimf_indicator_rebuild_menu_tree (indicator);
+
+  if (g_strcmp0 (method_name, "GetLayout") == 0)
   {
-    g_source_remove (indicator->source_id);
-    indicator->source_id = 0;
+    gint32        parent_id = 0;
+    gint32        recursion_depth = -1;
+    const gchar **prop_names = NULL;
+    NimfDbusMenuNode *node;
+
+    g_variant_get (parameters, "(ii^a&s)", &parent_id, &recursion_depth, &prop_names);
+    node = g_hash_table_lookup (indicator->menu_id_map, GINT_TO_POINTER (parent_id));
+    if (node == NULL)
+    {
+      g_free (prop_names);
+      g_dbus_method_invocation_return_error (invocation, G_DBUS_ERROR,
+                                             G_DBUS_ERROR_INVALID_ARGS,
+                                             "Unknown menu item %d", parent_id);
+      return;
+    }
+
+    GVariant *layout = nimf_dbus_menu_node_layout_variant (node, recursion_depth,
+                                                           (const gchar *const *) prop_names);
+    g_free (prop_names);
+    g_dbus_method_invocation_return_value (invocation,
+                                           g_variant_new ("(u@(ia{sv}av))",
+                                                          indicator->menu_revision,
+                                                          layout));
+  }
+  else if (g_strcmp0 (method_name, "GetGroupProperties") == 0)
+  {
+    GVariantIter  *ids_iter = NULL;
+    const gchar  **prop_names = NULL;
+    gint32         id;
+    GVariantBuilder out;
+
+    g_variant_get (parameters, "(ai^a&s)", &ids_iter, &prop_names);
+    g_variant_builder_init (&out, G_VARIANT_TYPE ("a(ia{sv})"));
+    while (g_variant_iter_loop (ids_iter, "i", &id))
+    {
+      NimfDbusMenuNode *node = g_hash_table_lookup (indicator->menu_id_map,
+                                                    GINT_TO_POINTER (id));
+      if (node != NULL)
+        g_variant_builder_add (&out, "(i@a{sv})", id,
+                               nimf_dbus_menu_node_props_variant (node,
+                                                                  (const gchar *const *) prop_names));
+    }
+    g_variant_iter_free (ids_iter);
+    g_free (prop_names);
+    g_dbus_method_invocation_return_value (invocation,
+                                           g_variant_new ("(@a(ia{sv}))",
+                                                          g_variant_builder_end (&out)));
+  }
+  else if (g_strcmp0 (method_name, "GetProperty") == 0)
+  {
+    gint32       id = 0;
+    const gchar *name = NULL;
+    NimfDbusMenuNode *node;
+    const gchar *only[] = { NULL, NULL };
+
+    g_variant_get (parameters, "(i&s)", &id, &name);
+    node = g_hash_table_lookup (indicator->menu_id_map, GINT_TO_POINTER (id));
+    only[0] = name;
+    if (node != NULL)
+    {
+      g_autoptr(GVariant) dict = g_variant_ref_sink (
+        nimf_dbus_menu_node_props_variant (node, only));
+      g_autoptr(GVariant) val = g_variant_lookup_value (dict, name, NULL);
+      if (val != NULL)
+      {
+        g_dbus_method_invocation_return_value (invocation,
+                                               g_variant_new ("(v)", val));
+        return;
+      }
+    }
+    g_dbus_method_invocation_return_error (invocation, G_DBUS_ERROR,
+                                           G_DBUS_ERROR_INVALID_ARGS,
+                                           "Unknown property '%s' on item %d",
+                                           name ? name : "", id);
+  }
+  else if (g_strcmp0 (method_name, "Event") == 0)
+  {
+    gint32       id = 0;
+    const gchar *event_id = NULL;
+    g_autoptr(GVariant) data = NULL;
+    guint32      timestamp = 0;
+
+    g_variant_get (parameters, "(i&svu)", &id, &event_id, &data, &timestamp);
+    if (g_strcmp0 (event_id, "clicked") == 0)
+    {
+      NimfDbusMenuNode *node = g_hash_table_lookup (indicator->menu_id_map,
+                                                    GINT_TO_POINTER (id));
+      if (node != NULL && node->action != NULL)
+        nimf_indicator_activate_action (node->action, node->target);
+    }
+    g_dbus_method_invocation_return_value (invocation, NULL);
+  }
+  else if (g_strcmp0 (method_name, "EventGroup") == 0)
+  {
+    typedef struct { gchar *action; gchar *target; } QueuedAction;
+    GVariantIter *iter = NULL;
+    gint32        id;
+    const gchar  *event_id;
+    GVariant     *data;
+    guint32       timestamp;
+    GVariantBuilder errors;
+    GPtrArray    *queued = g_ptr_array_new ();
+
+    g_variant_get (parameters, "(a(isvu))", &iter);
+    g_variant_builder_init (&errors, G_VARIANT_TYPE ("ai"));
+    /* Resolve every event before running actions, which may rebuild menu_id_map. */
+    while (g_variant_iter_loop (iter, "(i&svu)", &id, &event_id, &data, &timestamp))
+    {
+      NimfDbusMenuNode *node = g_hash_table_lookup (indicator->menu_id_map,
+                                                    GINT_TO_POINTER (id));
+      if (node == NULL)
+      {
+        g_variant_builder_add (&errors, "i", id);
+      }
+      else if (g_strcmp0 (event_id, "clicked") == 0 && node->action != NULL)
+      {
+        QueuedAction *qa = g_new0 (QueuedAction, 1);
+        qa->action = g_strdup (node->action);
+        qa->target = g_strdup (node->target);
+        g_ptr_array_add (queued, qa);
+      }
+    }
+    g_variant_iter_free (iter);
+
+    for (guint i = 0; i < queued->len; i++)
+    {
+      QueuedAction *qa = g_ptr_array_index (queued, i);
+      nimf_indicator_activate_action (qa->action, qa->target);
+      g_free (qa->action);
+      g_free (qa->target);
+      g_free (qa);
+    }
+    g_ptr_array_unref (queued);
+
+    g_dbus_method_invocation_return_value (invocation,
+                                           g_variant_new ("(@ai)",
+                                                          g_variant_builder_end (&errors)));
+  }
+  else if (g_strcmp0 (method_name, "AboutToShow") == 0)
+  {
+    g_dbus_method_invocation_return_value (invocation, g_variant_new ("(b)", FALSE));
+  }
+  else if (g_strcmp0 (method_name, "AboutToShowGroup") == 0)
+  {
+    g_dbus_method_invocation_return_value (invocation,
+                                           g_variant_new ("(aiai)", NULL, NULL));
+  }
+  else
+  {
+    g_dbus_method_invocation_return_value (invocation, NULL);
+  }
+}
+
+static GVariant *
+dbusmenu_handle_get_property (G_GNUC_UNUSED GDBusConnection *connection,
+                              G_GNUC_UNUSED const gchar     *sender,
+                              G_GNUC_UNUSED const gchar     *object_path,
+                              G_GNUC_UNUSED const gchar     *interface_name,
+                              const gchar                   *property_name,
+                              G_GNUC_UNUSED GError         **error,
+                              G_GNUC_UNUSED gpointer         user_data)
+{
+  if (g_strcmp0 (property_name, "Version") == 0)
+    return g_variant_new_uint32 (3);
+  if (g_strcmp0 (property_name, "TextDirection") == 0)
+    return g_variant_new_string ("ltr");
+  if (g_strcmp0 (property_name, "Status") == 0)
+    return g_variant_new_string ("normal");
+  if (g_strcmp0 (property_name, "IconThemePath") == 0)
+    return g_variant_new ("as", NULL);
+
+  return NULL;
+}
+
+static const GDBusInterfaceVTable dbusmenu_vtable = {
+  .method_call  = dbusmenu_handle_method_call,
+  .get_property = dbusmenu_handle_get_property,
+  .set_property = NULL,
+};
+
+static void
+on_sni_watcher_appeared (GDBusConnection          *connection,
+                         G_GNUC_UNUSED const gchar *name,
+                         G_GNUC_UNUSED const gchar *name_owner,
+                         gpointer                   user_data)
+{
+  NimfIndicator *indicator = user_data;
+  const gchar   *unique_name = g_dbus_connection_get_unique_name (connection);
+
+  if (unique_name == NULL)
+    return;
+
+  g_dbus_connection_call (connection,
+                          SNI_WATCHER_BUS,
+                          SNI_WATCHER_PATH,
+                          SNI_WATCHER_IFACE,
+                          "RegisterStatusNotifierItem",
+                          g_variant_new ("(s)", unique_name),
+                          NULL,
+                          G_DBUS_CALL_FLAGS_NONE,
+                          -1,
+                          indicator->cancellable,
+                          NULL,
+                          NULL);
+}
+
+typedef struct
+{
+  NimfIndicator *indicator;
+  guint          generation;
+} BusGetRequest;
+
+static void
+on_bus_ready (G_GNUC_UNUSED GObject *source_object,
+              GAsyncResult          *res,
+              gpointer               user_data)
+{
+  BusGetRequest           *req = user_data;
+  g_autoptr(NimfIndicator) indicator = req->indicator;
+  guint                    generation = req->generation;
+  g_autoptr(GError)        error = NULL;
+  GDBusConnection         *bus;
+
+  g_free (req);
+  bus = g_bus_get_finish (res, &error);
+
+  if (bus == NULL)
+  {
+    if (!g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CANCELLED))
+      g_debug (G_STRLOC ": %s: session bus unavailable: %s", G_STRFUNC,
+               error ? error->message : "unknown");
+    return;
   }
 
-  g_bus_unwatch_name (indicator->watcher_id);
-  indicator->watcher_id = 0;
+  if (!indicator->active || generation != indicator->bus_generation ||
+      indicator->bus != NULL)
+  {
+    g_object_unref (bus);
+    return;
+  }
 
-  if (g_strcmp0(g_getenv("XDG_SESSION_TYPE"), "wayland") == 0)
-    nimf_indicator_create_appindicator(indicator);
-  else
-    nimf_indicator_create_status_icon(indicator);
+  indicator->bus = bus;
+  indicator->sni_node_info = g_dbus_node_info_new_for_xml (sni_introspection_xml, NULL);
+  indicator->dbusmenu_node_info = g_dbus_node_info_new_for_xml (dbusmenu_introspection_xml, NULL);
+
+  nimf_indicator_rebuild_menu_tree (indicator);
+
+  indicator->sni_reg_id = g_dbus_connection_register_object (
+    indicator->bus,
+    SNI_OBJECT_PATH,
+    indicator->sni_node_info->interfaces[0],
+    &sni_vtable,
+    indicator,
+    NULL,
+    &error);
+  if (error != NULL)
+  {
+    g_warning (G_STRLOC ": %s: failed to register SNI: %s", G_STRFUNC, error->message);
+    g_clear_error (&error);
+  }
+
+  indicator->dbusmenu_reg_id = g_dbus_connection_register_object (
+    indicator->bus,
+    DBUSMENU_PATH,
+    indicator->dbusmenu_node_info->interfaces[0],
+    &dbusmenu_vtable,
+    indicator,
+    NULL,
+    &error);
+  if (error != NULL)
+  {
+    g_warning (G_STRLOC ": %s: failed to register dbusmenu: %s", G_STRFUNC, error->message);
+    g_clear_error (&error);
+  }
+
+  indicator->sni_watcher_id = g_bus_watch_name_on_connection (
+    indicator->bus,
+    SNI_WATCHER_BUS,
+    G_BUS_NAME_WATCHER_FLAGS_NONE,
+    on_sni_watcher_appeared,
+    NULL,
+    indicator,
+    NULL);
+}
+
+static void
+on_settings_name_appeared (G_GNUC_UNUSED GDBusConnection *connection,
+                           G_GNUC_UNUSED const gchar     *name,
+                           G_GNUC_UNUSED const gchar     *name_owner,
+                           gpointer                       user_data)
+{
+  NimfIndicator *indicator = user_data;
+
+  if (indicator->xkb_timeout_id != 0)
+  {
+    g_source_remove (indicator->xkb_timeout_id);
+    indicator->xkb_timeout_id = 0;
+  }
+
+  if (indicator->settings_watcher_id != 0)
+  {
+    g_bus_unwatch_name (indicator->settings_watcher_id);
+    indicator->settings_watcher_id = 0;
+  }
+
+  nimf_indicator_activate_xkb_options ();
 }
 
 static gboolean
-on_timeout (NimfIndicator *indicator)
+on_xkb_timeout (gpointer user_data)
 {
-  g_debug (G_STRLOC ": %s", G_STRFUNC);
+  NimfIndicator *indicator = user_data;
 
-  if (indicator->watcher_id)
+  if (indicator->settings_watcher_id != 0)
   {
-    g_bus_unwatch_name (indicator->watcher_id);
-    indicator->watcher_id = 0;
+    g_bus_unwatch_name (indicator->settings_watcher_id);
+    indicator->settings_watcher_id = 0;
   }
 
-  indicator->source_id = 0;
-
-  if (g_strcmp0(g_getenv("XDG_SESSION_TYPE"), "wayland") == 0)
-    nimf_indicator_create_appindicator(indicator);
-  else
-    nimf_indicator_create_status_icon(indicator);
+  indicator->xkb_timeout_id = 0;
+  nimf_indicator_activate_xkb_options ();
 
   return G_SOURCE_REMOVE;
 }
 
-static gboolean nimf_indicator_start (NimfService *service)
+const gchar *
+nimf_indicator_get_id (NimfService *service)
+{
+  g_debug (G_STRLOC ": %s", G_STRFUNC);
+
+  g_return_val_if_fail (NIMF_IS_SERVICE (service), NULL);
+
+  return NIMF_INDICATOR (service)->id;
+}
+
+static gboolean
+nimf_indicator_is_active (NimfService *service)
+{
+  g_debug (G_STRLOC ": %s", G_STRFUNC);
+
+  return NIMF_INDICATOR (service)->active;
+}
+
+static void
+on_engine_list_changed (G_GNUC_UNUSED NimfServer  *server,
+                        G_GNUC_UNUSED const gchar *engine_id,
+                        NimfIndicator             *indicator)
+{
+  nimf_indicator_rebuild_menu_tree (indicator);
+}
+
+static gboolean
+nimf_indicator_start (NimfService *service)
 {
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
   NimfIndicator *indicator = NIMF_INDICATOR (service);
+  NimfServer    *server = nimf_server_get_default ();
 
   if (indicator->active)
     return TRUE;
 
-  /*
-   *  After the watcher is ready, nimf-indicator should be started.
-   * Otherwise, the icon of nimf-indicator may appears strange in some
-   * environments. In addition, after the window manager sets the xkb options,
-   * the nimf-indicator will set the xkb options again.
-   * So we will delay the launch of the nimf-indicator until the watcher is
-   * ready.
-   */
-  indicator->watcher_id = g_bus_watch_name (G_BUS_TYPE_SESSION,
-                                            "org.nimf.settings",
-                                            G_BUS_NAME_WATCHER_FLAGS_NONE,
-                                            on_name_appeared, NULL,
-                                            indicator, NULL);
-  indicator->source_id = g_timeout_add_seconds (3, (GSourceFunc) on_timeout, indicator);
+  indicator->active = TRUE;
+  indicator->bus_generation++;
+  indicator->cancellable = g_cancellable_new ();
 
-  return indicator->active = TRUE;
+  if (server != NULL && !indicator->signals_connected)
+  {
+    g_signal_connect (server, "engine-changed",
+                      G_CALLBACK (on_engine_changed), indicator);
+    g_signal_connect (server, "engine-status-changed",
+                      G_CALLBACK (on_engine_status_changed), indicator);
+    g_signal_connect (server, "engine-loaded",
+                      G_CALLBACK (on_engine_list_changed), indicator);
+    g_signal_connect (server, "engine-unloaded",
+                      G_CALLBACK (on_engine_list_changed), indicator);
+    indicator->signals_connected = TRUE;
+  }
+
+  BusGetRequest *req = g_new0 (BusGetRequest, 1);
+  req->indicator = g_object_ref (indicator);
+  req->generation = indicator->bus_generation;
+  g_bus_get (G_BUS_TYPE_SESSION, indicator->cancellable, on_bus_ready, req);
+
+  indicator->settings_watcher_id = g_bus_watch_name (G_BUS_TYPE_SESSION,
+                                                     "org.nimf.settings",
+                                                     G_BUS_NAME_WATCHER_FLAGS_NONE,
+                                                     on_settings_name_appeared, NULL,
+                                                     indicator, NULL);
+  indicator->xkb_timeout_id = g_timeout_add_seconds (3, on_xkb_timeout, indicator);
+
+  return TRUE;
 }
 
-static void nimf_indicator_stop (NimfService *service)
+static void
+nimf_indicator_stop (NimfService *service)
 {
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
   NimfIndicator *indicator = NIMF_INDICATOR (service);
+  NimfServer    *server = nimf_server_get_default ();
 
   if (!indicator->active)
     return;
 
-  if (indicator->watcher_id)
-  {
-    g_bus_unwatch_name (indicator->watcher_id);
-    indicator->watcher_id = 0;
-  }
-
-  if (indicator->source_id)
-  {
-    g_source_remove (indicator->source_id);
-    indicator->source_id = 0;
-  }
-
-  if (indicator->appindicator) {
-    g_signal_handlers_disconnect_by_data(nimf_server_get_default(), indicator);
-    g_clear_object (&indicator->appindicator);
-  }
-
-  if (indicator->status_icon) {
-    g_signal_handlers_disconnect_by_data(nimf_server_get_default(), indicator);
-    g_clear_object (&indicator->status_icon);
-  }
-
-  if (indicator->popup_menu)
-  {
-    gtk_widget_destroy (indicator->popup_menu);
-    g_clear_object (&indicator->popup_menu);
-  }
-
-  if (indicator->menu)
-    g_clear_object (&indicator->menu);
-
   indicator->active = FALSE;
+  indicator->bus_generation++;
+
+  if (indicator->cancellable != NULL)
+  {
+    g_cancellable_cancel (indicator->cancellable);
+    g_clear_object (&indicator->cancellable);
+  }
+
+  if (indicator->settings_watcher_id != 0)
+  {
+    g_bus_unwatch_name (indicator->settings_watcher_id);
+    indicator->settings_watcher_id = 0;
+  }
+
+  if (indicator->xkb_timeout_id != 0)
+  {
+    g_source_remove (indicator->xkb_timeout_id);
+    indicator->xkb_timeout_id = 0;
+  }
+
+  if (indicator->sni_watcher_id != 0)
+  {
+    g_bus_unwatch_name (indicator->sni_watcher_id);
+    indicator->sni_watcher_id = 0;
+  }
+
+  if (indicator->signals_connected && server != NULL)
+  {
+    g_signal_handlers_disconnect_by_data (server, indicator);
+    indicator->signals_connected = FALSE;
+  }
+
+  if (indicator->bus != NULL)
+  {
+    if (indicator->sni_reg_id != 0)
+    {
+      g_dbus_connection_unregister_object (indicator->bus, indicator->sni_reg_id);
+      indicator->sni_reg_id = 0;
+    }
+    if (indicator->dbusmenu_reg_id != 0)
+    {
+      g_dbus_connection_unregister_object (indicator->bus, indicator->dbusmenu_reg_id);
+      indicator->dbusmenu_reg_id = 0;
+    }
+    g_clear_object (&indicator->bus);
+  }
+
+  g_clear_pointer (&indicator->sni_node_info, g_dbus_node_info_unref);
+  g_clear_pointer (&indicator->dbusmenu_node_info, g_dbus_node_info_unref);
+  g_clear_pointer (&indicator->menu_id_map, g_hash_table_unref);
+  g_clear_pointer (&indicator->menu_tree, nimf_dbus_menu_node_free);
+  g_clear_object (&indicator->menu);
 }
 
 static void
@@ -611,6 +999,7 @@ nimf_indicator_init (NimfIndicator *indicator)
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
   indicator->id = g_strdup ("nimf-indicator");
+  indicator->icon_name = g_strdup ("nimf-focus-out");
 }
 
 static void
@@ -623,10 +1012,8 @@ nimf_indicator_finalize (GObject *object)
   if (indicator->active)
     nimf_indicator_stop (NIMF_SERVICE (indicator));
 
-  if (indicator->xklengine)
-    g_object_unref (indicator->xklengine);
-
   g_free (indicator->engine_id);
+  g_free (indicator->icon_name);
   g_free (indicator->id);
 
   G_OBJECT_CLASS (nimf_indicator_parent_class)->finalize (object);
@@ -654,18 +1041,18 @@ nimf_indicator_class_finalize (G_GNUC_UNUSED NimfIndicatorClass *class)
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 }
 
-void module_register_type (GTypeModule *type_module)
+void
+module_register_type (GTypeModule *type_module)
 {
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
   nimf_indicator_register_type (type_module);
 }
 
-GType module_get_type ()
+GType
+module_get_type ()
 {
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
   return nimf_indicator_get_type ();
 }
-
-G_GNUC_END_IGNORE_DEPRECATIONS

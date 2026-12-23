@@ -21,20 +21,12 @@
 
 #include <gtk/gtk.h>
 #include <glib/gi18n.h>
-#include <libxklavier/xklavier.h>
-#if GTK_CHECK_VERSION (4, 0, 0)
-#ifdef GDK_WINDOWING_X11
-#include <gdk/x11/gdkx.h>
-#endif
-#else
-#ifdef GDK_WINDOWING_X11
-#include <gdk/gdkx.h>
-#endif
-#endif
+#include <xkbcommon/xkbregistry.h>
 #include "config.h"
 #include "nimf.h"
 #include "nimf-enum-types-private.h"
 #include "nimf-utils-private.h"
+#include "nimf-xkb-private.h"
 #include "nimf-settings-helpers.h"
 #include <glib.h>
 #include <glib/gstdio.h>
@@ -57,13 +49,10 @@
 #define NIMF_SETTINGS_GET_CLASS(obj)   (G_TYPE_INSTANCE_GET_CLASS ((obj), NIMF_TYPE_SETTINGS, NimfSettingsClass))
 
 static inline void
-nimf_box_pack_start (GtkBox    *box,
-                     GtkWidget *child,
-                     gboolean   expand,
-                     gboolean   fill)
+nimf_box_append_expand (GtkBox    *box,
+                        GtkWidget *child,
+                        gboolean   expand)
 {
-#if GTK_CHECK_VERSION (4, 0, 0)
-  (void) fill;
   if (expand)
   {
     if (gtk_orientable_get_orientation (GTK_ORIENTABLE (box)) == GTK_ORIENTATION_HORIZONTAL)
@@ -72,40 +61,6 @@ nimf_box_pack_start (GtkBox    *box,
       gtk_widget_set_vexpand (child, TRUE);
   }
   gtk_box_append (box, child);
-#else
-  gtk_box_pack_start (box, child, expand, fill, 0);
-#endif
-}
-
-static inline GtkWidget *
-nimf_scrolled_window_new (void)
-{
-#if GTK_CHECK_VERSION (4, 0, 0)
-  return gtk_scrolled_window_new ();
-#else
-  return gtk_scrolled_window_new (NULL, NULL);
-#endif
-}
-
-static inline void
-nimf_scrolled_window_set_child (GtkScrolledWindow *scrolled,
-                                GtkWidget         *child)
-{
-#if GTK_CHECK_VERSION (4, 0, 0)
-  gtk_scrolled_window_set_child (scrolled, child);
-#else
-  gtk_container_add (GTK_CONTAINER (scrolled), child);
-#endif
-}
-
-static inline void
-nimf_widget_destroy_window (GtkWidget *window)
-{
-#if GTK_CHECK_VERSION (4, 0, 0)
-  gtk_window_destroy (GTK_WINDOW (window));
-#else
-  gtk_widget_destroy (window);
-#endif
 }
 
 static void
@@ -117,27 +72,20 @@ nimf_settings_launch_help (GtkWindow *window)
   GtkUriLauncher *launcher = gtk_uri_launcher_new (url);
   gtk_uri_launcher_launch (launcher, window, NULL, NULL, NULL);
   g_object_unref (launcher);
-#elif GTK_CHECK_VERSION (4, 0, 0)
-  gtk_show_uri (window, url);
 #else
-  gtk_show_uri_on_window (window, url, gtk_get_current_event_time (), NULL);
+  gtk_show_uri (window, url);
 #endif
 }
 
 typedef struct _NimfXkb
 {
-  XklEngine  *engine;
   GtkWidget  *options_box;
   GtkWidget  *scrolled;
   GtkWidget  *vbox;
   gchar     **options;
   gint        options_len;
   GSList     *toggle_buttons;
-#if GTK_CHECK_VERSION (4, 0, 0)
   GtkWidget  *radio_group;
-#else
-  GSList     *radio_group;
-#endif
   GSList     *expanders;
 } NimfXkb;
 
@@ -149,6 +97,7 @@ struct _NimfSettings
   GObject parent_instance;
 
   GApplication *app;
+  gboolean      show_about_on_activate;
 };
 
 struct _NimfSettingsClass
@@ -158,10 +107,6 @@ struct _NimfSettingsClass
 
 GType nimf_settings_get_type (void) G_GNUC_CONST;
 
-enum {
-  SCHEMA_COLUMN = 0
-};
-
 typedef struct _NimfSettingsPage
 {
   GSettings *gsettings;
@@ -169,14 +114,16 @@ typedef struct _NimfSettingsPage
   GPtrArray *page_keys;
 } NimfSettingsPage;
 
-typedef struct _NimfSettingsPageKey {
+typedef struct _NimfSettingsPageKey
+{
   GSettings *gsettings;
   gchar     *key;
   GtkWidget *label;
-  GtkWidget *treeview;
+  GtkWidget *listbox;
 } NimfSettingsPageKey;
 
 static GtkWidget *nimf_settings_window = NULL;
+static GtkWidget *nimf_about_window = NULL;
 
 G_DEFINE_TYPE (NimfSettings, nimf_settings, G_TYPE_OBJECT);
 
@@ -186,36 +133,62 @@ static gboolean on_active_engine_state_set (GtkSwitch           *widget,
 static void     on_notify_active           (GtkSwitch           *widget,
                                             GParamSpec          *pspec,
                                             NimfSettingsPageKey *page_key);
+static void     on_dropdown_selected       (GtkDropDown         *dropdown,
+                                            GParamSpec          *pspec,
+                                            NimfSettingsPageKey *page_key);
 
 static gboolean
-on_foreach (GtkTreeModel *model,
-            G_GNUC_UNUSED GtkTreePath  *path,
-            GtkTreeIter  *iter,
-            gpointer      user_data)
+nimf_dropdown_select_id (GtkDropDown *dropdown, const gchar *id)
 {
-  gchar     *id;
-  GtkWidget *widget = user_data;
-  gint       retval;
+  GPtrArray *ids = g_object_get_data (G_OBJECT (dropdown), "item-ids");
 
-#if GTK_CHECK_VERSION (4, 0, 0)
-  /* Shared GTK3/GTK4 legacy model path until GtkDropDown/GtkListView migration. */
-  G_GNUC_BEGIN_IGNORE_DEPRECATIONS
-#endif
-  gtk_tree_model_get (model, iter, 1, &id, -1);
-  retval = g_strcmp0 (id, gtk_widget_get_name (widget));
+  if (ids == NULL || id == NULL)
+    return FALSE;
 
-  g_free (id);
-
-  if (!retval)
+  for (guint i = 0; i < ids->len; i++)
   {
-    gtk_combo_box_set_active_iter (GTK_COMBO_BOX (widget), iter);
-    return TRUE;
+    const gchar *candidate = g_ptr_array_index (ids, i);
+    if (g_strcmp0 (candidate, id) == 0)
+    {
+      if (gtk_drop_down_get_selected (dropdown) != i)
+      {
+        g_signal_handlers_block_matched (dropdown, G_SIGNAL_MATCH_FUNC,
+                                         0, 0, NULL,
+                                         G_CALLBACK (on_dropdown_selected), NULL);
+        gtk_drop_down_set_selected (dropdown, i);
+        g_signal_handlers_unblock_matched (dropdown, G_SIGNAL_MATCH_FUNC,
+                                           0, 0, NULL,
+                                           G_CALLBACK (on_dropdown_selected), NULL);
+      }
+      return TRUE;
+    }
   }
-#if GTK_CHECK_VERSION (4, 0, 0)
-  G_GNUC_END_IGNORE_DEPRECATIONS
-#endif
 
   return FALSE;
+}
+
+static void
+nimf_listbox_replace_strv (GtkListBox *listbox, gchar **vals)
+{
+  GtkWidget *child;
+
+  while ((child = gtk_widget_get_first_child (GTK_WIDGET (listbox))) != NULL)
+    gtk_list_box_remove (listbox, child);
+
+  for (gint i = 0; vals != NULL && vals[i] != NULL; i++)
+  {
+    GtkWidget *row = gtk_list_box_row_new ();
+    GtkWidget *label = gtk_label_new (vals[i]);
+    gtk_widget_set_halign (label, GTK_ALIGN_START);
+    gtk_widget_set_margin_start (label, 6);
+    gtk_widget_set_margin_end (label, 6);
+    gtk_widget_set_margin_top (label, 4);
+    gtk_widget_set_margin_bottom (label, 4);
+    g_object_set_data_full (G_OBJECT (row), "hotkey-value",
+                            g_strdup (vals[i]), g_free);
+    gtk_list_box_row_set_child (GTK_LIST_BOX_ROW (row), label);
+    gtk_list_box_append (listbox, row);
+  }
 }
 
 static void
@@ -223,10 +196,6 @@ on_gsettings_changed (GSettings *settings,
                       gchar     *key,
                       GtkWidget *widget)
 {
-#if GTK_CHECK_VERSION (4, 0, 0)
-  /* Shared GTK3/GTK4 legacy model path until GtkDropDown/GtkListView migration. */
-  G_GNUC_BEGIN_IGNORE_DEPRECATIONS
-#endif
   if (GTK_IS_SWITCH (widget))
   {
     gboolean active1 = g_settings_get_boolean (settings, key);
@@ -249,49 +218,22 @@ on_gsettings_changed (GSettings *settings,
                                          G_CALLBACK (on_notify_active), NULL);
     }
   }
-  else if (GTK_IS_COMBO_BOX (widget))
+  else if (GTK_IS_DROP_DOWN (widget))
   {
-    gchar    *id;
-    gboolean  retval;
+    gchar    *id = g_settings_get_string (settings, key);
+    gboolean  found = nimf_dropdown_select_id (GTK_DROP_DOWN (widget), id);
 
-    id = g_settings_get_string (settings, key);
-    retval = gtk_combo_box_set_active_id (GTK_COMBO_BOX (widget), id);
-
-    GtkTreeModel *model = gtk_combo_box_get_model (GTK_COMBO_BOX (widget));
-
-    if (!retval)
-    {
-      gtk_widget_set_name (widget, id);
-      gtk_tree_model_foreach (model, on_foreach, widget);
-    }
-
-    if (retval == FALSE && g_strcmp0 (key, "default-engine") == 0)
+    if (!found && g_strcmp0 (key, "default-engine") == 0)
       g_settings_set_string (settings, key, "nimf-system-keyboard");
 
     g_free (id);
   }
-  else if (GTK_IS_TREE_VIEW (widget))
+  else if (GTK_IS_LIST_BOX (widget))
   {
-    GtkTreeModel  *model;
-    gchar        **vals;
-    GtkTreeIter    iter;
-    gint           i;
-
-    vals = g_settings_get_strv (settings, key);
-    model = gtk_tree_view_get_model (GTK_TREE_VIEW (widget));
-    gtk_list_store_clear (GTK_LIST_STORE (model));
-
-    for (i = 0; vals[i] != NULL; i++)
-    {
-      gtk_list_store_append (GTK_LIST_STORE (model), &iter);
-      gtk_list_store_set    (GTK_LIST_STORE (model), &iter, 0, vals[i], -1);
-    }
-
+    gchar **vals = g_settings_get_strv (settings, key);
+    nimf_listbox_replace_strv (GTK_LIST_BOX (widget), vals);
     g_strfreev (vals);
   }
-#if GTK_CHECK_VERSION (4, 0, 0)
-  G_GNUC_END_IGNORE_DEPRECATIONS
-#endif
 }
 
 static gint
@@ -351,22 +293,22 @@ on_comparison (const char *a,
 }
 
 static void
-on_combo_box_changed (GtkComboBox         *widget,
+on_dropdown_selected (GtkDropDown         *dropdown,
+                      G_GNUC_UNUSED GParamSpec *pspec,
                       NimfSettingsPageKey *page_key)
 {
+  GPtrArray   *ids = g_object_get_data (G_OBJECT (dropdown), "item-ids");
+  guint        pos = gtk_drop_down_get_selected (dropdown);
   const gchar *id1;
   gchar       *id2;
 
-#if GTK_CHECK_VERSION (4, 0, 0)
-  G_GNUC_BEGIN_IGNORE_DEPRECATIONS
-#endif
-  id1 = gtk_combo_box_get_active_id (GTK_COMBO_BOX (widget));
-#if GTK_CHECK_VERSION (4, 0, 0)
-  G_GNUC_END_IGNORE_DEPRECATIONS
-#endif
+  if (ids == NULL || pos >= ids->len)
+    return;
+
+  id1 = g_ptr_array_index (ids, pos);
   id2 = g_settings_get_string (page_key->gsettings, page_key->key);
 
-  if (id1 && g_strcmp0 (id1, id2) != 0)
+  if (id1 != NULL && g_strcmp0 (id1, id2) != 0)
     g_settings_set_string (page_key->gsettings, page_key->key, id1);
 
   g_free (id2);
@@ -395,15 +337,12 @@ on_active_engine_state_set (GtkSwitch           *widget,
 }
 
 static void
-on_notify_active (GtkSwitch           *widget,
-                  G_GNUC_UNUSED GParamSpec          *pspec,
-                  NimfSettingsPageKey *page_key)
+on_notify_active (GtkSwitch                *widget,
+                  G_GNUC_UNUSED GParamSpec *pspec,
+                  NimfSettingsPageKey      *page_key)
 {
-  gboolean active1;
-  gboolean active2;
-
-  active1 = gtk_switch_get_active (GTK_SWITCH (widget));
-  active2 = g_settings_get_boolean (page_key->gsettings, page_key->key);
+  gboolean active1 = gtk_switch_get_active (widget);
+  gboolean active2 = g_settings_get_boolean (page_key->gsettings, page_key->key);
 
   if (active1 != active2)
     g_settings_set_boolean (page_key->gsettings, page_key->key, active1);
@@ -417,7 +356,7 @@ nimf_settings_page_key_new (GSettings   *gsettings,
 {
   NimfSettingsPageKey *page_key;
 
-  page_key            = g_slice_new (NimfSettingsPageKey);
+  page_key            = g_new0 (NimfSettingsPageKey, 1);
   page_key->gsettings = gsettings;
   page_key->key       = g_strdup (key);
   page_key->label     = gtk_label_new (summary);
@@ -431,7 +370,7 @@ static void
 nimf_settings_page_key_free (NimfSettingsPageKey *page_key)
 {
   g_free (page_key->key);
-  g_slice_free (NimfSettingsPageKey, page_key);
+  g_free (page_key);
 }
 
 static GtkWidget *
@@ -450,7 +389,7 @@ nimf_settings_page_key_build_boolean (NimfSettingsPageKey *page_key,
 
   is_active = g_settings_get_boolean (page_key->gsettings, page_key->key);
   gtk_switch_set_active (GTK_SWITCH (gswitch), is_active);
-  gtk_widget_set_halign  (gswitch, GTK_ALIGN_END);
+  gtk_widget_set_halign (gswitch, GTK_ALIGN_END);
   detailed_signal = g_strdup_printf ("changed::%s", page_key->key);
 
   /* Connect only state-set for active-engine so notify::active cannot update
@@ -461,20 +400,15 @@ nimf_settings_page_key_build_boolean (NimfSettingsPageKey *page_key,
   else
     g_signal_connect (gswitch, "notify::active",
                       G_CALLBACK (on_notify_active), page_key);
-  g_signal_connect (page_key->gsettings, detailed_signal,
-                    G_CALLBACK (on_gsettings_changed), gswitch);
+  g_signal_connect_object (page_key->gsettings, detailed_signal,
+                           G_CALLBACK (on_gsettings_changed), gswitch, 0);
 
   g_free (detailed_signal);
 
   hbox = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 15);
-#if !GTK_CHECK_VERSION(4, 0, 0)
-  gtk_box_pack_start (GTK_BOX (hbox), page_key->label, FALSE, FALSE, 0);
-  gtk_box_pack_end   (GTK_BOX (hbox), gswitch, FALSE, FALSE, 0);
-#else
   gtk_widget_set_hexpand (page_key->label, TRUE);
   gtk_box_append (GTK_BOX (hbox), page_key->label);
   gtk_box_append (GTK_BOX (hbox), gswitch);
-#endif
 
   return hbox;
 }
@@ -484,21 +418,14 @@ nimf_settings_page_key_build_string (NimfSettingsPageKey *page_key,
                                      const gchar         *schema_id,
                                      G_GNUC_UNUSED GList *key_list)
 {
-  GtkTreeStore *store;
-  GtkWidget    *combo;
-  GtkWidget    *hbox;
-  gchar        *detailed_signal;
-  GtkTreeIter   iter;
+  GtkStringList *labels;
+  GPtrArray     *ids;
+  GtkWidget     *dropdown;
+  GtkWidget     *hbox;
+  gchar         *detailed_signal;
 
-#if GTK_CHECK_VERSION (4, 0, 0)
-  G_GNUC_BEGIN_IGNORE_DEPRECATIONS
-#endif
-  store = gtk_tree_store_new (2, G_TYPE_STRING, G_TYPE_STRING);
-  combo = gtk_combo_box_text_new ();
-  gtk_combo_box_set_model (GTK_COMBO_BOX (combo), GTK_TREE_MODEL (store));
-  g_object_unref (store);
-  gtk_combo_box_set_id_column (GTK_COMBO_BOX (combo), 1);
-  gtk_tree_model_get_iter_first ((GtkTreeModel *) store, &iter);
+  labels = gtk_string_list_new (NULL);
+  ids = g_ptr_array_new_with_free_func (g_free);
 
   if (!g_strcmp0 (schema_id, "org.nimf.engines") &&
       !g_strcmp0 (page_key->key, "default-engine"))
@@ -507,15 +434,13 @@ nimf_settings_page_key_build_string (NimfSettingsPageKey *page_key,
     GList                 *schema_list = NULL;
     gchar                **schemas = NULL;
     gchar                 *id1;
-    gint                   i;
 
     id1 = g_settings_get_string (page_key->gsettings, page_key->key);
     schema_source = g_settings_schema_source_get_default ();
     if (schema_source != NULL)
-      g_settings_schema_source_list_schemas (schema_source, TRUE,
-                                             &schemas, NULL);
+      g_settings_schema_source_list_schemas (schema_source, TRUE, &schemas, NULL);
 
-    for (i = 0; schemas != NULL && schemas[i] != NULL; i++)
+    for (gint i = 0; schemas != NULL && schemas[i] != NULL; i++)
       if (g_str_has_prefix (schemas[i], NIMF_SETTINGS_ENGINE_SCHEMA_PREFIX))
         schema_list = g_list_prepend (schema_list, schemas[i]);
 
@@ -528,12 +453,9 @@ nimf_settings_page_key_build_string (NimfSettingsPageKey *page_key,
       const gchar     *id2;
 
       if (schema_source != NULL)
-        schema = g_settings_schema_source_lookup (schema_source,
-                                                  item->data, TRUE);
-
+        schema = g_settings_schema_source_lookup (schema_source, item->data, TRUE);
       if (schema == NULL)
         schema = nimf_settings_lookup_schema_with_fallback (schema_source, item->data);
-
       if (schema == NULL)
         continue;
 
@@ -544,8 +466,8 @@ nimf_settings_page_key_build_string (NimfSettingsPageKey *page_key,
       if (g_settings_schema_has_key (schema, "active-engine") == FALSE ||
           g_settings_get_boolean (gsettings, "active-engine"))
       {
-        gtk_tree_store_append (store, &iter, NULL);
-        gtk_tree_store_set (store, &iter, 0, name, 1, id2, -1);
+        gtk_string_list_append (labels, name ? name : id2);
+        g_ptr_array_add (ids, g_strdup (id2));
       }
 
       g_settings_schema_unref (schema);
@@ -553,39 +475,37 @@ nimf_settings_page_key_build_string (NimfSettingsPageKey *page_key,
       g_object_unref (gsettings);
     }
 
-    if (gtk_combo_box_set_active_id (GTK_COMBO_BOX (combo), id1) == FALSE)
+    dropdown = gtk_drop_down_new (G_LIST_MODEL (labels), NULL);
+    g_object_set_data_full (G_OBJECT (dropdown), "item-ids", ids,
+                            (GDestroyNotify) g_ptr_array_unref);
+
+    if (!nimf_dropdown_select_id (GTK_DROP_DOWN (dropdown), id1))
     {
       g_settings_set_string (page_key->gsettings, "default-engine",
                              "nimf-system-keyboard");
-      gtk_combo_box_set_active_id (GTK_COMBO_BOX (combo),
-                                   "nimf-system-keyboard");
+      nimf_dropdown_select_id (GTK_DROP_DOWN (dropdown), "nimf-system-keyboard");
     }
 
     g_strfreev (schemas);
     g_list_free (schema_list);
     g_free (id1);
   }
-  else if (g_str_has_prefix (page_key->key, "hidden-") == FALSE)
+  else
   {
-    gchar *id1;
+    gchar *id1 = g_settings_get_string (page_key->gsettings, page_key->key);
 
-    id1 = g_settings_get_string (page_key->gsettings, page_key->key);
-
-    if (g_str_has_prefix (page_key->key, "get-") &&
+    if (!g_str_has_prefix (page_key->key, "hidden-") &&
+        g_str_has_prefix (page_key->key, "get-") &&
         g_str_has_prefix (schema_id, NIMF_SETTINGS_ENGINE_SCHEMA_PREFIX))
     {
-      const gchar *engine_id;
-      GModule *module;
+      const gchar *engine_id = schema_id + strlen (NIMF_SETTINGS_ENGINE_SCHEMA_PREFIX);
+      gchar       *module_file = g_strdup_printf ("lib%s.%s", engine_id, G_MODULE_SUFFIX);
+      gchar       *path = g_build_filename (NIMF_MODULE_DIR, module_file, NULL);
+      GModule     *module;
       NimfMethodInfo ** (* function) (void);
-      gchar  *path;
 
-      engine_id = schema_id + strlen (NIMF_SETTINGS_ENGINE_SCHEMA_PREFIX);
-      G_GNUC_BEGIN_IGNORE_DEPRECATIONS
-      /* Module file names still follow the libtool layout. */
-      path   = g_module_build_path (NIMF_MODULE_DIR, engine_id);
-      G_GNUC_END_IGNORE_DEPRECATIONS
+      g_free (module_file);
       module = g_module_open (path, G_MODULE_BIND_LAZY | G_MODULE_BIND_LOCAL);
-
       if (module != NULL)
       {
         gchar *symbol_name = g_strdup_printf ("%s_%s", engine_id, page_key->key);
@@ -596,36 +516,26 @@ nimf_settings_page_key_build_string (NimfSettingsPageKey *page_key,
 
         if (g_module_symbol (module, symbol_name, (gpointer *) &function))
         {
-          GtkTreeIter      parent = { 0 };
           NimfMethodInfo **infos = function ();
-          const gchar     *prev_group = NULL;
+
+          for (gint i = 0; infos != NULL && infos[i] != NULL; i++)
+          {
+            if (infos[i]->group != NULL && infos[i]->group[0] != '\0')
+            {
+              gchar *display = g_strdup_printf ("%s: %s", infos[i]->group,
+                                                infos[i]->label);
+              gtk_string_list_append (labels, display);
+              g_free (display);
+            }
+            else
+            {
+              gtk_string_list_append (labels, infos[i]->label);
+            }
+            g_ptr_array_add (ids, g_strdup (infos[i]->method_id));
+          }
 
           if (infos != NULL)
-          {
-            for (gint i = 0; infos[i] != NULL; i++)
-            {
-              if (infos[i]->group && g_strcmp0 (infos[i]->group, prev_group))
-              {
-                gtk_tree_store_append (store, &parent, NULL);
-                gtk_tree_store_set    (store, &parent, 0, infos[i]->group, -1);
-              }
-
-              if (infos[i]->group)
-                gtk_tree_store_append (store, &iter, &parent);
-              else
-                gtk_tree_store_append (store, &iter, NULL);
-
-              gtk_tree_store_set (store, &iter, 0, infos[i]->label,
-                                                1, infos[i]->method_id, -1);
-
-              if (g_strcmp0 (id1, infos[i]->method_id) == 0)
-                gtk_combo_box_set_active_iter (GTK_COMBO_BOX (combo), &iter);
-
-              prev_group = infos[i]->group;
-            }
-
             nimf_method_info_freev (infos);
-          }
         }
         else
         {
@@ -643,196 +553,156 @@ nimf_settings_page_key_build_string (NimfSettingsPageKey *page_key,
       g_free (path);
     }
 
+    dropdown = gtk_drop_down_new (G_LIST_MODEL (labels), NULL);
+    g_object_set_data_full (G_OBJECT (dropdown), "item-ids", ids,
+                            (GDestroyNotify) g_ptr_array_unref);
+    nimf_dropdown_select_id (GTK_DROP_DOWN (dropdown), id1);
     g_free (id1);
   }
-#if GTK_CHECK_VERSION (4, 0, 0)
-  G_GNUC_END_IGNORE_DEPRECATIONS
-#endif
 
   hbox = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 15);
-#if !GTK_CHECK_VERSION(4, 0, 0)
-  gtk_box_pack_start (GTK_BOX (hbox), page_key->label, FALSE, FALSE, 0);
-  gtk_box_pack_end   (GTK_BOX (hbox), combo, FALSE, FALSE, 0);
-#else
   gtk_widget_set_hexpand (page_key->label, TRUE);
   gtk_box_append (GTK_BOX (hbox), page_key->label);
-  gtk_box_append (GTK_BOX (hbox), combo);
-#endif
+  gtk_box_append (GTK_BOX (hbox), dropdown);
+
   detailed_signal = g_strdup_printf ("changed::%s", page_key->key);
-
-  g_signal_connect (combo, "changed",
-                    G_CALLBACK (on_combo_box_changed), page_key);
-  g_signal_connect (page_key->gsettings, detailed_signal,
-                    G_CALLBACK (on_gsettings_changed), combo);
-
+  g_signal_connect (dropdown, "notify::selected",
+                    G_CALLBACK (on_dropdown_selected), page_key);
+  g_signal_connect_object (page_key->gsettings, detailed_signal,
+                           G_CALLBACK (on_gsettings_changed), dropdown, 0);
   g_free (detailed_signal);
 
   return hbox;
 }
 
+typedef struct
+{
+  NimfSettingsPageKey *page_key;
+  GtkWidget           *window;
+  GtkWidget           *entry;
+  GtkWidget           *ok_button;
+} AddHotkeyDialogData;
+
 static gboolean
-nimf_settings_apply_key_event (GtkWidget *entry,
-                               GtkWidget *dialog,
-                               guint      keyval,
-                               guint      state)
+nimf_settings_apply_key_event (AddHotkeyDialogData *data,
+                               guint                keyval,
+                               guint                state)
 {
   const gchar *keystr;
   GString     *combination;
   GFlagsClass *flags_class; /* do not free */
   guint        mod;
-  guint        i;
 
   combination = g_string_new ("");
   mod = state & NIMF_MODIFIER_MASK;
   flags_class = (GFlagsClass *) g_type_class_ref (NIMF_TYPE_MODIFIER_TYPE);
 
-  /* does not use virtual modifiers */
-  for (i = 0; i <= 12; i++)
+  for (guint i = 0; i <= 12; i++)
   {
     GFlagsValue *flags_value = g_flags_get_first_value (flags_class,
-                                                        mod & (1 << i));
+                                                        mod & (1u << i));
     if (flags_value)
       g_string_append_printf (combination, "%s ", flags_value->value_nick);
+  }
+  {
+    static const NimfModifierType extra_mods[] = {
+      NIMF_SUPER_MASK, NIMF_HYPER_MASK, NIMF_META_MASK
+    };
+    for (gsize i = 0; i < G_N_ELEMENTS (extra_mods); i++)
+    {
+      GFlagsValue *flags_value = g_flags_get_first_value (flags_class,
+                                                          mod & extra_mods[i]);
+      if (flags_value)
+        g_string_append_printf (combination, "%s ", flags_value->value_nick);
+    }
   }
 
   g_type_class_unref (flags_class);
 
   keystr = nimf_keyval_to_keysym_name (keyval);
 
-#if GTK_CHECK_VERSION (4, 0, 0)
-  G_GNUC_BEGIN_IGNORE_DEPRECATIONS
-#endif
   if (keystr == NULL)
   {
-    gchar *text;
+    gchar *text = g_strdup_printf (_("Please report a bug. (keyval: %d)"), keyval);
 
     g_string_free (combination, TRUE);
-    gtk_dialog_set_response_sensitive (GTK_DIALOG (dialog),
-                                       GTK_RESPONSE_OK, FALSE);
-    text = g_strdup_printf (_("Please report a bug. (keyval: %d)"),
-                            keyval);
-#if GTK_CHECK_VERSION (4, 0, 0)
-    gtk_editable_set_text (GTK_EDITABLE (entry), text);
-#else
-    gtk_entry_set_text (GTK_ENTRY (entry), text);
-#endif
-
+    gtk_widget_set_sensitive (data->ok_button, FALSE);
+    gtk_editable_set_text (GTK_EDITABLE (data->entry), text);
     g_free (text);
-
     g_return_val_if_fail (keystr, TRUE);
   }
 
   g_string_append_printf (combination, "%s", keystr);
-#if GTK_CHECK_VERSION (4, 0, 0)
-  gtk_editable_set_text (GTK_EDITABLE (entry), combination->str);
-#else
-  gtk_entry_set_text (GTK_ENTRY (entry), combination->str);
-#endif
-  gtk_editable_set_position (GTK_EDITABLE (entry), -1);
-  gtk_dialog_set_response_sensitive (GTK_DIALOG (dialog),
-                                     GTK_RESPONSE_OK, TRUE);
-#if GTK_CHECK_VERSION (4, 0, 0)
-  G_GNUC_END_IGNORE_DEPRECATIONS
-#endif
+  gtk_editable_set_text (GTK_EDITABLE (data->entry), combination->str);
+  gtk_editable_set_position (GTK_EDITABLE (data->entry), -1);
+  gtk_widget_set_sensitive (data->ok_button, TRUE);
   g_string_free (combination, TRUE);
 
   return TRUE;
 }
 
-#if GTK_CHECK_VERSION (4, 0, 0)
 static gboolean
-on_key_pressed_gtk4 (GtkEventControllerKey *controller,
-                     guint                  keyval,
-                     G_GNUC_UNUSED guint    keycode,
-                     GdkModifierType        state,
-                     gpointer               user_data)
+on_key_pressed_gtk4 (G_GNUC_UNUSED GtkEventControllerKey *controller,
+                     guint                                keyval,
+                     G_GNUC_UNUSED guint                  keycode,
+                     GdkModifierType                      state,
+                     gpointer                             user_data)
 {
-  GtkWidget *entry = gtk_event_controller_get_widget (GTK_EVENT_CONTROLLER (controller));
-  return nimf_settings_apply_key_event (entry, GTK_WIDGET (user_data), keyval, state);
+  return nimf_settings_apply_key_event ((AddHotkeyDialogData *) user_data,
+                                        keyval, state);
 }
-#else
-static gboolean
-on_key_press_event (GtkWidget *widget,
-                    GdkEvent  *event,
-                    GtkWidget *dialog)
-{
-  return nimf_settings_apply_key_event (widget, dialog,
-                                        event->key.keyval, event->key.state);
-}
-#endif
 
 static void
 nimf_settings_page_key_update_gsettings_strv (NimfSettingsPageKey *page_key,
-                                              GtkTreeModel        *model)
+                                              GtkListBox          *listbox)
 {
-  gchar       **vals;
-  GtkTreeIter   iter;
-  gint          i;
+  GPtrArray *vals = g_ptr_array_new_with_free_func (g_free);
 
-  vals = g_malloc0_n (1, sizeof (gchar *));
-
-#if GTK_CHECK_VERSION (4, 0, 0)
-  G_GNUC_BEGIN_IGNORE_DEPRECATIONS
-#endif
-  if (gtk_tree_model_get_iter_first (model, &iter))
+  for (GtkWidget *child = gtk_widget_get_first_child (GTK_WIDGET (listbox));
+       child != NULL;
+       child = gtk_widget_get_next_sibling (child))
   {
-    i = 0;
-    do {
-      gtk_tree_model_get (model, &iter, 0, &vals[i], -1);
-      vals = g_realloc_n (vals, i + 2, sizeof (gchar *));
-      vals[i + 1] = NULL;
-      i++;
-    } while (gtk_tree_model_iter_next (model, &iter));
+    const gchar *val = g_object_get_data (G_OBJECT (child), "hotkey-value");
+    if (val != NULL && *val != '\0')
+      g_ptr_array_add (vals, g_strdup (val));
   }
-#if GTK_CHECK_VERSION (4, 0, 0)
-  G_GNUC_END_IGNORE_DEPRECATIONS
-#endif
 
-  g_settings_set_strv (page_key->gsettings,
-                       page_key->key, (const gchar **) vals);
-
-  g_strfreev (vals);
+  g_ptr_array_add (vals, NULL);
+  g_settings_set_strv (page_key->gsettings, page_key->key,
+                       (const gchar *const *) vals->pdata);
+  g_ptr_array_unref (vals);
 }
 
-typedef struct
-{
-  NimfSettingsPageKey *page_key;
-  GtkWidget           *entry;
-} AddHotkeyDialogData;
-
 static void
-on_add_hotkey_dialog_response (GtkDialog *dialog,
-                               gint       response_id,
-                               gpointer   user_data)
+on_add_hotkey_ok (G_GNUC_UNUSED GtkButton *button, gpointer user_data)
 {
   AddHotkeyDialogData *data = (AddHotkeyDialogData *) user_data;
+  const gchar         *text = gtk_editable_get_text (GTK_EDITABLE (data->entry));
 
-  if (response_id == GTK_RESPONSE_OK && data != NULL &&
-      data->page_key != NULL && data->page_key->treeview != NULL)
+  if (text != NULL && *text != '\0' &&
+      data->page_key != NULL && data->page_key->listbox != NULL)
   {
-    GtkTreeModel *model;
-    const gchar  *text;
-    GtkTreeIter   iter;
-
-#if GTK_CHECK_VERSION (4, 0, 0)
-    text = gtk_editable_get_text (GTK_EDITABLE (data->entry));
-    G_GNUC_BEGIN_IGNORE_DEPRECATIONS
-#else
-    text = gtk_entry_get_text (GTK_ENTRY (data->entry));
-#endif
-    if (text != NULL && *text != '\0')
-    {
-      model = gtk_tree_view_get_model (GTK_TREE_VIEW (data->page_key->treeview));
-      gtk_list_store_append (GTK_LIST_STORE (model), &iter);
-      gtk_list_store_set (GTK_LIST_STORE (model), &iter, 0, text, -1);
-      nimf_settings_page_key_update_gsettings_strv (data->page_key, model);
-    }
-#if GTK_CHECK_VERSION (4, 0, 0)
-    G_GNUC_END_IGNORE_DEPRECATIONS
-#endif
+    GtkWidget *row = gtk_list_box_row_new ();
+    GtkWidget *label = gtk_label_new (text);
+    gtk_widget_set_halign (label, GTK_ALIGN_START);
+    gtk_widget_set_margin_start (label, 6);
+    gtk_widget_set_margin_end (label, 6);
+    gtk_widget_set_margin_top (label, 4);
+    gtk_widget_set_margin_bottom (label, 4);
+    g_object_set_data_full (G_OBJECT (row), "hotkey-value", g_strdup (text), g_free);
+    gtk_list_box_row_set_child (GTK_LIST_BOX_ROW (row), label);
+    gtk_list_box_append (GTK_LIST_BOX (data->page_key->listbox), row);
+    nimf_settings_page_key_update_gsettings_strv (data->page_key,
+                                                  GTK_LIST_BOX (data->page_key->listbox));
   }
 
-  nimf_widget_destroy_window (GTK_WIDGET (dialog));
+  gtk_window_destroy (GTK_WINDOW (data->window));
+}
+
+static void
+on_window_close_clicked (G_GNUC_UNUSED GtkButton *button, gpointer user_data)
+{
+  gtk_window_destroy (GTK_WINDOW (user_data));
 }
 
 static void
@@ -840,220 +710,132 @@ on_button_clicked_add (GtkButton           *button,
                        NimfSettingsPageKey *page_key)
 {
   GtkWidget           *dialog;
+  GtkWidget           *header;
+  GtkWidget           *cancel_btn;
+  GtkWidget           *ok_btn;
+  GtkWidget           *box;
   GtkWidget           *entry;
-  GtkWidget           *content_area;
   GtkWidget           *parent_widget;
   GtkWindow           *parent = NULL;
-  GtkDialogFlags       flags;
   AddHotkeyDialogData *data;
 
-#if GTK_CHECK_VERSION (4, 0, 0)
   parent_widget = GTK_WIDGET (gtk_widget_get_root (GTK_WIDGET (button)));
-#else
-  parent_widget = gtk_widget_get_toplevel (GTK_WIDGET (button));
-#endif
   if (parent_widget != NULL && GTK_IS_WINDOW (parent_widget))
     parent = GTK_WINDOW (parent_widget);
   else if (nimf_settings_window != NULL && GTK_IS_WINDOW (nimf_settings_window))
     parent = GTK_WINDOW (nimf_settings_window);
 
-#if GTK_CHECK_VERSION (3, 12, 0)
-  flags = GTK_DIALOG_MODAL | GTK_DIALOG_USE_HEADER_BAR;
-#else
-  flags = GTK_DIALOG_MODAL;
-#endif
-
-#if GTK_CHECK_VERSION (4, 0, 0)
-  G_GNUC_BEGIN_IGNORE_DEPRECATIONS
-#endif
-  dialog = gtk_dialog_new_with_buttons (_("Press key combination"),
-                                        parent,
-                                        flags,
-                                        _("_OK"),     GTK_RESPONSE_OK,
-                                        _("_Cancel"), GTK_RESPONSE_CANCEL,
-                                        NULL);
+  dialog = gtk_window_new ();
+  gtk_window_set_title (GTK_WINDOW (dialog), _("Press key combination"));
+  if (parent != NULL)
+    gtk_window_set_transient_for (GTK_WINDOW (dialog), parent);
+  gtk_window_set_modal (GTK_WINDOW (dialog), TRUE);
   gtk_window_set_destroy_with_parent (GTK_WINDOW (dialog), TRUE);
-#if !GTK_CHECK_VERSION (4, 0, 0)
-  gtk_window_set_icon_name (GTK_WINDOW (dialog), "nimf-logo");
-#endif
-  gtk_widget_set_size_request (GTK_WIDGET (dialog), 400, -1);
   gtk_window_set_resizable (GTK_WINDOW (dialog), FALSE);
-  gtk_dialog_set_response_sensitive (GTK_DIALOG (dialog),
-                                     GTK_RESPONSE_OK, FALSE);
+  gtk_widget_set_size_request (dialog, 400, -1);
 
-  content_area = gtk_dialog_get_content_area (GTK_DIALOG (dialog));
-#if GTK_CHECK_VERSION (4, 0, 0)
-  G_GNUC_END_IGNORE_DEPRECATIONS
-#endif
+  header = gtk_header_bar_new ();
+  gtk_header_bar_set_show_title_buttons (GTK_HEADER_BAR (header), FALSE);
+  cancel_btn = gtk_button_new_with_mnemonic (_("_Cancel"));
+  ok_btn = gtk_button_new_with_mnemonic (_("_OK"));
+  gtk_widget_set_sensitive (ok_btn, FALSE);
+  gtk_header_bar_pack_start (GTK_HEADER_BAR (header), cancel_btn);
+  gtk_header_bar_pack_end (GTK_HEADER_BAR (header), ok_btn);
+  gtk_window_set_titlebar (GTK_WINDOW (dialog), header);
+
+  box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 12);
+  gtk_widget_set_margin_start (box, 12);
+  gtk_widget_set_margin_end (box, 12);
+  gtk_widget_set_margin_top (box, 12);
+  gtk_widget_set_margin_bottom (box, 12);
 
   entry = gtk_entry_new ();
   gtk_entry_set_placeholder_text (GTK_ENTRY (entry),
                                   _("Click here and then press key combination"));
-  nimf_box_pack_start (GTK_BOX (content_area), entry, TRUE, TRUE);
-#if GTK_CHECK_VERSION (4, 0, 0)
-  GtkEventController *key_controller = gtk_event_controller_key_new ();
-  g_signal_connect (key_controller, "key-pressed",
-                    G_CALLBACK (on_key_pressed_gtk4), dialog);
-  gtk_widget_add_controller (entry, key_controller);
-#else
-  g_signal_connect (entry, "key-press-event",
-                    G_CALLBACK (on_key_press_event), dialog);
-#endif
+  gtk_box_append (GTK_BOX (box), entry);
+  gtk_window_set_child (GTK_WINDOW (dialog), box);
 
   data = g_new0 (AddHotkeyDialogData, 1);
   data->page_key = page_key;
+  data->window = dialog;
   data->entry = entry;
+  data->ok_button = ok_btn;
   g_object_set_data_full (G_OBJECT (dialog), "add-hotkey-data", data, g_free);
-  g_signal_connect (dialog, "response",
-                    G_CALLBACK (on_add_hotkey_dialog_response), data);
 
-#if GTK_CHECK_VERSION (4, 0, 0)
+  GtkEventController *key_controller = gtk_event_controller_key_new ();
+  /* Capture before GtkEntry's internal GtkText consumes Space/Tab/Return/shortcuts. */
+  gtk_event_controller_set_propagation_phase (key_controller, GTK_PHASE_CAPTURE);
+  g_signal_connect (key_controller, "key-pressed",
+                    G_CALLBACK (on_key_pressed_gtk4), data);
+  gtk_widget_add_controller (entry, key_controller);
+
+  g_signal_connect (cancel_btn, "clicked",
+                    G_CALLBACK (on_window_close_clicked), dialog);
+  g_signal_connect (ok_btn, "clicked",
+                    G_CALLBACK (on_add_hotkey_ok), data);
+
   gtk_window_present (GTK_WINDOW (dialog));
-#else
-  gtk_widget_show_all (dialog);
-#endif
 }
 
 static void
-on_button_clicked_remove (G_GNUC_UNUSED GtkButton           *button,
-                          NimfSettingsPageKey *page_key)
+on_button_clicked_remove (G_GNUC_UNUSED GtkButton *button,
+                          NimfSettingsPageKey     *page_key)
 {
-  GtkTreeSelection *selection;
-  GtkTreeModel     *model;
-  GtkTreeIter       iter;
+  GtkListBox    *listbox = GTK_LIST_BOX (page_key->listbox);
+  GtkListBoxRow *row = gtk_list_box_get_selected_row (listbox);
 
-#if GTK_CHECK_VERSION (4, 0, 0)
-  G_GNUC_BEGIN_IGNORE_DEPRECATIONS
-#endif
-  selection = gtk_tree_view_get_selection (GTK_TREE_VIEW (page_key->treeview));
-
-  if (gtk_tree_selection_get_selected (selection, &model, &iter))
+  if (row != NULL)
   {
-    gtk_list_store_remove (GTK_LIST_STORE (model), &iter);
-    nimf_settings_page_key_update_gsettings_strv (page_key, model);
+    gtk_list_box_remove (listbox, GTK_WIDGET (row));
+    nimf_settings_page_key_update_gsettings_strv (page_key, listbox);
   }
-#if GTK_CHECK_VERSION (4, 0, 0)
-  G_GNUC_END_IGNORE_DEPRECATIONS
-#endif
-}
-
-static void
-on_tree_view_realize (GtkWidget         *tree_view,
-                      GtkScrolledWindow *scrolled_w)
-{
-  GtkTreeViewColumn *column;
-  gint height = 0;
-
-#if GTK_CHECK_VERSION (4, 0, 0)
-  G_GNUC_BEGIN_IGNORE_DEPRECATIONS
-  column = gtk_tree_view_get_column (GTK_TREE_VIEW (tree_view), 0);
-  gtk_tree_view_column_cell_get_size (column, NULL, NULL, NULL, &height);
-  G_GNUC_END_IGNORE_DEPRECATIONS
-#else
-  column = gtk_tree_view_get_column (GTK_TREE_VIEW (tree_view), 0);
-  gtk_tree_view_column_cell_get_size (column, NULL, NULL, NULL, NULL, &height);
-#endif
-  /* Increase visible rows for hotkey list (default: 4 rows) */
-  gtk_widget_set_size_request (GTK_WIDGET (scrolled_w), -1, height * 4 );
 }
 
 static GtkWidget *
 nimf_settings_page_key_build_string_array (NimfSettingsPageKey *page_key)
 {
-  GtkListStore      *store;
-  GtkWidget         *treeview;
-  GtkCellRenderer   *renderer;
-  GtkTreeViewColumn *column;
-  GtkWidget         *scrolled_w;
-  GtkWidget         *hbox;
-  GtkWidget         *vbox;
-  GtkWidget         *button1;
-  GtkWidget         *button2;
-  gchar            **strv;
-  gchar             *detailed_signal;
-  GtkTreeIter        iter;
-  gint               j;
+  GtkWidget  *listbox;
+  GtkWidget  *scrolled_w;
+  GtkWidget  *hbox;
+  GtkWidget  *vbox;
+  GtkWidget  *button1;
+  GtkWidget  *button2;
+  gchar     **strv;
+  gchar      *detailed_signal;
 
-#if GTK_CHECK_VERSION(4, 0, 0)
   button1 = gtk_button_new_from_icon_name ("list-add");
   button2 = gtk_button_new_from_icon_name ("list-remove");
-#else
-  button1 = gtk_button_new_from_icon_name ("list-add",    GTK_ICON_SIZE_SMALL_TOOLBAR);
-  button2 = gtk_button_new_from_icon_name ("list-remove", GTK_ICON_SIZE_SMALL_TOOLBAR);
-  gtk_button_set_relief (GTK_BUTTON (button1), GTK_RELIEF_NONE);
-  gtk_button_set_relief (GTK_BUTTON (button2), GTK_RELIEF_NONE);
-#endif
 
-  hbox = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
-
-#if GTK_CHECK_VERSION (3, 12, 0)
-  gtk_widget_set_margin_end   (page_key->label, 15);
-#else
-  gtk_widget_set_margin_right (page_key->label, 15);
-#endif
-
-#if GTK_CHECK_VERSION (4, 0, 0)
+  hbox = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 4);
+  gtk_widget_set_margin_end (page_key->label, 15);
   gtk_widget_set_hexpand (page_key->label, TRUE);
   gtk_box_append (GTK_BOX (hbox), page_key->label);
   gtk_box_append (GTK_BOX (hbox), button1);
   gtk_box_append (GTK_BOX (hbox), button2);
-#else
-  gtk_box_pack_start (GTK_BOX (hbox), page_key->label,   FALSE, FALSE, 0);
-  gtk_box_pack_end   (GTK_BOX (hbox), button2, FALSE, FALSE, 0);
-  gtk_box_pack_end   (GTK_BOX (hbox), button1, FALSE, FALSE, 0);
-#endif
 
-#if GTK_CHECK_VERSION (4, 0, 0)
-  G_GNUC_BEGIN_IGNORE_DEPRECATIONS
-#endif
-  store = gtk_list_store_new (1, G_TYPE_STRING);
+  listbox = gtk_list_box_new ();
+  gtk_list_box_set_selection_mode (GTK_LIST_BOX (listbox), GTK_SELECTION_SINGLE);
   strv = g_settings_get_strv (page_key->gsettings, page_key->key);
+  nimf_listbox_replace_strv (GTK_LIST_BOX (listbox), strv);
+  g_strfreev (strv);
 
-  for (j = 0; strv[j] != NULL; j++)
-  {
-    gtk_list_store_append (store, &iter);
-    gtk_list_store_set    (store, &iter, 0, strv[j], -1);
-  }
-
-  treeview = gtk_tree_view_new_with_model (GTK_TREE_MODEL (store));
-  g_object_unref (store);
-  renderer = gtk_cell_renderer_text_new ();
-  column = gtk_tree_view_column_new_with_attributes ("Hotkeys", renderer,
-                                                     "text", 0, NULL);
-  gtk_tree_view_append_column (GTK_TREE_VIEW (treeview), column);
-  gtk_tree_view_set_headers_visible (GTK_TREE_VIEW (treeview), FALSE);
-#if GTK_CHECK_VERSION (4, 0, 0)
-  G_GNUC_END_IGNORE_DEPRECATIONS
-#endif
-
-  scrolled_w = nimf_scrolled_window_new ();
-#if !GTK_CHECK_VERSION(4, 0, 0)
-  gtk_scrolled_window_set_shadow_type (GTK_SCROLLED_WINDOW (scrolled_w),
-                                       GTK_SHADOW_ETCHED_IN);
-#endif
+  scrolled_w = gtk_scrolled_window_new ();
   gtk_scrolled_window_set_policy (GTK_SCROLLED_WINDOW (scrolled_w),
-                                  GTK_POLICY_AUTOMATIC, GTK_POLICY_ALWAYS);
-  nimf_scrolled_window_set_child (GTK_SCROLLED_WINDOW (scrolled_w), treeview);
+                                  GTK_POLICY_AUTOMATIC, GTK_POLICY_AUTOMATIC);
+  gtk_scrolled_window_set_min_content_height (GTK_SCROLLED_WINDOW (scrolled_w), 110);
+  gtk_scrolled_window_set_child (GTK_SCROLLED_WINDOW (scrolled_w), listbox);
 
-  vbox = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
-#if GTK_CHECK_VERSION(4, 0, 0)
+  vbox = gtk_box_new (GTK_ORIENTATION_VERTICAL, 4);
   gtk_box_append (GTK_BOX (vbox), hbox);
   gtk_box_append (GTK_BOX (vbox), scrolled_w);
-#else
-  gtk_box_pack_start (GTK_BOX (vbox), hbox,       FALSE, FALSE, 0);
-  gtk_box_pack_end   (GTK_BOX (vbox), scrolled_w, FALSE, FALSE, 0);
-#endif
 
-  page_key->treeview = treeview;
+  page_key->listbox = listbox;
   detailed_signal = g_strdup_printf ("changed::%s", page_key->key);
 
-  g_signal_connect (treeview, "realize",
-                    G_CALLBACK (on_tree_view_realize), scrolled_w);
   g_signal_connect (button1, "clicked", G_CALLBACK (on_button_clicked_add), page_key);
   g_signal_connect (button2, "clicked", G_CALLBACK (on_button_clicked_remove), page_key);
-  g_signal_connect (page_key->gsettings, detailed_signal,
-                    G_CALLBACK (on_gsettings_changed), page_key->treeview);
-  g_strfreev (strv);
+  g_signal_connect_object (page_key->gsettings, detailed_signal,
+                           G_CALLBACK (on_gsettings_changed), page_key->listbox, 0);
   g_free (detailed_signal);
 
   return vbox;
@@ -1071,19 +853,16 @@ xprofile_contains_generator (GFile *file)
   if (!(fis = g_file_read (file, NULL, NULL)))
     return FALSE;
 
-  dis  = g_data_input_stream_new (G_INPUT_STREAM (fis));
+  dis = g_data_input_stream_new (G_INPUT_STREAM (fis));
 
   do {
-    char *line;
-
-    line = g_data_input_stream_read_line (dis, NULL, NULL, NULL);
+    char *line = g_data_input_stream_read_line (dis, NULL, NULL, NULL);
 
     if (!line)
       break;
 
     g_strstrip (line);
     found = !g_strcmp0 (line, EXPORT_ENVIRONMENT);
-
     g_free (line);
   } while (found == FALSE);
 
@@ -1096,9 +875,9 @@ xprofile_contains_generator (GFile *file)
 }
 
 static void
-on_setup_environment (GSettings  *settings,
-                      gchar      *key,
-                      G_GNUC_UNUSED gpointer    user_data)
+on_setup_environment (GSettings              *settings,
+                      gchar                  *key,
+                      G_GNUC_UNUSED gpointer  user_data)
 {
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
@@ -1113,14 +892,11 @@ on_setup_environment (GSettings  *settings,
                                  "environment.d", INPUT_CONF, NULL);
     if (g_access (filename, F_OK))
     {
-      gchar *path;
-
-      path = g_build_filename (G_DIR_SEPARATOR_S, g_get_user_config_dir (),
-                               "environment.d", NULL);
+      gchar *path = g_build_filename (G_DIR_SEPARATOR_S, g_get_user_config_dir (),
+                                      "environment.d", NULL);
       g_unlink (filename);
       success = !g_mkdir_with_parents (path, 0700) &&
                 !symlink ("/etc/input.d/nimf.conf", filename);
-
       g_free (path);
     }
 
@@ -1134,7 +910,7 @@ on_setup_environment (GSettings  *settings,
 
     xprofile = g_build_filename (G_DIR_SEPARATOR_S, g_get_home_dir (),
                                  ".xprofile", NULL);
-    file  = g_file_new_for_path (xprofile);
+    file = g_file_new_for_path (xprofile);
 
     if (xprofile_contains_generator (file) == FALSE)
     {
@@ -1147,12 +923,9 @@ on_setup_environment (GSettings  *settings,
   }
   else
   {
-    gchar *filename;
-
-    filename = g_build_filename (G_DIR_SEPARATOR_S, g_get_user_config_dir (),
-                                 "environment.d", INPUT_CONF, NULL);
+    gchar *filename = g_build_filename (G_DIR_SEPARATOR_S, g_get_user_config_dir (),
+                                        "environment.d", INPUT_CONF, NULL);
     nimf_settings_remove_path_if_exists (filename);
-
     g_free (filename);
   }
 }
@@ -1162,18 +935,16 @@ nimf_settings_page_free (NimfSettingsPage *page)
 {
   g_object_unref (page->gsettings);
   g_ptr_array_free (page->page_keys, TRUE);
-  g_slice_free (NimfSettingsPage, page);
+  g_free (page);
 }
 
 static NimfSettingsPage *
-nimf_settings_page_new (const gchar  *schema_id)
+nimf_settings_page_new (const gchar *schema_id)
 {
   NimfSettingsPage *page;
   g_autoptr(GSettingsSchema) schema = NULL;
   GList            *key_list = NULL;
   gchar           **keys;
-  GList            *l;
-  gint              i;
 
   if (schema_id == NULL || *schema_id == '\0')
   {
@@ -1182,61 +953,48 @@ nimf_settings_page_new (const gchar  *schema_id)
   }
 
   GSettingsSchemaSource *source = g_settings_schema_source_get_default ();
-  
-  /* Try to lookup schema with XDG_DATA_DIRS fallback */
   schema = nimf_settings_lookup_schema_with_fallback (source, schema_id);
-  
+
   if (schema == NULL)
   {
     g_warning ("Schema '%s' is not installed, cannot create settings page", schema_id);
     return NULL;
   }
 
-  page = g_slice_new0 (NimfSettingsPage);
+  page = g_new0 (NimfSettingsPage, 1);
   page->gsettings = g_settings_new_full (schema, NULL, NULL);
   page->box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 15);
   page->page_keys = g_ptr_array_new_with_free_func ((GDestroyNotify) nimf_settings_page_key_free);
-  g_object_set_data_full (G_OBJECT (page->box), "free", page, (GDestroyNotify) nimf_settings_page_free);
+  g_object_set_data_full (G_OBJECT (page->box), "free", page,
+                          (GDestroyNotify) nimf_settings_page_free);
 
-#if GTK_CHECK_VERSION (3, 12, 0)
   gtk_widget_set_margin_start  (page->box, 15);
   gtk_widget_set_margin_end    (page->box, 15);
-#else
-  gtk_widget_set_margin_left   (page->box, 15);
-  gtk_widget_set_margin_right  (page->box, 15);
-#endif
-
   gtk_widget_set_margin_top    (page->box, 15);
   gtk_widget_set_margin_bottom (page->box, 15);
 
-#if GLIB_CHECK_VERSION (2, 46, 0)
   keys = g_settings_schema_list_keys (schema);
-#else
-  keys = g_settings_list_keys (page->gsettings);
-#endif
 
-  for (i = 0; keys[i] != NULL; i++)
+  for (gint i = 0; keys[i] != NULL; i++)
     key_list = g_list_prepend (key_list, keys[i]);
 
   key_list = g_list_sort (key_list, (GCompareFunc) g_strcmp0);
 
-  for (i = 0, l = key_list; l != NULL; l = l->next, i++)
+  for (GList *l = key_list; l != NULL; l = l->next)
   {
-    GSettingsSchemaKey  *schema_key = NULL;
+    GSettingsSchemaKey  *schema_key;
     NimfSettingsPageKey *page_key;
     const GVariantType  *type;
-    const gchar         *key;
+    const gchar         *key = l->data;
     const gchar         *summary;
     const gchar         *desc;
-
-    key = l->data;
 
     if (g_str_has_prefix (key, "hidden-"))
       continue;
 
     schema_key = g_settings_schema_get_key (schema, key);
-    type = g_settings_schema_key_get_value_type (schema_key);
-    summary = g_settings_schema_key_get_summary     (schema_key);
+    type    = g_settings_schema_key_get_value_type (schema_key);
+    summary = g_settings_schema_key_get_summary (schema_key);
     desc    = g_settings_schema_key_get_description (schema_key);
 
     page_key = nimf_settings_page_key_new (page->gsettings, key, summary, desc);
@@ -1244,21 +1002,18 @@ nimf_settings_page_new (const gchar  *schema_id)
 
     if (g_variant_type_equal (type, G_VARIANT_TYPE_BOOLEAN))
     {
-      GtkWidget *item;
-      item = nimf_settings_page_key_build_boolean (page_key, schema_id);
-      nimf_box_pack_start (GTK_BOX (page->box), item, FALSE, FALSE);
+      GtkWidget *item = nimf_settings_page_key_build_boolean (page_key, schema_id);
+      nimf_box_append_expand (GTK_BOX (page->box), item, FALSE);
     }
     else if (g_variant_type_equal (type, G_VARIANT_TYPE_STRING))
     {
-      GtkWidget *item;
-      item = nimf_settings_page_key_build_string (page_key, schema_id, key_list);
-      nimf_box_pack_start (GTK_BOX (page->box), item, FALSE, FALSE);
+      GtkWidget *item = nimf_settings_page_key_build_string (page_key, schema_id, key_list);
+      nimf_box_append_expand (GTK_BOX (page->box), item, FALSE);
     }
     else if (g_variant_type_equal (type, G_VARIANT_TYPE_STRING_ARRAY))
     {
-      GtkWidget *item;
-      item = nimf_settings_page_key_build_string_array (page_key);
-      nimf_box_pack_start (GTK_BOX (page->box), item, FALSE, FALSE);
+      GtkWidget *item = nimf_settings_page_key_build_string_array (page_key);
+      nimf_box_append_expand (GTK_BOX (page->box), item, FALSE);
     }
     else
     {
@@ -1273,15 +1028,11 @@ nimf_settings_page_new (const gchar  *schema_id)
 
   if (!g_strcmp0 (schema_id, "org.nimf"))
   {
-    GFile *file;
-    gchar *xprofile;
-    gchar *conf;
-
-    xprofile = g_build_filename (G_DIR_SEPARATOR_S, g_get_home_dir (),
-                                 ".xprofile", NULL);
-    file = g_file_new_for_path (xprofile);
-    conf = g_build_filename (G_DIR_SEPARATOR_S, g_get_user_config_dir (),
-                             "environment.d", INPUT_CONF, NULL);
+    gchar *xprofile = g_build_filename (G_DIR_SEPARATOR_S, g_get_home_dir (),
+                                        ".xprofile", NULL);
+    GFile *file = g_file_new_for_path (xprofile);
+    gchar *conf = g_build_filename (G_DIR_SEPARATOR_S, g_get_user_config_dir (),
+                                    "environment.d", INPUT_CONF, NULL);
     g_settings_set_boolean (page->gsettings, "setup-environment-variables",
                             !g_access (conf, F_OK) &&
                             xprofile_contains_generator (file));
@@ -1309,20 +1060,14 @@ on_destroy (GtkWidget *widget, GApplication *app)
     nimf_settings_window = NULL;
   }
 
+  if (nimf_about_window == widget)
+  {
+    g_object_remove_weak_pointer (G_OBJECT (widget),
+                                  (gpointer *) &nimf_about_window);
+    nimf_about_window = NULL;
+  }
+
   g_application_release (app);
-}
-
-#if GTK_CHECK_VERSION (4, 0, 0)
-static gboolean
-xkb_button_get_active (GtkWidget *button)
-{
-  return gtk_check_button_get_active (GTK_CHECK_BUTTON (button));
-}
-
-static void
-xkb_button_set_active (GtkWidget *button, gboolean active)
-{
-  gtk_check_button_set_active (GTK_CHECK_BUTTON (button), active);
 }
 
 static gboolean
@@ -1330,31 +1075,11 @@ xkb_button_is_radio (GtkWidget *button)
 {
   return GPOINTER_TO_INT (g_object_get_data (G_OBJECT (button), "is-radio"));
 }
-#else
-static gboolean
-xkb_button_get_active (GtkWidget *button)
-{
-  return gtk_toggle_button_get_active (GTK_TOGGLE_BUTTON (button));
-}
 
 static void
-xkb_button_set_active (GtkWidget *button, gboolean active)
+build_xkb_options (GtkWidget *button, NimfXkb *xkb)
 {
-  gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON (button), active);
-}
-
-static gboolean
-xkb_button_is_radio (GtkWidget *button)
-{
-  return GTK_IS_RADIO_BUTTON (button);
-}
-#endif
-
-static void
-build_xkb_options (GtkWidget *button,
-                   NimfXkb   *xkb)
-{
-  if (xkb_button_get_active (button))
+  if (gtk_check_button_get_active (GTK_CHECK_BUTTON (button)))
   {
     gchar *name = g_strdup (gtk_widget_get_name (button));
     xkb->options_len += 1;
@@ -1367,10 +1092,10 @@ build_xkb_options (GtkWidget *button,
 }
 
 static void
-on_toggled (GtkWidget *button,
-            NimfXkb   *xkb)
+on_toggled (GtkWidget *button, NimfXkb *xkb)
 {
-  if (xkb_button_is_radio (button) && !xkb_button_get_active (button))
+  if (xkb_button_is_radio (button) &&
+      !gtk_check_button_get_active (GTK_CHECK_BUTTON (button)))
     return;
 
   if (xkb->options_len > 0)
@@ -1385,27 +1110,17 @@ on_toggled (GtkWidget *button,
 
   if (gnome_xkb_is_available () && gnome_is_running ())
   {
-    GSettings *settings;
-
-    settings = g_settings_new ("org.gnome.desktop.input-sources");
+    GSettings *settings = g_settings_new ("org.gnome.desktop.input-sources");
     g_settings_set_strv (settings, "xkb-options",
                          (const gchar *const *) xkb->options);
-
     g_object_unref (settings);
   }
-  else if (g_strcmp0 (g_getenv ("XDG_SESSION_TYPE"), "x11") == 0 &&
-           xkb->engine != NULL)
+  else if (g_strcmp0 (g_getenv ("XDG_SESSION_TYPE"), "x11") == 0)
   {
-    XklConfigRec          *rec;
     GSettingsSchemaSource *source;
     GSettingsSchema       *schema;
 
-    rec = xkl_config_rec_new ();
-    xkl_config_rec_get_from_server (rec, xkb->engine);
-    g_strfreev (rec->options);
-    rec->options = g_strdupv (xkb->options);
-    xkl_config_rec_activate (rec, xkb->engine);
-    g_object_unref (rec);
+    nimf_xkb_activate_options_x11 ((const gchar *const *) xkb->options);
 
     source = g_settings_schema_source_get_default ();
     schema = nimf_settings_lookup_schema_with_fallback (source, "org.nimf.settings");
@@ -1421,61 +1136,29 @@ on_toggled (GtkWidget *button,
 }
 
 static void
-configure_button (GtkWidget *button, const XklConfigItem *item, NimfXkb *xkb)
+configure_xkb_button (GtkWidget *button, const gchar *name, NimfXkb *xkb)
 {
-  gtk_widget_set_name (button, item->name);
+  gtk_widget_set_name (button, name);
 
-  if (g_strv_contains ((const gchar * const *) xkb->options, item->name))
-    xkb_button_set_active (button, TRUE);
+  if (g_strv_contains ((const gchar *const *) xkb->options, name))
+    gtk_check_button_set_active (GTK_CHECK_BUTTON (button), TRUE);
 
   g_signal_connect (button, "toggled", G_CALLBACK (on_toggled), xkb);
   xkb->toggle_buttons = g_slist_append (xkb->toggle_buttons, button);
-  nimf_box_pack_start (GTK_BOX (xkb->vbox), button, FALSE, FALSE);
+  nimf_box_append_expand (GTK_BOX (xkb->vbox), button, FALSE);
 }
 
 static void
-build_check_button_option (G_GNUC_UNUSED XklConfigRegistry   *config,
-                           const XklConfigItem *item,
-                           NimfXkb             *xkb)
-{
-  configure_button (gtk_check_button_new_with_label (item->description),
-                    item, xkb);
-}
-
-static void
-build_radio_button_option (G_GNUC_UNUSED XklConfigRegistry   *config,
-                           const XklConfigItem *item,
-                           NimfXkb             *xkb)
-{
-  GtkWidget *radio_button;
-#if GTK_CHECK_VERSION (4, 0, 0)
-  radio_button = gtk_check_button_new_with_label (item->description);
-  g_object_set_data (G_OBJECT (radio_button), "is-radio", GINT_TO_POINTER (TRUE));
-  if (xkb->radio_group != NULL)
-    gtk_check_button_set_group (GTK_CHECK_BUTTON (radio_button),
-                                GTK_CHECK_BUTTON (xkb->radio_group));
-  else
-    xkb->radio_group = radio_button;
-#else
-  radio_button = gtk_radio_button_new_with_label (xkb->radio_group,
-                                                  item->description);
-  xkb->radio_group = gtk_radio_button_get_group (GTK_RADIO_BUTTON (radio_button));
-#endif
-  configure_button (radio_button, item, xkb);
-}
-
-/* XKB 옵션 그룹 아코디언 동작: 하나만 펼쳐지도록 콜백 */
-static void
-on_xkb_expander_notify_expanded (GtkExpander *expander,
-                                 G_GNUC_UNUSED GParamSpec  *pspec,
-                                 gpointer     user_data)
+on_xkb_expander_notify_expanded (GtkExpander              *expander,
+                                 G_GNUC_UNUSED GParamSpec *pspec,
+                                 gpointer                  user_data)
 {
   NimfXkb *xkb = (NimfXkb *) user_data;
 
   if (!gtk_expander_get_expanded (expander))
     return;
 
-  for (GSList *l = xkb->expanders; l; l = l->next)
+  for (GSList *l = xkb->expanders; l != NULL; l = l->next)
   {
     if (l->data != expander)
       gtk_expander_set_expanded (GTK_EXPANDER (l->data), FALSE);
@@ -1483,81 +1166,21 @@ on_xkb_expander_notify_expanded (GtkExpander *expander,
 }
 
 static void
-build_option_group (XklConfigRegistry   *config,
-                    const XklConfigItem *item,
-                    NimfXkb             *xkb)
-{
-  xkb->radio_group = NULL;
-  GtkWidget *expander = gtk_expander_new (item->description);
-  xkb->vbox = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
-  gtk_widget_set_margin_start  (xkb->vbox, 15);
-#if GTK_CHECK_VERSION (4, 0, 0)
-  gtk_expander_set_child (GTK_EXPANDER (expander), xkb->vbox);
-#else
-  gtk_container_add (GTK_CONTAINER (expander), xkb->vbox);
-#endif
-  nimf_box_pack_start (GTK_BOX (xkb->options_box), expander, FALSE, FALSE);
-
-  /* 아코디언: 하나만 펼쳐지도록 관리 */
-  xkb->expanders = g_slist_append (xkb->expanders, expander);
-  g_signal_connect (expander, "notify::expanded",
-                    G_CALLBACK (on_xkb_expander_notify_expanded), xkb);
-
-  if (GPOINTER_TO_INT (g_object_get_data (G_OBJECT (item), XCI_PROP_ALLOW_MULTIPLE_SELECTION)))
-  {
-    xkl_config_registry_foreach_option (config, item->name,
-                                        (XklConfigItemProcessFunc) build_check_button_option,
-                                        xkb);
-  }
-  else
-  {
-    GtkWidget *radio_button;
-#if GTK_CHECK_VERSION (4, 0, 0)
-    radio_button = gtk_check_button_new_with_label (_("Default"));
-    g_object_set_data (G_OBJECT (radio_button), "is-radio", GINT_TO_POINTER (TRUE));
-    gtk_check_button_set_active (GTK_CHECK_BUTTON (radio_button), TRUE);
-    xkb->radio_group = radio_button;
-#else
-    radio_button = gtk_radio_button_new_with_label (xkb->radio_group,
-                                                    _("Default"));
-    xkb->radio_group = gtk_radio_button_get_group (GTK_RADIO_BUTTON (radio_button));
-#endif
-    g_signal_connect (radio_button, "toggled", G_CALLBACK (on_toggled), xkb);
-    nimf_box_pack_start (GTK_BOX (xkb->vbox), radio_button, FALSE, FALSE);
-    xkl_config_registry_foreach_option (config, item->name,
-                                        (XklConfigItemProcessFunc) build_radio_button_option,
-                                        xkb);
-  }
-}
-
-static void
 nimf_xkb_free (NimfXkb *xkb)
 {
   g_strfreev (xkb->options);
-/*
-  if (xkb->engine)
-    g_object_unref  (xkb->engine);
-*/
   g_slist_free (xkb->toggle_buttons);
-  /* The radio buttons own their group list in GTK3; GTK4 holds a borrowed pointer. */
   g_slist_free (xkb->expanders);
-  g_slice_free (NimfXkb, xkb);
+  g_free (xkb);
 }
 
 static GtkWidget *
 nimf_settings_build_xkb_options_ui (void)
 {
-#ifndef GDK_WINDOWING_X11
-  return NULL;
-#else
-  NimfXkb           *xkb;
-  XklConfigRegistry *config_registry;
-  GSettings         *settings;
-  GdkDisplay        *display;
-
-  display = gdk_display_get_default ();
-  if (display == NULL || !GDK_IS_X11_DISPLAY (display))
-    return NULL;
+  struct rxkb_context      *ctx;
+  struct rxkb_option_group *group;
+  NimfXkb                  *xkb;
+  GSettings                *settings;
 
   if (gnome_xkb_is_available () && gnome_is_running ())
   {
@@ -1579,9 +1202,19 @@ nimf_settings_build_xkb_options_ui (void)
     return NULL;
   }
 
-  xkb = g_slice_new0 (NimfXkb);
+  ctx = rxkb_context_new (RXKB_CONTEXT_NO_FLAGS);
+  if (ctx == NULL || !rxkb_context_parse_default_ruleset (ctx))
+  {
+    g_clear_pointer (&ctx, rxkb_context_unref);
+    g_object_unref (settings);
+    return NULL;
+  }
+
+  xkb = g_new0 (NimfXkb, 1);
   xkb->options = g_settings_get_strv (settings, "xkb-options");
-  xkb->options_len = g_strv_length (xkb->options);
+  xkb->options_len = (gint) g_strv_length (xkb->options);
+  g_object_unref (settings);
+
   xkb->options_box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 6);
   g_object_set_data_full (G_OBJECT (xkb->options_box), "xkb", xkb,
                           (GDestroyNotify) nimf_xkb_free);
@@ -1590,67 +1223,94 @@ nimf_settings_build_xkb_options_ui (void)
   gtk_widget_set_margin_top    (xkb->options_box, 15);
   gtk_widget_set_margin_bottom (xkb->options_box, 15);
 
-#if GTK_CHECK_VERSION (4, 0, 0)
-  /* libxklavier requires an X11 Display pointer even under GTK 4.18+. */
-  G_GNUC_BEGIN_IGNORE_DEPRECATIONS
-#endif
-  xkb->engine = xkl_engine_get_instance (GDK_DISPLAY_XDISPLAY (display));
-#if GTK_CHECK_VERSION (4, 0, 0)
-  G_GNUC_END_IGNORE_DEPRECATIONS
-#endif
-  if (xkb->engine != NULL)
+  for (group = rxkb_option_group_first (ctx);
+       group != NULL;
+       group = rxkb_option_group_next (group))
   {
-    config_registry = xkl_config_registry_get_instance (xkb->engine);
-    if (config_registry != NULL)
+    const char         *group_desc = rxkb_option_group_get_description (group);
+    const char         *group_name = rxkb_option_group_get_name (group);
+    bool                allows_multi = rxkb_option_group_allows_multiple (group);
+    struct rxkb_option *opt;
+
+    if (rxkb_option_first (group) == NULL)
+      continue;
+
+    xkb->radio_group = NULL;
+    GtkWidget *expander = gtk_expander_new (group_desc ? group_desc : group_name);
+    xkb->vbox = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
+    gtk_widget_set_margin_start (xkb->vbox, 15);
+    gtk_expander_set_child (GTK_EXPANDER (expander), xkb->vbox);
+    nimf_box_append_expand (GTK_BOX (xkb->options_box), expander, FALSE);
+
+    xkb->expanders = g_slist_append (xkb->expanders, expander);
+    g_signal_connect (expander, "notify::expanded",
+                      G_CALLBACK (on_xkb_expander_notify_expanded), xkb);
+
+    if (!allows_multi)
     {
-      xkl_config_registry_load (config_registry, TRUE);
-      xkl_config_registry_foreach_option_group (config_registry,
-                                                (ConfigItemProcessFunc) build_option_group,
-                                                xkb);
-      g_object_unref (config_registry);
+      GtkWidget *default_btn = gtk_check_button_new_with_label (_("Default"));
+      g_object_set_data (G_OBJECT (default_btn), "is-radio", GINT_TO_POINTER (TRUE));
+      gtk_check_button_set_active (GTK_CHECK_BUTTON (default_btn), TRUE);
+      xkb->radio_group = default_btn;
+      g_signal_connect (default_btn, "toggled", G_CALLBACK (on_toggled), xkb);
+      nimf_box_append_expand (GTK_BOX (xkb->vbox), default_btn, FALSE);
+    }
+
+    for (opt = rxkb_option_first (group);
+         opt != NULL;
+         opt = rxkb_option_next (opt))
+    {
+      const char *opt_name = rxkb_option_get_name (opt);
+      const char *opt_desc = rxkb_option_get_description (opt);
+      GtkWidget  *btn;
+
+      if (opt_name == NULL)
+        continue;
+
+      btn = gtk_check_button_new_with_label (opt_desc ? opt_desc : opt_name);
+      if (!allows_multi)
+      {
+        g_object_set_data (G_OBJECT (btn), "is-radio", GINT_TO_POINTER (TRUE));
+        if (xkb->radio_group != NULL)
+          gtk_check_button_set_group (GTK_CHECK_BUTTON (btn),
+                                      GTK_CHECK_BUTTON (xkb->radio_group));
+        else
+          xkb->radio_group = btn;
+      }
+      configure_xkb_button (btn, opt_name, xkb);
     }
   }
-  g_object_unref (settings);
 
-  if (xkb->engine == NULL || xkb->expanders == NULL)
+  rxkb_context_unref (ctx);
+
+  if (xkb->expanders == NULL)
   {
     g_object_ref_sink (xkb->options_box);
     g_object_unref (xkb->options_box);
     return NULL;
   }
 
-  /* 스크롤 컨테이너로 감싸서 높이를 제한 */
-  GtkWidget *scrolled = nimf_scrolled_window_new ();
+  GtkWidget *scrolled = gtk_scrolled_window_new ();
   xkb->scrolled = scrolled;
   gtk_scrolled_window_set_policy (GTK_SCROLLED_WINDOW (scrolled),
                                   GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
-#if GTK_CHECK_VERSION(3,16,0)
   gtk_scrolled_window_set_min_content_height (GTK_SCROLLED_WINDOW (scrolled), 220);
-#endif
   gtk_widget_set_size_request (scrolled, -1, 260);
-  nimf_scrolled_window_set_child (GTK_SCROLLED_WINDOW (scrolled), xkb->options_box);
+  gtk_scrolled_window_set_child (GTK_SCROLLED_WINDOW (scrolled), xkb->options_box);
 
   return scrolled;
-#endif
 }
-
-/* -----------------------------
- * 새 UI 구성 요소 (GTK3/GTK4 겸용)
- * - 좌측 사이드바는 범주 단위로만 구성하고,
- *   각 범주에 해당하는 페이지를 스택으로 전환한다.
- * ----------------------------- */
 
 static GtkWidget *
 build_group_title (const gchar *title)
 {
   GtkWidget *label = gtk_label_new (NULL);
-  gchar *markup = nimf_settings_format_group_title_markup (title);
+  gchar     *markup = nimf_settings_format_group_title_markup (title);
+
   gtk_label_set_markup (GTK_LABEL (label), markup);
   gtk_widget_set_halign (label, GTK_ALIGN_START);
-#if GTK_CHECK_VERSION(3,12,0)
   gtk_widget_set_margin_top (label, 10);
   gtk_widget_set_margin_bottom (label, 6);
-#endif
   g_free (markup);
   return label;
 }
@@ -1658,46 +1318,37 @@ build_group_title (const gchar *title)
 static GtkWidget *
 nimf_settings_build_keyboard_page (void)
 {
-  GtkWidget *page;
+  GtkWidget *page = gtk_box_new (GTK_ORIENTATION_VERTICAL, 15);
   GtkWidget *section;
 
-  page = gtk_box_new (GTK_ORIENTATION_VERTICAL, 15);
-#if GTK_CHECK_VERSION (3, 12, 0)
   gtk_widget_set_margin_start  (page, 15);
   gtk_widget_set_margin_end    (page, 15);
-#else
-  gtk_widget_set_margin_left   (page, 15);
-  gtk_widget_set_margin_right  (page, 15);
-#endif
   gtk_widget_set_margin_top    (page, 15);
   gtk_widget_set_margin_bottom (page, 15);
 
-  /* 전역 설정: 단축키 등 */
   section = build_group_title (_("General Settings"));
-  nimf_box_pack_start (GTK_BOX (page), section, FALSE, FALSE);
+  nimf_box_append_expand (GTK_BOX (page), section, FALSE);
   {
     NimfSettingsPage *general = nimf_settings_page_new ("org.nimf");
     if (general && general->box)
-      nimf_box_pack_start (GTK_BOX (page), general->box, FALSE, FALSE);
+      nimf_box_append_expand (GTK_BOX (page), general->box, FALSE);
   }
 
-  /* 기본 엔진 선택 섹션 */
   section = build_group_title (_("Default Engine"));
-  nimf_box_pack_start (GTK_BOX (page), section, FALSE, FALSE);
+  nimf_box_append_expand (GTK_BOX (page), section, FALSE);
   {
     NimfSettingsPage *engines_root = nimf_settings_page_new ("org.nimf.engines");
     if (engines_root && engines_root->box)
-      nimf_box_pack_start (GTK_BOX (page), engines_root->box, FALSE, FALSE);
+      nimf_box_append_expand (GTK_BOX (page), engines_root->box, FALSE);
   }
 
-  /* XKB 옵션 섹션 */
   {
     GtkWidget *xkb = nimf_settings_build_xkb_options_ui ();
-    if (xkb)
+    if (xkb != NULL)
     {
       section = build_group_title (_("XKB Options"));
-      nimf_box_pack_start (GTK_BOX (page), section, FALSE, FALSE);
-      nimf_box_pack_start (GTK_BOX (page), xkb, FALSE, FALSE);
+      nimf_box_append_expand (GTK_BOX (page), section, FALSE);
+      nimf_box_append_expand (GTK_BOX (page), xkb, FALSE);
     }
   }
 
@@ -1717,18 +1368,8 @@ engine_dialog_data_free (gpointer data, G_GNUC_UNUSED GClosure *closure)
   if (dialog_data == NULL)
     return;
 
-  if (dialog_data->schema_id)
-    g_free (dialog_data->schema_id);
-
-  g_slice_free (EngineDialogData, dialog_data);
-}
-
-static void
-on_engine_dialog_response (GtkDialog             *dialog,
-                           G_GNUC_UNUSED gint     response_id,
-                           G_GNUC_UNUSED gpointer user_data)
-{
-  nimf_widget_destroy_window (GTK_WIDGET (dialog));
+  g_free (dialog_data->schema_id);
+  g_free (dialog_data);
 }
 
 static void
@@ -1737,9 +1378,9 @@ on_engine_settings_clicked (G_GNUC_UNUSED GtkButton *button, gpointer user_data)
   EngineDialogData *data = (EngineDialogData *) user_data;
   NimfSettingsPage *page;
   GtkWidget        *dialog;
-  GtkWidget        *content_area;
+  GtkWidget        *header;
+  GtkWidget        *close_btn;
 
-  /* Validation: Check if parent window still exists */
   if (!nimf_settings_window || !GTK_IS_WINDOW (nimf_settings_window))
   {
     g_warning ("Parent settings window is no longer valid");
@@ -1755,40 +1396,31 @@ on_engine_settings_clicked (G_GNUC_UNUSED GtkButton *button, gpointer user_data)
     return;
   }
 
-#if GTK_CHECK_VERSION (3, 12, 0)
-  GtkDialogFlags flags = GTK_DIALOG_MODAL | GTK_DIALOG_USE_HEADER_BAR;
-#else
-  GtkDialogFlags flags = GTK_DIALOG_MODAL;
-#endif
-#if GTK_CHECK_VERSION (4, 0, 0)
-  G_GNUC_BEGIN_IGNORE_DEPRECATIONS
-#endif
-  dialog = gtk_dialog_new_with_buttons (_("Engine Settings"),
-                                        GTK_WINDOW (nimf_settings_window),
-                                        flags,
-                                        _("_Close"), GTK_RESPONSE_CLOSE,
-                                        NULL);
-
-  /* Destroy the dialog if its parent window closes (does not affect parent). */
+  dialog = gtk_window_new ();
+  gtk_window_set_title (GTK_WINDOW (dialog), _("Engine Settings"));
+  gtk_window_set_transient_for (GTK_WINDOW (dialog), GTK_WINDOW (nimf_settings_window));
+  gtk_window_set_modal (GTK_WINDOW (dialog), TRUE);
   gtk_window_set_destroy_with_parent (GTK_WINDOW (dialog), TRUE);
-
   gtk_widget_set_size_request (dialog, 560, 420);
-  content_area = gtk_dialog_get_content_area (GTK_DIALOG (dialog));
-#if GTK_CHECK_VERSION (4, 0, 0)
-  G_GNUC_END_IGNORE_DEPRECATIONS
-#endif
-  nimf_box_pack_start (GTK_BOX (content_area), page->box, TRUE, TRUE);
-  g_signal_connect (dialog, "response",
-                    G_CALLBACK (on_engine_dialog_response), NULL);
 
-#if GTK_CHECK_VERSION (4, 0, 0)
+  header = gtk_header_bar_new ();
+  gtk_header_bar_set_show_title_buttons (GTK_HEADER_BAR (header), FALSE);
+  close_btn = gtk_button_new_with_mnemonic (_("_Close"));
+  gtk_header_bar_pack_end (GTK_HEADER_BAR (header), close_btn);
+  gtk_window_set_titlebar (GTK_WINDOW (dialog), header);
+
+  GtkWidget *scrolled = gtk_scrolled_window_new ();
+  gtk_scrolled_window_set_policy (GTK_SCROLLED_WINDOW (scrolled),
+                                  GTK_POLICY_AUTOMATIC, GTK_POLICY_AUTOMATIC);
+  gtk_scrolled_window_set_child (GTK_SCROLLED_WINDOW (scrolled), page->box);
+  gtk_window_set_child (GTK_WINDOW (dialog), scrolled);
+
+  g_signal_connect (close_btn, "clicked",
+                    G_CALLBACK (on_window_close_clicked), dialog);
+
   gtk_window_present (GTK_WINDOW (dialog));
-#else
-  gtk_widget_show_all (dialog);
-#endif
 }
 
-/* GClosureNotify also receives the closure, so g_free needs a wrapper. */
 static void
 free_string_notify (gpointer data, G_GNUC_UNUSED GClosure *closure)
 {
@@ -1796,7 +1428,9 @@ free_string_notify (gpointer data, G_GNUC_UNUSED GClosure *closure)
 }
 
 static void
-on_engine_active_toggled (GtkSwitch *sw, G_GNUC_UNUSED GParamSpec *pspec, gpointer user_data)
+on_engine_active_toggled (GtkSwitch                *sw,
+                          G_GNUC_UNUSED GParamSpec *pspec,
+                          gpointer                  user_data)
 {
   const gchar *schema_id = (const gchar *) user_data;
   const gchar *engine_id = NULL;
@@ -1832,39 +1466,34 @@ static GtkWidget *
 nimf_settings_build_engines_page (void)
 {
   GtkWidget *outer = gtk_box_new (GTK_ORIENTATION_VERTICAL, 10);
-#if GTK_CHECK_VERSION (3, 12, 0)
+
   gtk_widget_set_margin_start  (outer, 15);
   gtk_widget_set_margin_end    (outer, 15);
-#else
-  gtk_widget_set_margin_left   (outer, 15);
-  gtk_widget_set_margin_right  (outer, 15);
-#endif
   gtk_widget_set_margin_top    (outer, 15);
   gtk_widget_set_margin_bottom (outer, 15);
 
   GtkWidget *title = build_group_title (_("Language Engines"));
-  nimf_box_pack_start (GTK_BOX (outer), title, FALSE, FALSE);
+  nimf_box_append_expand (GTK_BOX (outer), title, FALSE);
 
-  GtkWidget *scrolled = nimf_scrolled_window_new ();
+  GtkWidget *scrolled = gtk_scrolled_window_new ();
   gtk_scrolled_window_set_policy (GTK_SCROLLED_WINDOW (scrolled),
                                   GTK_POLICY_AUTOMATIC, GTK_POLICY_AUTOMATIC);
   GtkWidget *list = gtk_list_box_new ();
-  nimf_scrolled_window_set_child (GTK_SCROLLED_WINDOW (scrolled), list);
-  nimf_box_pack_start (GTK_BOX (outer), scrolled, TRUE, TRUE);
+  gtk_scrolled_window_set_child (GTK_SCROLLED_WINDOW (scrolled), list);
+  nimf_box_append_expand (GTK_BOX (outer), scrolled, TRUE);
 
-  /* 엔진 스키마를 열거하여 한 페이지로 나열 */
   GSettingsSchemaSource *source = g_settings_schema_source_get_default ();
   gchar **schemas = NULL;
   if (source != NULL)
     g_settings_schema_source_list_schemas (source, TRUE, &schemas, NULL);
+
   for (gint i = 0; schemas != NULL && schemas[i] != NULL; i++)
   {
     const gchar *schema_id = schemas[i];
-    if (g_str_has_prefix (schema_id, NIMF_SETTINGS_ENGINE_SCHEMA_PREFIX) == FALSE)
+    if (!g_str_has_prefix (schema_id, NIMF_SETTINGS_ENGINE_SCHEMA_PREFIX))
       continue;
 
     GSettingsSchema *schema = nimf_settings_lookup_schema_with_fallback (source, schema_id);
-
     if (schema == NULL)
       continue;
 
@@ -1878,20 +1507,18 @@ nimf_settings_build_engines_page (void)
     gtk_widget_set_hexpand (label, TRUE);
 
     GtkWidget *settings_btn = gtk_button_new_with_label (_("Settings..."));
-    EngineDialogData *data = g_slice_new0 (EngineDialogData);
+    EngineDialogData *data = g_new0 (EngineDialogData, 1);
     data->schema_id = g_strdup (schema_id);
-    /* Auto-free data when button is destroyed. */
     g_signal_connect_data (settings_btn, "clicked",
                            G_CALLBACK (on_engine_settings_clicked), data,
                            (GClosureNotify) engine_dialog_data_free, 0);
 
-    // Only show toggle switch for engines that can be activated/deactivated
     GtkWidget *active_sw = NULL;
     if (g_settings_schema_has_key (schema, "active-engine"))
     {
       active_sw = gtk_switch_new ();
-      gboolean active = g_settings_get_boolean (gs, "active-engine");
-      gtk_switch_set_active (GTK_SWITCH (active_sw), active);
+      gtk_switch_set_active (GTK_SWITCH (active_sw),
+                             g_settings_get_boolean (gs, "active-engine"));
       gchar *schema_id_copy = g_strdup (schema_id);
       g_signal_connect_data (active_sw, "notify::active",
                              G_CALLBACK (on_engine_active_toggled), schema_id_copy,
@@ -1903,20 +1530,11 @@ nimf_settings_build_engines_page (void)
                                active_sw, 0);
     }
 
-#if GTK_CHECK_VERSION(4, 0, 0)
     gtk_box_append (GTK_BOX (hbox), label);
-    if (active_sw)
+    if (active_sw != NULL)
       gtk_box_append (GTK_BOX (hbox), active_sw);
     gtk_box_append (GTK_BOX (hbox), settings_btn);
     gtk_list_box_row_set_child (GTK_LIST_BOX_ROW (row), hbox);
-#else
-    gtk_box_pack_start (GTK_BOX (hbox), label, TRUE, TRUE, 0);
-    gtk_box_pack_end   (GTK_BOX (hbox), settings_btn, FALSE, FALSE, 0);
-    if (active_sw)
-      gtk_box_pack_end   (GTK_BOX (hbox), active_sw, FALSE, FALSE, 0);
-    gtk_container_add  (GTK_CONTAINER (row), hbox);
-#endif
-
     gtk_list_box_insert (GTK_LIST_BOX (list), row, -1);
 
     g_free (name);
@@ -1932,19 +1550,14 @@ static GtkWidget *
 nimf_settings_build_clients_page (void)
 {
   GtkWidget *page = gtk_box_new (GTK_ORIENTATION_VERTICAL, 15);
-#if GTK_CHECK_VERSION (3, 12, 0)
+
   gtk_widget_set_margin_start  (page, 15);
   gtk_widget_set_margin_end    (page, 15);
-#else
-  gtk_widget_set_margin_left   (page, 15);
-  gtk_widget_set_margin_right  (page, 15);
-#endif
   gtk_widget_set_margin_top    (page, 15);
   gtk_widget_set_margin_bottom (page, 15);
 
   struct { const gchar *schema; const gchar *title; } sections[] = {
     { "org.nimf.clients.gtk", _("GTK+") },
-    { "org.nimf.clients.qt5", _("Qt5") },
     { "org.nimf.clients.qt6", _("Qt6") },
   };
 
@@ -1958,39 +1571,74 @@ nimf_settings_build_clients_page (void)
       continue;
     }
     GtkWidget *title = build_group_title (sections[i].title);
-    nimf_box_pack_start (GTK_BOX (page), title, FALSE, FALSE);
-    nimf_box_pack_start (GTK_BOX (page), sec->box, FALSE, FALSE);
+    nimf_box_append_expand (GTK_BOX (page), title, FALSE);
+    nimf_box_append_expand (GTK_BOX (page), sec->box, FALSE);
   }
 
   return page;
 }
 
+static void
+nimf_settings_show_about (NimfSettings *nsettings)
+{
+  g_application_hold (nsettings->app);
+
+  if (nimf_about_window != NULL)
+  {
+    gtk_window_present (GTK_WINDOW (nimf_about_window));
+    g_application_release (nsettings->app);
+    return;
+  }
+
+  const gchar *artists[]     = { _("Hodong Kim <cogniti@gmail.com>"), NULL };
+  const gchar *authors[]     = { _("Hodong Kim <cogniti@gmail.com>"), NULL };
+  const gchar *documenters[] = { _("Hodong Kim <cogniti@gmail.com>"),
+                                 _("Bumsik Kim <k.bumsik@gmail.com>"), NULL };
+
+  nimf_about_window = gtk_about_dialog_new ();
+  g_object_add_weak_pointer (G_OBJECT (nimf_about_window),
+                             (gpointer *) &nimf_about_window);
+  if (nimf_settings_window != NULL)
+    gtk_window_set_transient_for (GTK_WINDOW (nimf_about_window),
+                                  GTK_WINDOW (nimf_settings_window));
+
+  g_object_set (nimf_about_window,
+    "artists",            artists,
+    "authors",            authors,
+    "comments",           _("Nimf is an input method framework"),
+    "copyright",          _("Copyright (c) 2015-2019 Hodong Kim\n2019-2026 HamoniKR"),
+    "documenters",        documenters,
+    "license-type",       GTK_LICENSE_LGPL_3_0,
+    "logo-icon-name",     "nimf-logo",
+    "program-name",       _("Nimf"),
+    "translator-credits", _("Hodong Kim, Max Neupert"),
+    "version",            VERSION,
+    "website",            "https://github.com/hamonikr/nimf",
+    "website-label",      _("Website"),
+    NULL);
+
+  g_signal_connect (nimf_about_window, "destroy",
+                    G_CALLBACK (on_destroy), nsettings->app);
+  gtk_window_present (GTK_WINDOW (nimf_about_window));
+}
+
 static GtkWidget *
 nimf_settings_build_main_window (NimfSettings *nsettings)
 {
-  GtkWidget  *window;
-  GtkWidget  *sidebar;
-  GtkWidget  *stack;
-  GtkWidget  *container;
+  GtkWidget *window = gtk_window_new ();
+  GtkWidget *sidebar;
+  GtkWidget *stack;
+  GtkWidget *container;
 
-#if GTK_CHECK_VERSION (4, 0, 0)
-  window = gtk_window_new ();
-#else
-  window = gtk_window_new (GTK_WINDOW_TOPLEVEL);
-#endif
   gtk_window_set_default_size (GTK_WINDOW (window), 880, 520);
   gtk_window_set_title        (GTK_WINDOW (window), _("Nimf Settings"));
-#if !GTK_CHECK_VERSION (4, 0, 0)
-  gtk_window_set_icon_name    (GTK_WINDOW (window), "nimf-logo");
-#endif
 
-  /* 스택과 사이드바 구성 */
   stack = gtk_stack_new ();
-  gtk_stack_set_transition_type (GTK_STACK (stack), GTK_STACK_TRANSITION_TYPE_SLIDE_LEFT_RIGHT);
+  gtk_stack_set_transition_type (GTK_STACK (stack),
+                                 GTK_STACK_TRANSITION_TYPE_SLIDE_LEFT_RIGHT);
   GtkWidget *sidebar_widget = gtk_stack_sidebar_new ();
   gtk_stack_sidebar_set_stack (GTK_STACK_SIDEBAR (sidebar_widget), GTK_STACK (stack));
 
-  /* 페이지 추가: 키보드, 클라이언트, 언어 엔진 */
   GtkWidget *page_keyboard = nimf_settings_build_keyboard_page ();
   GtkWidget *page_clients  = nimf_settings_build_clients_page ();
   GtkWidget *page_engines  = nimf_settings_build_engines_page ();
@@ -1999,30 +1647,23 @@ nimf_settings_build_main_window (NimfSettings *nsettings)
   gtk_stack_add_titled (GTK_STACK (stack), page_clients,  "clients",  _("Clients"));
   gtk_stack_add_titled (GTK_STACK (stack), page_engines,  "engines",  _("Language Engines"));
 
-  /* 레이아웃 배치 */
-  sidebar = nimf_scrolled_window_new ();
+  sidebar = gtk_scrolled_window_new ();
   gtk_scrolled_window_set_policy (GTK_SCROLLED_WINDOW (sidebar),
                                   GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
-  nimf_scrolled_window_set_child (GTK_SCROLLED_WINDOW (sidebar), sidebar_widget);
+  gtk_scrolled_window_set_child (GTK_SCROLLED_WINDOW (sidebar), sidebar_widget);
 
   container = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
   gtk_widget_set_size_request (sidebar, SIDEBAR_MIN_WIDTH, -1);
-  nimf_box_pack_start (GTK_BOX (container), sidebar, FALSE, TRUE);
-  nimf_box_pack_start (GTK_BOX (container), stack, TRUE, TRUE);
-#if GTK_CHECK_VERSION (4, 0, 0)
+  nimf_box_append_expand (GTK_BOX (container), sidebar, FALSE);
+  nimf_box_append_expand (GTK_BOX (container), stack, TRUE);
   gtk_widget_set_vexpand (stack, TRUE);
   gtk_window_set_child (GTK_WINDOW (window), container);
-#else
-  gtk_container_add (GTK_CONTAINER (window), container);
-#endif
 
-  g_signal_connect (window, "destroy",
-                    G_CALLBACK (on_destroy), nsettings->app);
+  g_signal_connect (window, "destroy", G_CALLBACK (on_destroy), nsettings->app);
 
   return window;
 }
 
-#if GTK_CHECK_VERSION (4, 0, 0)
 static gboolean
 nimf_settings_open_help_gtk4 (G_GNUC_UNUSED GtkWidget *widget,
                               G_GNUC_UNUSED GVariant  *args,
@@ -2031,61 +1672,74 @@ nimf_settings_open_help_gtk4 (G_GNUC_UNUSED GtkWidget *widget,
   nimf_settings_launch_help (GTK_WINDOW (user_data));
   return TRUE;
 }
-#else
-static gboolean
-nimf_settings_open_help (G_GNUC_UNUSED GtkAccelGroup   *accel,
-                         G_GNUC_UNUSED GObject         *acceleratoable,
-                         G_GNUC_UNUSED guint            keyval,
-                         G_GNUC_UNUSED GdkModifierType  modifier,
-                         gpointer                       user_data)
-{
-  nimf_settings_launch_help (GTK_WINDOW (user_data));
-  return TRUE;
-}
-#endif
 
 static void
 nimf_settings_accel_init (G_GNUC_UNUSED NimfSettings *nsettings)
 {
-  GtkWindow *window = GTK_WINDOW (nimf_settings_window);
-
-#if GTK_CHECK_VERSION (4, 0, 0)
+  GtkWindow          *window = GTK_WINDOW (nimf_settings_window);
   GtkEventController *controller = gtk_shortcut_controller_new ();
   GtkShortcutTrigger *trigger = gtk_keyval_trigger_new (GDK_KEY_F1, 0);
   GtkShortcutAction  *action = gtk_callback_action_new (nimf_settings_open_help_gtk4,
                                                         window, NULL);
   GtkShortcut        *shortcut = gtk_shortcut_new (trigger, action);
 
-  gtk_shortcut_controller_add_shortcut (GTK_SHORTCUT_CONTROLLER (controller),
-                                        shortcut);
+  gtk_shortcut_controller_add_shortcut (GTK_SHORTCUT_CONTROLLER (controller), shortcut);
   gtk_widget_add_controller (GTK_WIDGET (window), controller);
-#else
-  GtkAccelGroup   *accel_group;
-  guint            accelerator_key;
-  GdkModifierType  accelerator_mod;
-  GClosure        *closure;
+}
 
-  accel_group = gtk_accel_group_new ();
-  gtk_accelerator_parse ("F1", &accelerator_key, &accelerator_mod);
-  closure = g_cclosure_new_object (G_CALLBACK (nimf_settings_open_help),
-                                   G_OBJECT (window));
-  gtk_accel_group_connect (accel_group, accelerator_key, accelerator_mod,
-                           GTK_ACCEL_VISIBLE, closure);
-  gtk_window_add_accel_group (window, accel_group);
-  g_object_unref (accel_group);
-#endif
+static void
+on_action_about (G_GNUC_UNUSED GSimpleAction *action,
+                 G_GNUC_UNUSED GVariant      *parameter,
+                 gpointer                     user_data)
+{
+  nimf_settings_show_about (NIMF_SETTINGS (user_data));
+}
+
+static gint
+on_handle_local_options (GApplication *app,
+                         GVariantDict *options,
+                         gpointer      user_data)
+{
+  NimfSettings *nsettings = NIMF_SETTINGS (user_data);
+
+  if (g_variant_dict_contains (options, "about"))
+  {
+    g_autoptr(GError) error = NULL;
+    if (!g_application_register (app, NULL, &error))
+    {
+      g_warning ("Failed to register application: %s",
+                 error ? error->message : "unknown");
+      return 1;
+    }
+
+    if (g_application_get_is_remote (app))
+    {
+      g_action_group_activate_action (G_ACTION_GROUP (app), "about", NULL);
+      return 0;
+    }
+
+    nsettings->show_about_on_activate = TRUE;
+  }
+
+  return -1;
 }
 
 static void
 on_activate (GApplication *app, NimfSettings *nsettings)
 {
+  if (nsettings->show_about_on_activate)
+  {
+    nsettings->show_about_on_activate = FALSE;
+    nimf_settings_show_about (nsettings);
+    return;
+  }
+
   g_application_hold (app);
 
   if (nimf_settings_window != NULL)
   {
     gtk_window_present (GTK_WINDOW (nimf_settings_window));
     g_application_release (app);
-
     return;
   }
 
@@ -2093,11 +1747,7 @@ on_activate (GApplication *app, NimfSettings *nsettings)
   g_object_add_weak_pointer (G_OBJECT (nimf_settings_window),
                              (gpointer *) &nimf_settings_window);
   nimf_settings_accel_init (nsettings);
-#if GTK_CHECK_VERSION (4, 0, 0)
   gtk_window_present (GTK_WINDOW (nimf_settings_window));
-#else
-  gtk_widget_show_all (nimf_settings_window);
-#endif
 }
 
 static int
@@ -2117,12 +1767,26 @@ nimf_settings_new (void)
 static void
 nimf_settings_init (NimfSettings *nsettings)
 {
+  static const GOptionEntry cli_options[] = {
+    { "about", 0, 0, G_OPTION_ARG_NONE, NULL, N_("Show about dialog"), NULL },
+    { NULL }
+  };
+  static const GActionEntry app_actions[] = {
+    { "about", on_action_about, NULL, NULL, NULL, { 0 } }
+  };
+
   nsettings->app = g_application_new ("org.nimf.settings",
-#if GLIB_CHECK_VERSION(2, 74, 0)
+#if GLIB_CHECK_VERSION (2, 74, 0)
                                       G_APPLICATION_DEFAULT_FLAGS);
 #else
                                       G_APPLICATION_FLAGS_NONE);
 #endif
+  g_application_add_main_option_entries (nsettings->app, cli_options);
+  g_action_map_add_action_entries (G_ACTION_MAP (nsettings->app),
+                                   app_actions, G_N_ELEMENTS (app_actions),
+                                   nsettings);
+  g_signal_connect (nsettings->app, "handle-local-options",
+                    G_CALLBACK (on_handle_local_options), nsettings);
   g_signal_connect (nsettings->app, "activate",
                     G_CALLBACK (on_activate), nsettings);
 }
@@ -2155,6 +1819,7 @@ nimf_settings_class_init (NimfSettingsClass *klass)
  * @synopsis: nimf-settings [*OPTIONS*...]
  * @see_also: nimf(1)
  * @-h, --help: Show help messages
+ * @--about: Show about dialog
  * @--help-all: Show all options
  * @--help-gapplication: Show GApplication options
  * @--gapplication-service: Enter GApplication service mode. Currently this
@@ -2164,20 +1829,19 @@ nimf_settings_class_init (NimfSettingsClass *klass)
  *
  * Returns: 0 on success, non-zero on failure
  */
-int main (int argc, char **argv)
+int
+main (int argc, char **argv)
 {
   NimfSettings *nsettings;
-  int status;
+  int           status;
 
   g_setenv ("GTK_IM_MODULE", "gtk-im-context-simple", TRUE);
-  
+
   const gchar *display_name = g_getenv ("DISPLAY");
   const gchar *wayland_display = g_getenv ("WAYLAND_DISPLAY");
-  
+
   if (display_name && !wayland_display)
-  {
     g_setenv ("GDK_BACKEND", "x11", TRUE);
-  }
 
   /* Ensure GLib can find compiled schemas even when XDG_DATA_DIRS is misconfigured,
    * without overriding /usr/local or user schema directories when org.nimf is already found. */
@@ -2199,11 +1863,7 @@ int main (int argc, char **argv)
   textdomain (GETTEXT_PACKAGE);
 #endif
 
-#if GTK_CHECK_VERSION (4, 0, 0)
   gtk_init ();
-#else
-  gtk_init (&argc, &argv);
-#endif
 
   nsettings = nimf_settings_new ();
   status = nimf_settings_run (nsettings, argc, argv);

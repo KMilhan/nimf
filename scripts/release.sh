@@ -50,7 +50,7 @@ if [ "$CURRENT_VERSION" = "v0.0.0" ]; then
     exit 1
 fi
 
-CURRENT_VERSION_FROM_CONFIG=$(grep "AC_INIT" configure.ac | sed -n 's/AC_INIT(nimf, \([^)]*\))/\1/p')
+CURRENT_VERSION_FROM_CONFIG=$(grep "AC_INIT" configure.ac | sed -nE 's/AC_INIT\(\[?nimf\]?, \[?([^])]+)\]?\)/\1/p')
 if [ "v$CURRENT_VERSION_FROM_CONFIG" != "$CURRENT_VERSION" ]; then
     echo -e "${YELLOW}경고: configure.ac 버전(v$CURRENT_VERSION_FROM_CONFIG)과 최신 태그(${CURRENT_VERSION})가 다릅니다.${NC}"
     echo -e "${YELLOW}릴리즈는 최신 태그를 기준으로 계속 진행합니다.${NC}"
@@ -132,10 +132,10 @@ grep "AC_INIT" configure.ac
 # OS 확인 후 적절한 sed 명령어 사용
 if [[ "$OSTYPE" == "darwin"* ]]; then
     # macOS
-    sed -i '' "s/AC_INIT(nimf, [0-9.]*)/AC_INIT(nimf, ${NEW_VERSION#v})/" configure.ac
+    sed -i '' -E "s/AC_INIT\(\[?nimf\]?, \[?[0-9.]+\]?\)/AC_INIT([nimf], [${NEW_VERSION#v}])/" configure.ac
 else
     # Linux 및 기타
-    sed -i "s/AC_INIT(nimf, [0-9.]*)/AC_INIT(nimf, ${NEW_VERSION#v})/" configure.ac
+    sed -i -E "s/AC_INIT\(\[?nimf\]?, \[?[0-9.]+\]?\)/AC_INIT([nimf], [${NEW_VERSION#v}])/" configure.ac
 fi
 
 echo -e "${YELLOW}업데이트 후 configure.ac 버전:${NC}"

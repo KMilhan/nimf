@@ -17,14 +17,12 @@ clean-local:
 	rm -rf $(STAMP_DIR) $(SOURCE_DIR) debian/tmp config.log config.status
 
 distclean-local:
-	rm -rf autom4te.cache build-aux m4 .anjuta .anjuta_sym_db.db
+	rm -rf autom4te.cache build-aux m4
 
 update-gtk-im-cache:
-	$(GTK_QUERY_IMMODULES2) --update-cache
-	$(GTK_QUERY_IMMODULES3) --update-cache
-if HAVE_GTK4
-	if test "x$(GTK_QUERY_IMMODULES4)" != "xno"; then \
-		$(GTK_QUERY_IMMODULES4) --update-cache; \
+if HAVE_GTK3
+	if test "x$(GTK_QUERY_IMMODULES3)" != "xno"; then \
+		$(GTK_QUERY_IMMODULES3) --update-cache; \
 	fi
 endif
 

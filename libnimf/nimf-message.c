@@ -47,7 +47,7 @@ nimf_message_new_full (NimfMessageType type,
 
   NimfMessage *message;
 
-  message                    = g_slice_new0 (NimfMessage);
+  message                    = g_new0 (NimfMessage, 1);
   message->header.icid      = icid;
   message->header.type      = type;
   message->header.data_len  = data_len;
@@ -83,7 +83,7 @@ nimf_message_unref (NimfMessage *message)
     if (message->data_destroy_func)
       message->data_destroy_func (message->data);
 
-    g_slice_free (NimfMessage, message);
+    g_free (message);
   }
 }
 
@@ -164,7 +164,7 @@ nimf_result_new ()
 
   NimfResult *result;
 
-  result = g_slice_new0 (NimfResult);
+  result = g_new0 (NimfResult, 1);
   result->ref_count = 1;
 
   return result;
@@ -199,7 +199,7 @@ nimf_result_unref (NimfResult *result)
     while ((pending = g_queue_pop_head (&result->pending_replies)) != NULL)
       nimf_message_unref (pending);
 
-    g_slice_free (NimfResult, result);
+    g_free (result);
   }
 }
 
@@ -304,7 +304,6 @@ send_exact (GSocket                 *socket,
   gsize total_written = 0;
   gint64 deadline = g_get_monotonic_time () + NIMF_IO_TIMEOUT_US;
 
-#if GLIB_CHECK_VERSION (2, 60, 0)
   /* GLib retries EINTR and handles non-blocking waits inside
    * send_message_with_timeout, but returns OK on partial writes. */
   while (num_vectors > 0)
@@ -375,71 +374,6 @@ send_exact (GSocket                 *socket,
   if (bytes_written)
     *bytes_written = total_written;
   return TRUE;
-#else
-  while (num_vectors > 0)
-  {
-    g_autoptr(GError) local_error = NULL;
-    gssize n_written = g_socket_send_with_blocking (socket,
-                                                    current->buffer,
-                                                    current->size,
-                                                    FALSE, NULL,
-                                                    &local_error);
-    if (n_written > 0)
-    {
-      gsize remaining = (gsize) n_written;
-      total_written += remaining;
-      if (remaining >= current->size)
-      {
-        current++;
-        num_vectors--;
-      }
-      else
-      {
-        current->buffer = (const guint8 *) current->buffer + remaining;
-        current->size -= remaining;
-      }
-      continue;
-    }
-
-    if (n_written < 0 &&
-        g_error_matches (local_error, G_IO_ERROR, G_IO_ERROR_WOULD_BLOCK))
-    {
-      gint64 remaining_us = deadline - g_get_monotonic_time ();
-      g_clear_error (&local_error);
-      if (remaining_us <= 0)
-      {
-        g_set_error_literal (&local_error, G_IO_ERROR, G_IO_ERROR_TIMED_OUT,
-                             "Socket send timed out");
-        if (error)
-          *error = g_steal_pointer (&local_error);
-        if (bytes_written)
-          *bytes_written = total_written;
-        return FALSE;
-      }
-      if (!g_socket_condition_timed_wait (socket, G_IO_OUT,
-                                          remaining_us, NULL,
-                                          &local_error))
-      {
-        if (error && local_error)
-          *error = g_steal_pointer (&local_error);
-        if (bytes_written)
-          *bytes_written = total_written;
-        return FALSE;
-      }
-      continue;
-    }
-
-    if (error && local_error)
-      *error = g_steal_pointer (&local_error);
-    if (bytes_written)
-      *bytes_written = total_written;
-    return FALSE;
-  }
-
-  if (bytes_written)
-    *bytes_written = total_written;
-  return TRUE;
-#endif
 }
 
 static gboolean
