@@ -94,6 +94,18 @@ struct _NimfWayland
   struct zwp_input_method_context_v1 *context;
   struct wl_keyboard                 *keyboard;
 
+  /* Keys handed back to the client as pressed and not released yet, with the
+   * time of the press. */
+  GHashTable *forwarded_keys;
+
+  /* A keyboard grab gets no repeated keys, so consumed keys repeat here. */
+  guint    repeat_source_id;
+  uint32_t repeat_key;
+  uint32_t repeat_time;
+  uint32_t repeat_serial;
+  int32_t  repeat_rate;  /* keys per second, 0 disables */
+  int32_t  repeat_delay; /* milliseconds */
+
   struct xkb_context *xkb_context;
 
   NimfModifierType modifiers;

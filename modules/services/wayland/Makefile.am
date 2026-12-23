@@ -24,6 +24,7 @@ BUILT_SOURCES = \
 
 if HAVE_WAYLAND_SERVER
 BUILT_SOURCES += \
+	input-method-unstable-v1-server-protocol.h \
 	input-method-unstable-v2-server-protocol.h \
 	virtual-keyboard-unstable-v1-server-protocol.h
 endif
@@ -65,6 +66,7 @@ test_wayland_ic_LDADD  = $(top_builddir)/libnimf/libnimf.la $(NIMF_WAYLAND_DEPS_
 
 if HAVE_WAYLAND_SERVER
 test_wayland_ic_SOURCES += \
+	input-method-unstable-v1-protocol.c \
 	input-method-unstable-v2-protocol.c \
 	virtual-keyboard-unstable-v1-protocol.c
 test_wayland_ic_CFLAGS += \
@@ -77,6 +79,9 @@ endif
 
 input-method-unstable-v1-client-protocol.h:
 	$(AM_V_GEN) $(WAYLAND_SCANNER) client-header < $(WAYLAND_IM_V1_XML_PATH) > $@
+
+input-method-unstable-v1-server-protocol.h:
+	$(AM_V_GEN) $(WAYLAND_SCANNER) server-header < $(WAYLAND_IM_V1_XML_PATH) > $@
 
 input-method-unstable-v1-protocol.c:
 	$(AM_V_GEN) $(WAYLAND_SCANNER) private-code < $(WAYLAND_IM_V1_XML_PATH) > $@

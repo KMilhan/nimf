@@ -36,6 +36,14 @@
 /* zwp_text_input_v3.change_cause value for external client text changes. */
 #define NIMF_WAYLAND_CHANGE_CAUSE_OTHER 1
 
+/* Used until the compositor announces its own values. KWin before 6.7 never
+ * does. */
+#define NIMF_WAYLAND_REPEAT_RATE  25
+#define NIMF_WAYLAND_REPEAT_DELAY 600
+
+/* WL_KEYBOARD_KEY_STATE_REPEATED, which needs libwayland 1.24. */
+#define NIMF_WAYLAND_KEY_STATE_REPEATED 2
+
 G_DEFINE_DYNAMIC_TYPE (NimfWayland, nimf_wayland, NIMF_TYPE_SERVICE);
 
 typedef struct
@@ -97,8 +105,44 @@ nimf_wayland_source_prepare (GSource *base,
 }
 
 static void
+nimf_wayland_stop_repeat (NimfWayland *wayland)
+{
+  if (wayland->repeat_source_id != 0)
+  {
+    g_source_remove (wayland->repeat_source_id);
+    wayland->repeat_source_id = 0;
+  }
+
+  wayland->repeat_key = 0;
+}
+
+/* Compositors drop the physical release of a key pressed during a grab once
+ * the grab is gone, so the client would keep repeating it. */
+static void
+nimf_wayland_release_forwarded_keys (NimfWayland *wayland)
+{
+  GHashTableIter iter;
+  gpointer       key, time;
+
+  if (wayland->forwarded_keys == NULL)
+    return;
+
+  g_hash_table_iter_init (&iter, wayland->forwarded_keys);
+  while (g_hash_table_iter_next (&iter, &key, &time))
+  {
+    if (wayland->virtual_keyboard != NULL)
+      zwp_virtual_keyboard_v1_key (wayland->virtual_keyboard,
+                                   GPOINTER_TO_UINT (time),
+                                   GPOINTER_TO_UINT (key),
+                                   WL_KEYBOARD_KEY_STATE_RELEASED);
+    g_hash_table_iter_remove (&iter);
+  }
+}
+
+static void
 nimf_wayland_reset_keymap (NimfWayland *wayland)
 {
+  nimf_wayland_stop_repeat (wayland);
   g_clear_pointer (&wayland->state, xkb_state_unref);
   g_clear_pointer (&wayland->keymap, xkb_keymap_unref);
   wayland->modifiers = 0;
@@ -127,6 +171,7 @@ nimf_wayland_clear_pending_v2 (NimfWayland *wayland)
 static void
 nimf_wayland_clear_context (NimfWayland *wayland)
 {
+  nimf_wayland_release_forwarded_keys (wayland);
   g_clear_pointer (&wayland->keyboard, wl_keyboard_destroy);
   g_clear_pointer (&wayland->context, zwp_input_method_context_v1_destroy);
   g_clear_pointer (&wayland->keyboard_grab_v2, zwp_input_method_keyboard_grab_v2_release);
@@ -164,6 +209,7 @@ nimf_wayland_stop (NimfService *service)
 
   g_clear_object (&wayland->wic);
   g_clear_pointer (&wayland->xkb_context, xkb_context_unref);
+  g_clear_pointer (&wayland->forwarded_keys, g_hash_table_unref);
   g_clear_pointer (&wayland->virtual_keyboard, zwp_virtual_keyboard_v1_destroy);
   g_clear_pointer (&wayland->input_method_v2, zwp_input_method_v2_destroy);
   g_clear_pointer (&wayland->im_manager_v2, zwp_input_method_manager_v2_destroy);
@@ -438,6 +484,156 @@ nimf_wayland_filter_key (NimfWayland *wayland,
   return handled;
 }
 
+static gboolean
+nimf_wayland_is_focused (NimfWayland *wayland)
+{
+  return wayland->context != NULL || wayland->v2_active;
+}
+
+/* Hands a key back to the client. */
+static void
+nimf_wayland_forward_key (NimfWayland *wayland,
+                          uint32_t     serial,
+                          uint32_t     time,
+                          uint32_t     key,
+                          uint32_t     state)
+{
+  if (wayland->context == NULL &&
+      (wayland->virtual_keyboard == NULL || !wayland->vk_has_keymap))
+    return;
+
+  if (state == WL_KEYBOARD_KEY_STATE_RELEASED)
+    g_hash_table_remove (wayland->forwarded_keys, GUINT_TO_POINTER (key));
+  else
+    g_hash_table_insert (wayland->forwarded_keys, GUINT_TO_POINTER (key),
+                         GUINT_TO_POINTER (time));
+
+  if (wayland->context != NULL)
+    zwp_input_method_context_v1_key (wayland->context, serial, time, key, state);
+  else
+    zwp_virtual_keyboard_v1_key (wayland->virtual_keyboard, time, key, state);
+}
+
+static gboolean
+nimf_wayland_is_forwarded (NimfWayland *wayland,
+                           uint32_t     key)
+{
+  return g_hash_table_contains (wayland->forwarded_keys, GUINT_TO_POINTER (key));
+}
+
+static gboolean
+on_key_repeat (gpointer user_data)
+{
+  NimfWayland *wayland = user_data;
+  uint32_t     key = wayland->repeat_key;
+  guint        interval;
+
+  /* GLib removes this source on return. */
+  wayland->repeat_source_id = 0;
+
+  if (key == 0 || wayland->state == NULL || !nimf_wayland_is_focused (wayland))
+    return G_SOURCE_REMOVE;
+
+  if (!nimf_wayland_filter_key (wayland, key, WL_KEYBOARD_KEY_STATE_PRESSED) &&
+      nimf_wayland_is_focused (wayland))
+  {
+    /* The engine is done with the key, for example after Backspace emptied the
+     * preedit. Send full strokes faster than the client's own repeat starts. */
+    if (nimf_wayland_is_forwarded (wayland, key))
+      nimf_wayland_forward_key (wayland, wayland->repeat_serial,
+                                wayland->repeat_time, key,
+                                WL_KEYBOARD_KEY_STATE_RELEASED);
+    nimf_wayland_forward_key (wayland, wayland->repeat_serial,
+                              wayland->repeat_time, key,
+                              WL_KEYBOARD_KEY_STATE_PRESSED);
+  }
+
+  /* Filtering may have stopped the repeat. */
+  if (wayland->repeat_key != key || wayland->repeat_rate <= 0)
+    return G_SOURCE_REMOVE;
+
+  interval = MAX (1000 / wayland->repeat_rate, 1);
+  wayland->repeat_time += interval;
+  wayland->repeat_source_id = g_timeout_add_full (G_PRIORITY_LOW, interval,
+                                                  on_key_repeat, wayland, NULL);
+  return G_SOURCE_REMOVE;
+}
+
+static void
+nimf_wayland_start_repeat (NimfWayland *wayland,
+                           uint32_t     serial,
+                           uint32_t     time,
+                           uint32_t     key)
+{
+  guint delay = MAX (wayland->repeat_delay, 1);
+
+  nimf_wayland_stop_repeat (wayland);
+
+  if (wayland->repeat_rate <= 0)
+    return;
+
+  wayland->repeat_key    = key;
+  wayland->repeat_serial = serial;
+  wayland->repeat_time   = time + delay;
+  /* A low priority lets a pending release win over the timer. */
+  wayland->repeat_source_id = g_timeout_add_full (G_PRIORITY_LOW, delay,
+                                                  on_key_repeat, wayland, NULL);
+}
+
+static void
+nimf_wayland_process_key (NimfWayland *wayland,
+                          uint32_t     serial,
+                          uint32_t     time,
+                          uint32_t     key,
+                          uint32_t     state)
+{
+  NimfServiceIC *ic = NIMF_SERVICE_IC (wayland->wic);
+  NimfEngine    *engine = nimf_service_ic_get_engine (ic);
+  gboolean       released = state == WL_KEYBOARD_KEY_STATE_RELEASED;
+  gboolean       repeats = state == WL_KEYBOARD_KEY_STATE_PRESSED &&
+                           xkb_keymap_key_repeats (wayland->keymap, key + 8);
+  gboolean       handled;
+
+  if (repeats || key == wayland->repeat_key)
+    nimf_wayland_stop_repeat (wayland);
+
+  /* The compositor repeats keys itself, as KWin does since 6.6. */
+  if (state == NIMF_WAYLAND_KEY_STATE_REPEATED)
+    wayland->repeat_rate = 0;
+
+  handled = nimf_wayland_filter_key (wayland, key, state);
+
+  if (!nimf_wayland_is_focused (wayland))
+    return;
+
+  /* The engine consumed the press, so the client has nothing to repeat yet. */
+  if (state == NIMF_WAYLAND_KEY_STATE_REPEATED &&
+      !nimf_wayland_is_forwarded (wayland, key))
+    state = WL_KEYBOARD_KEY_STATE_PRESSED;
+
+  /* The client must see the release of every key it saw pressed. */
+  if (!handled || (released && nimf_wayland_is_forwarded (wayland, key)))
+    nimf_wayland_forward_key (wayland, serial, time, key, state);
+  /* The client repeats forwarded keys. Do not repeat engine hotkeys. */
+  else if (repeats && engine == nimf_service_ic_get_engine (ic))
+    nimf_wayland_start_repeat (wayland, serial, time, key);
+}
+
+static void
+nimf_wayland_set_repeat_info (NimfWayland *wayland,
+                              int32_t      rate,
+                              int32_t      delay)
+{
+  if (rate < 0 || delay < 0)
+    return;
+
+  wayland->repeat_rate  = rate;
+  wayland->repeat_delay = delay;
+
+  if (rate == 0)
+    nimf_wayland_stop_repeat (wayland);
+}
+
 /* *************************************************************************
  * input-method-unstable-v2 + virtual-keyboard-unstable-v1
  * *************************************************************************/
@@ -470,7 +666,7 @@ v2_keyboard_keymap (void *data,
 static void
 v2_keyboard_key (void *data,
                  G_GNUC_UNUSED struct zwp_input_method_keyboard_grab_v2 *grab,
-                 G_GNUC_UNUSED uint32_t serial,
+                 uint32_t serial,
                  uint32_t time,
                  uint32_t key,
                  uint32_t state)
@@ -482,12 +678,7 @@ v2_keyboard_key (void *data,
   if (!wayland->state || !wayland->v2_active)
     return;
 
-  if (!nimf_wayland_filter_key (wayland, key, state) &&
-      wayland->v2_active &&
-      wayland->virtual_keyboard != NULL && wayland->vk_has_keymap)
-  {
-    zwp_virtual_keyboard_v1_key (wayland->virtual_keyboard, time, key, state);
-  }
+  nimf_wayland_process_key (wayland, serial, time, key, state);
 }
 
 static void
@@ -518,12 +709,14 @@ v2_keyboard_modifiers (void *data,
 }
 
 static void
-v2_keyboard_repeat_info (G_GNUC_UNUSED void *data,
+v2_keyboard_repeat_info (void *data,
                          G_GNUC_UNUSED struct zwp_input_method_keyboard_grab_v2 *grab,
-                         G_GNUC_UNUSED int32_t rate,
-                         G_GNUC_UNUSED int32_t delay)
+                         int32_t rate,
+                         int32_t delay)
 {
-  g_debug (G_STRLOC ": %s", G_STRFUNC);
+  g_debug (G_STRLOC ": %s: rate: %d, delay: %d", G_STRFUNC, rate, delay);
+
+  nimf_wayland_set_repeat_info (data, rate, delay);
 }
 
 static const struct zwp_input_method_keyboard_grab_v2_listener v2_keyboard_listener = {
@@ -670,12 +863,10 @@ v2_handle_done (void *data,
       wayland->surrounding_cursor = surrounding_cursor;
     }
 
+    /* The client keeps showing the preedit until the input method replaces it,
+     * so let the engine commit its text and clear the preedit. */
     if (change_cause == NIMF_WAYLAND_CHANGE_CAUSE_OTHER)
-    {
-      wayland->v2_suppress_send = TRUE;
       nimf_service_ic_reset (NIMF_SERVICE_IC (wayland->wic));
-      wayland->v2_suppress_send = FALSE;
-    }
   }
   else if (!want_active && wayland->v2_active)
   {
@@ -834,9 +1025,7 @@ input_method_keyboard_key (void *data,
   if (!wayland->state || !wayland->context)
     return;
 
-  if (!nimf_wayland_filter_key (wayland, key, state_w) &&
-      wayland->context != NULL)
-    zwp_input_method_context_v1_key (wayland->context, serial, time, key, state_w);
+  nimf_wayland_process_key (wayland, serial, time, key, state_w);
 }
 
 static void
@@ -864,10 +1053,45 @@ input_method_keyboard_modifiers (void *data,
                                          mods_locked, group);
 }
 
+static void
+input_method_keyboard_enter (G_GNUC_UNUSED void *data,
+                             G_GNUC_UNUSED struct wl_keyboard *wl_keyboard,
+                             G_GNUC_UNUSED uint32_t serial,
+                             G_GNUC_UNUSED struct wl_surface *surface,
+                             G_GNUC_UNUSED struct wl_array *keys)
+{
+  g_debug (G_STRLOC ": %s", G_STRFUNC);
+}
+
+static void
+input_method_keyboard_leave (G_GNUC_UNUSED void *data,
+                             G_GNUC_UNUSED struct wl_keyboard *wl_keyboard,
+                             G_GNUC_UNUSED uint32_t serial,
+                             G_GNUC_UNUSED struct wl_surface *surface)
+{
+  g_debug (G_STRLOC ": %s", G_STRFUNC);
+}
+
+static void
+input_method_keyboard_repeat_info (void *data,
+                                   G_GNUC_UNUSED struct wl_keyboard *wl_keyboard,
+                                   int32_t rate,
+                                   int32_t delay)
+{
+  g_debug (G_STRLOC ": %s: rate: %d, delay: %d", G_STRFUNC, rate, delay);
+
+  nimf_wayland_set_repeat_info (data, rate, delay);
+}
+
+/* libwayland aborts on an event without a handler, whatever the version of the
+ * object is. KWin sends repeat_info since 6.7. */
 static const struct wl_keyboard_listener input_method_keyboard_listener = {
-  .keymap    = input_method_keyboard_keymap,
-  .key       = input_method_keyboard_key,
-  .modifiers = input_method_keyboard_modifiers,
+  .keymap      = input_method_keyboard_keymap,
+  .enter       = input_method_keyboard_enter,
+  .leave       = input_method_keyboard_leave,
+  .key         = input_method_keyboard_key,
+  .modifiers   = input_method_keyboard_modifiers,
+  .repeat_info = input_method_keyboard_repeat_info,
 };
 
 static void
@@ -1044,6 +1268,9 @@ nimf_wayland_start (NimfService *service)
     return FALSE;
   }
 
+  wayland->forwarded_keys = g_hash_table_new (NULL, NULL);
+  wayland->repeat_rate  = NIMF_WAYLAND_REPEAT_RATE;
+  wayland->repeat_delay = NIMF_WAYLAND_REPEAT_DELAY;
   wayland->wic = nimf_wayland_ic_new (wayland);
   wayland->context = NULL;
   wayland->event_source = nimf_wayland_source_new (wayland);
