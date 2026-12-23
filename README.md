@@ -132,6 +132,10 @@ After installation:
    ```
 3. The Nimf icon should now appear in the system tray
 
+Nimf shows its tray icon only through StatusNotifierItem. A panel without a
+StatusNotifierItem host, such as an XEmbed-only tray in i3bar or tint2, shows no
+icon. Input still works there, and `nimf-settings` opens the settings.
+
 **Reference**: [How to use Nimf in GNOME](https://nimfsoft.art/support/how-to-use-nimf-in-gnome/)
 
 ### GNOME on Wayland

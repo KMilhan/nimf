@@ -147,5 +147,9 @@ bin/nimf-settings/nimf-settings
 # Crash dumps
 core.[0-9]*
 
+# Local logs and caches
+/asan-*.log
+__pycache__/
+
 # Published benchmark samples
 !tests/benchmarks/**/raw.tar.gz

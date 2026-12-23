@@ -204,6 +204,12 @@ export XMODIFIERS="@im=nimf"
 export GTK4_IM_MODULE=nimf
 ```
 
+#### 트레이 아이콘
+
+Nimf는 트레이 아이콘을 StatusNotifierItem으로만 표시합니다. GNOME은 AppIndicator
+확장이 필요하고, i3bar나 tint2처럼 XEmbed 트레이만 있는 패널에는 아이콘이 나오지
+않습니다. 그래도 입력은 되며, 설정은 `nimf-settings`로 엽니다.
+
 #### GNOME Wayland
 
 일부 Wayland 네이티브 앱은 입력을 GNOME에만 보내고, GNOME은 이를 IBus로
