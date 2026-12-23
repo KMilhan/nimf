@@ -73,7 +73,7 @@ nimf_settings_launch_help (GtkWindow *window)
   gtk_uri_launcher_launch (launcher, window, NULL, NULL, NULL);
   g_object_unref (launcher);
 #else
-  gtk_show_uri (window, url);
+  gtk_show_uri (window, url, GDK_CURRENT_TIME);
 #endif
 }
 
