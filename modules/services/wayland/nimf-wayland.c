@@ -27,6 +27,7 @@
  */
 
 #include "config.h"
+#include "nimf-wayland-helpers.h"
 #include "nimf-wayland-ic.h"
 #include "nimf-wayland.h"
 #include "nimf-service.h"
@@ -50,6 +51,9 @@ static gboolean nimf_wayland_source_prepare (GSource *base,
 
   *timeout = -1;
 
+  if (source->wayland == NULL || source->wayland->display == NULL)
+    return FALSE;
+
   if (source->reading)
     return FALSE;
 
@@ -59,10 +63,43 @@ static gboolean nimf_wayland_source_prepare (GSource *base,
   source->reading = TRUE;
 
   if (wl_display_flush (source->wayland->display) < 0)
-    g_critical (G_STRLOC ": %s: wl_display_flush() failed: %s", G_STRFUNC,
-                g_strerror (errno));
+  {
+    if (errno == EAGAIN)
+    {
+      source->poll_fd.events |= G_IO_OUT;
+    }
+    else
+    {
+      source->poll_fd.events &= ~G_IO_OUT;
+      g_critical (G_STRLOC ": %s: wl_display_flush() failed: %s", G_STRFUNC,
+                  g_strerror (errno));
+    }
+  }
+  else
+  {
+    source->poll_fd.events &= ~G_IO_OUT;
+  }
 
   return FALSE;
+}
+
+static void
+nimf_wayland_reset_keymap (NimfWayland *wayland)
+{
+  g_clear_pointer (&wayland->state, xkb_state_unref);
+  g_clear_pointer (&wayland->keymap, xkb_keymap_unref);
+  wayland->modifiers = 0;
+  wayland->shift_mask = 0;
+  wayland->lock_mask = 0;
+  wayland->control_mask = 0;
+  wayland->mod1_mask = 0;
+  wayland->mod2_mask = 0;
+  wayland->mod3_mask = 0;
+  wayland->mod4_mask = 0;
+  wayland->mod5_mask = 0;
+  wayland->super_mask = 0;
+  wayland->hyper_mask = 0;
+  wayland->meta_mask = 0;
 }
 
 static void
@@ -70,8 +107,7 @@ nimf_wayland_clear_context (NimfWayland *wayland)
 {
   g_clear_pointer (&wayland->keyboard, wl_keyboard_destroy);
   g_clear_pointer (&wayland->context, zwp_input_method_context_v1_destroy);
-  g_clear_pointer (&wayland->state, xkb_state_unref);
-  g_clear_pointer (&wayland->keymap, xkb_keymap_unref);
+  nimf_wayland_reset_keymap (wayland);
   g_clear_pointer (&wayland->surrounding_text, g_free);
 }
 
@@ -84,7 +120,7 @@ static void nimf_wayland_stop (NimfService *service)
   if (wayland->event_source)
   {
     NimfWaylandEventSource *source = (NimfWaylandEventSource *) wayland->event_source;
-    if (source->reading)
+    if (source->reading && wayland->display != NULL)
       wl_display_cancel_read (wayland->display);
     source->reading = FALSE;
     source->wayland = NULL;
@@ -106,27 +142,42 @@ static gboolean nimf_wayland_source_check (GSource *base)
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
   NimfWaylandEventSource *source = (NimfWaylandEventSource *) base;
+  gushort revents = source->poll_fd.revents;
+
+  if (source->wayland == NULL || source->wayland->display == NULL)
+  {
+    source->reading = FALSE;
+    source->poll_fd.revents = 0;
+    return FALSE;
+  }
 
   if (source->reading)
   {
     source->reading = FALSE;
-    if (source->poll_fd.revents & G_IO_IN)
+    if (revents & G_IO_IN)
     {
       if (wl_display_read_events (source->wayland->display) < 0)
       {
         g_critical (G_STRLOC ": %s: wl_display_read_events() failed: %s",
                     G_STRFUNC, g_strerror (errno));
         nimf_wayland_stop (NIMF_SERVICE (source->wayland));
+        return FALSE;
       }
     }
     else
     {
       wl_display_cancel_read (source->wayland->display);
     }
-
   }
 
-  return source->poll_fd.revents;
+  if ((revents & G_IO_OUT) && !(revents & (G_IO_IN | G_IO_ERR | G_IO_HUP)))
+  {
+    /* Retry wl_display_flush() on the next prepare cycle. */
+    source->poll_fd.revents = 0;
+    return FALSE;
+  }
+
+  return (revents & (G_IO_IN | G_IO_ERR | G_IO_HUP)) != 0;
 }
 
 static gboolean nimf_wayland_source_dispatch (GSource     *base,
@@ -137,7 +188,7 @@ static gboolean nimf_wayland_source_dispatch (GSource     *base,
 
   NimfWaylandEventSource *source = (NimfWaylandEventSource *) base;
 
-  if (source->wayland == NULL)
+  if (source->wayland == NULL || source->wayland->display == NULL)
     return G_SOURCE_REMOVE;
 
   if (wl_display_dispatch_pending (source->wayland->display) < 0)
@@ -159,7 +210,7 @@ static void nimf_wayland_source_finalize (GSource *base)
 
   NimfWaylandEventSource *source = (NimfWaylandEventSource *) base;
 
-  if (source->reading)
+  if (source->reading && source->wayland != NULL && source->wayland->display != NULL)
     wl_display_cancel_read (source->wayland->display);
 
   source->reading = FALSE;
@@ -280,13 +331,6 @@ static const struct zwp_input_method_context_v1_listener input_method_context_li
   handle_preferred_language
 };
 
-static xkb_mod_mask_t
-modifier_mask (struct xkb_keymap *keymap, const char *name)
-{
-  xkb_mod_index_t index = xkb_keymap_mod_get_index (keymap, name);
-  return index < sizeof (xkb_mod_mask_t) * 8 ? ((xkb_mod_mask_t) 1 << index) : 0;
-}
-
 static void
 input_method_keyboard_keymap (void               *data,
                               G_GNUC_UNUSED struct wl_keyboard *wl_keyboard,
@@ -297,34 +341,41 @@ input_method_keyboard_keymap (void               *data,
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
   NimfWayland *wayland = data;
-
+  NimfWaylandModMasks masks;
   char *map_str;
+  size_t keymap_len;
 
-  if (format != WL_KEYBOARD_KEYMAP_FORMAT_XKB_V1)
+  if (format != WL_KEYBOARD_KEYMAP_FORMAT_XKB_V1 || size == 0)
   {
-    close (fd);
+    nimf_wayland_reset_keymap (wayland);
+    if (fd >= 0)
+      close (fd);
     return;
   }
 
   map_str = mmap (NULL, size, PROT_READ, MAP_SHARED, fd, 0);
   if (map_str == MAP_FAILED)
   {
+    nimf_wayland_reset_keymap (wayland);
     close (fd);
     return;
   }
 
-  g_clear_pointer (&wayland->state, xkb_state_unref);
-  g_clear_pointer (&wayland->keymap, xkb_keymap_unref);
-  wayland->keymap = xkb_keymap_new_from_string (wayland->xkb_context,
-                                                map_str,
-                                                XKB_KEYMAP_FORMAT_TEXT_V1,
-                                                XKB_KEYMAP_COMPILE_NO_FLAGS);
+  nimf_wayland_reset_keymap (wayland);
+  /* Handle both NUL-terminated and un-terminated compositor keymap buffers. */
+  keymap_len = strnlen (map_str, size);
+  if (keymap_len > 0)
+    wayland->keymap = xkb_keymap_new_from_buffer (wayland->xkb_context,
+                                                  map_str,
+                                                  keymap_len,
+                                                  XKB_KEYMAP_FORMAT_TEXT_V1,
+                                                  XKB_KEYMAP_COMPILE_NO_FLAGS);
   munmap (map_str, size);
   close (fd);
 
   if (!wayland->keymap)
   {
-    g_critical (G_STRLOC ": %s: xkb_keymap_new_from_string() failed",
+    g_critical (G_STRLOC ": %s: xkb_keymap_new_from_buffer() failed",
                 G_STRFUNC);
     return;
   }
@@ -333,32 +384,22 @@ input_method_keyboard_keymap (void               *data,
   if (!wayland->state)
   {
     g_critical (G_STRLOC ": %s: xkb_state_new() failed", G_STRFUNC);
-    g_clear_pointer (&wayland->keymap, xkb_keymap_unref);
+    nimf_wayland_reset_keymap (wayland);
     return;
   }
 
-  wayland->shift_mask =
-    modifier_mask (wayland->keymap, "Shift");
-  wayland->lock_mask =
-    modifier_mask (wayland->keymap, "Lock");
-  wayland->control_mask =
-    modifier_mask (wayland->keymap, "Control");
-  wayland->mod1_mask =
-    modifier_mask (wayland->keymap, "Mod1");
-  wayland->mod2_mask =
-    modifier_mask (wayland->keymap, "Mod2");
-  wayland->mod3_mask =
-    modifier_mask (wayland->keymap, "Mod3");
-  wayland->mod4_mask =
-    modifier_mask (wayland->keymap, "Mod4");
-  wayland->mod5_mask =
-    modifier_mask (wayland->keymap, "Mod5");
-  wayland->super_mask =
-    modifier_mask (wayland->keymap, "Super");
-  wayland->hyper_mask =
-    modifier_mask (wayland->keymap, "Hyper");
-  wayland->meta_mask =
-    modifier_mask (wayland->keymap, "Meta");
+  nimf_wayland_mod_masks_init (&masks, wayland->keymap);
+  wayland->shift_mask   = masks.shift_mask;
+  wayland->lock_mask    = masks.lock_mask;
+  wayland->control_mask = masks.control_mask;
+  wayland->mod1_mask    = masks.mod1_mask;
+  wayland->mod2_mask    = masks.mod2_mask;
+  wayland->mod3_mask    = masks.mod3_mask;
+  wayland->mod4_mask    = masks.mod4_mask;
+  wayland->mod5_mask    = masks.mod5_mask;
+  wayland->super_mask   = masks.super_mask;
+  wayland->hyper_mask   = masks.hyper_mask;
+  wayland->meta_mask    = masks.meta_mask;
 }
 
 static void
@@ -378,7 +419,7 @@ input_method_keyboard_key (void *data,
   guint32 modifiers;
   NimfEvent *event;
 
-  if (!wayland->state)
+  if (!wayland->state || !wayland->context)
     return;
 
   code = key + 8;
@@ -402,7 +443,8 @@ input_method_keyboard_key (void *data,
   event->key.keyval = sym;
   event->key.hardware_keycode = code;
 
-  if (!nimf_service_ic_filter_event (NIMF_SERVICE_IC (wayland->wic), event))
+  if (!nimf_service_ic_filter_event (NIMF_SERVICE_IC (wayland->wic), event) &&
+      wayland->context != NULL)
     zwp_input_method_context_v1_key (wayland->context, serial, time, key, state);
 
   nimf_event_free (event);
@@ -421,39 +463,28 @@ input_method_keyboard_modifiers (void *data,
 
   NimfWayland *wayland = data;
   struct zwp_input_method_context_v1 *context = wayland->context;
-  xkb_mod_mask_t mask;
+  NimfWaylandModMasks masks;
 
   if (wayland->state == NULL || context == NULL)
     return;
 
   xkb_state_update_mask (wayland->state, mods_depressed,
                          mods_latched, mods_locked, 0, 0, group);
-  mask = xkb_state_serialize_mods (wayland->state,
-                                   XKB_STATE_MODS_DEPRESSED |
-                                   XKB_STATE_MODS_LATCHED);
-  wayland->modifiers = 0;
-  if (mask & wayland->shift_mask)
-    wayland->modifiers |= NIMF_SHIFT_MASK;
-  if (mask & wayland->lock_mask)
-    wayland->modifiers |= NIMF_LOCK_MASK;
-  if (mask & wayland->control_mask)
-    wayland->modifiers |= NIMF_CONTROL_MASK;
-  if (mask & wayland->mod1_mask)
-    wayland->modifiers |= NIMF_MOD1_MASK;
-  if (mask & wayland->mod2_mask)
-    wayland->modifiers |= NIMF_MOD2_MASK;
-  if (mask & wayland->mod3_mask)
-    wayland->modifiers |= NIMF_MOD3_MASK;
-  if (mask & wayland->mod4_mask)
-    wayland->modifiers |= NIMF_MOD4_MASK;
-  if (mask & wayland->mod5_mask)
-    wayland->modifiers |= NIMF_MOD5_MASK;
-  if (mask & wayland->super_mask)
-    wayland->modifiers |= NIMF_SUPER_MASK;
-  if (mask & wayland->hyper_mask)
-    wayland->modifiers |= NIMF_HYPER_MASK;
-  if (mask & wayland->meta_mask)
-    wayland->modifiers |= NIMF_META_MASK;
+  masks = (NimfWaylandModMasks) {
+    .shift_mask   = wayland->shift_mask,
+    .lock_mask    = wayland->lock_mask,
+    .control_mask = wayland->control_mask,
+    .mod1_mask    = wayland->mod1_mask,
+    .mod2_mask    = wayland->mod2_mask,
+    .mod3_mask    = wayland->mod3_mask,
+    .mod4_mask    = wayland->mod4_mask,
+    .mod5_mask    = wayland->mod5_mask,
+    .super_mask   = wayland->super_mask,
+    .hyper_mask   = wayland->hyper_mask,
+    .meta_mask    = wayland->meta_mask,
+  };
+  wayland->modifiers = nimf_wayland_modifiers_from_xkb_state (wayland->state,
+                                                              &masks);
 
   zwp_input_method_context_v1_modifiers (context, serial,
                                          mods_depressed, mods_latched,
@@ -474,6 +505,12 @@ input_method_activate (void *data,
   g_debug (G_STRLOC ": %s: %p, %p", G_STRFUNC, input_method, context);
 
   NimfWayland *wayland = data;
+
+  if (wayland->context != NULL)
+  {
+    nimf_service_ic_reset (NIMF_SERVICE_IC (wayland->wic));
+    nimf_service_ic_focus_out (NIMF_SERVICE_IC (wayland->wic));
+  }
 
   nimf_wayland_clear_context (wayland);
 
@@ -499,7 +536,7 @@ input_method_deactivate (void *data,
 
   NimfWayland *wayland = data;
 
-  if (!wayland->context)
+  if (!wayland->context || context != wayland->context)
     return;
 
   nimf_service_ic_reset (NIMF_SERVICE_IC (wayland->wic));

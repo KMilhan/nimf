@@ -387,7 +387,9 @@ static void QueryExtensionMessageProc (NimfXim *xim,
     register int i;
     register int number;
     register int total_size;
-    int byte_length;
+    CARD16 byte_length = 0;
+    size_t remaining;
+    size_t cap = 0;
     int reply_number = 0;
     XIMExt *ext_list;
     IMQueryExtensionStruct *query_ext =
@@ -401,20 +403,59 @@ static void QueryExtensionMessageProc (NimfXim *xim,
 
     FrameMgrGetToken (fm, input_method_ID);
     FrameMgrGetToken (fm, byte_length);
-    query_ext->extension = (XIMStr *) malloc (sizeof (XIMStr)*10);
-    memset (query_ext->extension, 0, sizeof (XIMStr)*10);
+    remaining = byte_length;
+    query_ext->extension = NULL;
     number = 0;
     while (FrameMgrIsIterLoopEnd (fm, &status) == False)
     {
-        char *name;
-        int str_length;
+        char *name = NULL;
+        int str_length = 0;
+        XIMStr *tmp;
 
-        FrameMgrGetToken (fm, str_length);
+        if (remaining < 1)
+            break;
+        if (FrameMgrGetToken (fm, str_length) != FmSuccess ||
+            str_length < 0 || (size_t) str_length > remaining - 1)
+            break;
+        remaining -= 1 + (size_t) str_length;
+
+        if (number >= (int) cap)
+        {
+            size_t new_cap = cap ? cap * 2 : 16;
+            tmp = (XIMStr *) realloc (query_ext->extension,
+                                      sizeof (XIMStr) * new_cap);
+            if (!tmp)
+            {
+                for (i = 0; i < number; i++)
+                    XFree (query_ext->extension[i].name);
+                XFree (query_ext->extension);
+                query_ext->extension = NULL;
+                FrameMgrFree (fm);
+                _Xi18nSendMessage (xim, connect_id, XIM_ERROR, 0, 0, 0);
+                return;
+            }
+            memset (tmp + cap, 0, sizeof (XIMStr) * (new_cap - cap));
+            query_ext->extension = tmp;
+            cap = new_cap;
+        }
+
         FrameMgrSetSize (fm, str_length);
+        if (FrameMgrGetToken (fm, name) != FmSuccess)
+            break;
         query_ext->extension[number].length = str_length;
-        FrameMgrGetToken (fm, name);
-        query_ext->extension[number].name = malloc (str_length + 1);
-        strncpy (query_ext->extension[number].name, name, str_length);
+        query_ext->extension[number].name = malloc ((size_t) str_length + 1);
+        if (!query_ext->extension[number].name)
+        {
+            for (i = 0; i < number; i++)
+                XFree (query_ext->extension[i].name);
+            XFree (query_ext->extension);
+            query_ext->extension = NULL;
+            FrameMgrFree (fm);
+            _Xi18nSendMessage (xim, connect_id, XIM_ERROR, 0, 0, 0);
+            return;
+        }
+        if (str_length > 0 && name != NULL)
+            strncpy (query_ext->extension[number].name, name, str_length);
         query_ext->extension[number].name[str_length] = (char) 0;
         number++;
     }
@@ -504,6 +545,8 @@ static void SyncReplyMessageProc (NimfXim *xim,
     CARD16 input_context_ID;
 
     client = (Xi18nClient *)_Xi18nFindClient (xim, connect_id);
+    if (client == NULL)
+        return;
     fm = FrameMgrInit (sync_reply_fr,
                        (char *) p,
                        _Xi18nNeedSwap (xim, connect_id));
@@ -663,15 +706,16 @@ static void GetIMValuesMessageProc (NimfXim *xim,
     FmStatus status;
     extern XimFrameRec get_im_values_fr[];
     extern XimFrameRec get_im_values_reply_fr[];
-    CARD16 byte_length;
+    CARD16 byte_length = 0;
     int list_len, total_size;
     unsigned char *reply = NULL;
     int iter_count;
     register int i;
     register int j;
     int number;
-    CARD16 *im_attrID_list;
-    char **name_list;
+    int max_count;
+    CARD16 *im_attrID_list = NULL;
+    char **name_list = NULL;
     CARD16 name_number;
     XIMAttribute *im_attribute_list;
     IMGetIMValuesStruct *getim = (IMGetIMValuesStruct *)&call_data->getim;
@@ -685,14 +729,25 @@ static void GetIMValuesMessageProc (NimfXim *xim,
 
     FrameMgrGetToken (fm, input_method_ID);
     FrameMgrGetToken (fm, byte_length);
-    im_attrID_list = (CARD16 *) malloc (sizeof (CARD16)*20);
-    memset (im_attrID_list, 0, sizeof (CARD16)*20);
-    name_list = (char **)malloc(sizeof(char *) * 20);
-    memset(name_list, 0, sizeof(char *) * 20);
-    number = 0;
-    while (FrameMgrIsIterLoopEnd (fm, &status) == False)
+    max_count = byte_length / (int) sizeof (CARD16);
+    if (max_count > 0)
     {
-        FrameMgrGetToken (fm, im_attrID_list[number]);
+        im_attrID_list = (CARD16 *) calloc ((size_t) max_count, sizeof (CARD16));
+        name_list = (char **) calloc ((size_t) max_count, sizeof (char *));
+        if (!im_attrID_list || !name_list)
+        {
+            XFree (im_attrID_list);
+            XFree (name_list);
+            FrameMgrFree (fm);
+            _Xi18nSendMessage (xim, connect_id, XIM_ERROR, 0, 0, 0);
+            return;
+        }
+    }
+    number = 0;
+    while (number < max_count && FrameMgrIsIterLoopEnd (fm, &status) == False)
+    {
+        if (FrameMgrGetToken (fm, im_attrID_list[number]) != FmSuccess)
+            break;
         number++;
     }
     FrameMgrFree (fm);
@@ -1019,7 +1074,8 @@ static int WireEventToEvent (NimfXim *xim,
 
 static void ForwardEventMessageProc (NimfXim *xim,
                                      IMProtocol *call_data,
-                                     unsigned char *p)
+                                     unsigned char *p,
+                                     size_t payload_len)
 {
     FrameMgr fm;
     extern XimFrameRec forward_event_fr[];
@@ -1028,6 +1084,12 @@ static void ForwardEventMessageProc (NimfXim *xim,
         (IMForwardEventStruct*) &call_data->forwardevent;
     CARD16 connect_id = call_data->any.connect_id;
     CARD16 input_method_ID;
+
+    if (payload_len < sizeof (CARD16) * 4 + sizeof (xEvent))
+    {
+        _Xi18nSendMessage (xim, connect_id, XIM_ERROR, 0, 0, 0);
+        return;
+    }
 
     fm = FrameMgrInit (forward_event_fr,
                        (char *) p,
@@ -1370,6 +1432,8 @@ static void ProcessQueue (NimfXim *xim, CARD16 connect_id)
 {
     Xi18nClient *client = (Xi18nClient *) _Xi18nFindClient (xim,
                                                             connect_id);
+    if (client == NULL)
+        return;
 
     while (client->sync == False  &&  client->pending)
     {
@@ -1384,7 +1448,7 @@ static void ProcessQueue (NimfXim *xim, CARD16 connect_id)
         switch (hdr->major_opcode)
         {
         case XIM_FORWARD_EVENT:
-            ForwardEventMessageProc(xim, &call_data, p1);
+            ForwardEventMessageProc(xim, &call_data, p1, (size_t) hdr->length * 4);
             break;
         }
         /*endswitch*/
@@ -1412,7 +1476,7 @@ void _Xi18nMessageHandler (NimfXim *xim,
     Xi18nClient *client;
 
     client = (Xi18nClient *) _Xi18nFindClient (xim, connect_id);
-    if (hdr == (XimProtoHdr *) NULL)
+    if (hdr == (XimProtoHdr *) NULL || client == NULL)
         return;
     /*endif*/
 
@@ -1484,7 +1548,7 @@ void _Xi18nMessageHandler (NimfXim *xim,
         }
         else
         {
-            ForwardEventMessageProc (xim, &call_data, p1);
+            ForwardEventMessageProc (xim, &call_data, p1, (size_t) hdr->length * 4);
         }
         break;
 

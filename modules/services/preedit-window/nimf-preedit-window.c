@@ -23,6 +23,7 @@
 #include <glib/gi18n.h>
 #include <gtk/gtk.h>
 #include "nimf.h"
+#include "nimf-preedit-position.h"
 
 #define NIMF_TYPE_PREEDIT_WINDOW             (nimf_preedit_window_get_type ())
 #define NIMF_PREEDIT_WINDOW(obj)             (G_TYPE_CHECK_INSTANCE_CAST ((obj), NIMF_TYPE_PREEDIT_WINDOW, NimfPreeditWindow))
@@ -61,35 +62,50 @@ static void nimf_preedit_window_show (NimfPreeditable *preeditable)
 
   GtkRequisition  natural_size;
   int             x, y, w, h;
-  int             screen_width, screen_height;
+  GdkRectangle    geometry;
+  gboolean        has_geometry = FALSE;
 
-  #if GTK_CHECK_VERSION (3, 22, 0)
-    GdkRectangle  geometry;
-    GdkDisplay   *display = gtk_widget_get_display (preedit_window->window);
-    GdkWindow    *window  = gtk_widget_get_window  (preedit_window->window);
-    GdkMonitor   *monitor = gdk_display_get_monitor_at_window (display, window);
+#if GTK_CHECK_VERSION (3, 22, 0)
+  GdkDisplay *display = gtk_widget_get_display (preedit_window->window);
+  GdkMonitor *monitor = gdk_display_get_monitor_at_point (display,
+                                                          preedit_window->cursor_area.x,
+                                                          preedit_window->cursor_area.y);
+  if (monitor == NULL)
+    monitor = gdk_display_get_primary_monitor (display);
+  if (monitor == NULL && gdk_display_get_n_monitors (display) > 0)
+    monitor = gdk_display_get_monitor (display, 0);
+  if (monitor != NULL)
+  {
     gdk_monitor_get_geometry (monitor, &geometry);
-    screen_width  = geometry.width;
-    screen_height = geometry.height;
-  #else
-    screen_width  = gdk_screen_width ();
-    screen_height = gdk_screen_height ();
-  #endif
+    has_geometry = TRUE;
+  }
+#else
+  GdkScreen *screen = gtk_widget_get_screen (preedit_window->window);
+  gint  monitor_num = gdk_screen_get_monitor_at_point (screen,
+                                                       preedit_window->cursor_area.x,
+                                                       preedit_window->cursor_area.y);
+  gdk_screen_get_monitor_geometry (screen, monitor_num, &geometry);
+  has_geometry = TRUE;
+#endif
 
   gtk_widget_show_all (preedit_window->window);
   gtk_widget_get_preferred_size (preedit_window->window, NULL, &natural_size);
-  gtk_window_resize (GTK_WINDOW (preedit_window->window),
-                     natural_size.width, natural_size.height);
-  gtk_window_get_size (GTK_WINDOW (preedit_window->window), &w, &h);
+  w = natural_size.width;
+  h = natural_size.height;
+  gtk_window_resize (GTK_WINDOW (preedit_window->window), w, h);
 
-  x = preedit_window->cursor_area.x - preedit_window->cursor_area.width;
-  y = preedit_window->cursor_area.y + preedit_window->cursor_area.height;
-
-  if (x + w > screen_width)
-    x = screen_width - w;
-
-  if (y + h > screen_height)
-    y = preedit_window->cursor_area.y - h;
+  if (has_geometry)
+  {
+    nimf_preedit_compute_position (&preedit_window->cursor_area,
+                                   geometry.x, geometry.y,
+                                   geometry.width, geometry.height,
+                                   w, h, &x, &y);
+  }
+  else
+  {
+    x = preedit_window->cursor_area.x;
+    y = preedit_window->cursor_area.y + preedit_window->cursor_area.height;
+  }
 
   gtk_window_move (GTK_WINDOW (preedit_window->window), x, y);
 }
@@ -199,7 +215,8 @@ static gboolean nimf_preedit_window_start (NimfService *service)
     return TRUE;
 
   /* Same backend preference as nimf-candidate.c. */
-  gdk_set_allowed_backends ("x11,wayland");
+  if (gdk_display_get_default () == NULL)
+    gdk_set_allowed_backends ("x11,wayland");
   if (!gtk_init_check (NULL, NULL))
     return FALSE;
 
@@ -252,7 +269,8 @@ nimf_preedit_window_finalize (GObject *object)
   if (preedit_window->active)
     nimf_preedit_window_stop (NIMF_SERVICE (preedit_window));
 
-  gtk_widget_destroy (preedit_window->window);
+  if (preedit_window->window)
+    gtk_widget_destroy (preedit_window->window);
   g_free (preedit_window->id);
 
   G_OBJECT_CLASS (nimf_preedit_window_parent_class)->finalize (object);

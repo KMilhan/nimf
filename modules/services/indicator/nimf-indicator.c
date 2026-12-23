@@ -27,6 +27,7 @@
 #include <libxklavier/xklavier.h>
 #include <gdk/gdkx.h>
 #include "nimf-utils-private.h"
+#include "nimf-indicator-menu.h"
 
 /* The tray keeps both the Ayatana AppIndicator and GtkStatusIcon backends. */
 G_GNUC_BEGIN_IGNORE_DEPRECATIONS
@@ -74,17 +75,23 @@ on_menu_engine (G_GNUC_UNUSED GSimpleAction *action,
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
   const gchar *engine_method;
-  gchar **strv;
+  gchar *engine_id = NULL;
+  gchar *method_id = NULL;
+
+  if (parameter == NULL)
+    return;
 
   engine_method = g_variant_get_string (parameter, NULL);
-  strv = g_strsplit (engine_method, ",", -1);
+  if (!nimf_indicator_parse_engine_method (engine_method, &engine_id, &method_id))
+    return;
 
-  if (g_strv_length (strv) == 1)
-    nimf_server_change_engine_by_id (server, engine_method);
+  if (method_id == NULL)
+    nimf_server_change_engine_by_id (server, engine_id);
   else
-    nimf_server_change_engine (server, strv[0], strv[1]);
+    nimf_server_change_engine (server, engine_id, method_id);
 
-  g_strfreev (strv);
+  g_free (engine_id);
+  g_free (method_id);
 }
 
 static void
@@ -214,19 +221,37 @@ nimf_indicator_build_section1 (G_GNUC_UNUSED NimfIndicator *indicator,
 
   for (i = 0; engine_ids && engine_ids[i]; i++)
   {
-    GMenuItem *engine_menu;
-    GSettings *settings;
-    gchar     *schema_id;
-    gchar     *schema_name;
-    GModule   *module;
-    gchar     *path;
-    gchar     *symbol_name;
-    gchar     *p;
+    GMenuItem             *engine_menu = NULL;
+    GSettingsSchemaSource *schema_source;
+    GSettingsSchema       *schema;
+    GSettings             *settings;
+    gchar                 *schema_id;
+    gchar                 *schema_name;
+    GModule               *module;
+    gchar                 *path;
+    gchar                 *symbol_name;
+    gchar                 *p;
     NimfMethodInfo ** (* get_method_infos) ();
 
     schema_id = g_strdup_printf ("org.nimf.engines.%s", engine_ids[i]);
-    settings = g_settings_new (schema_id);
-    schema_name = g_settings_get_string (settings, "hidden-schema-name");
+    schema_source = g_settings_schema_source_get_default ();
+    schema = schema_source
+               ? g_settings_schema_source_lookup (schema_source, schema_id, TRUE)
+               : NULL;
+    if (schema == NULL)
+    {
+      g_warning (G_STRLOC ": %s: missing GSettings schema %s",
+                 G_STRFUNC, schema_id);
+      g_free (schema_id);
+      continue;
+    }
+
+    settings = g_settings_new_full (schema, NULL, NULL);
+    if (g_settings_schema_has_key (schema, "hidden-schema-name"))
+      schema_name = g_settings_get_string (settings, "hidden-schema-name");
+    else
+      schema_name = g_strdup (engine_ids[i]);
+    g_settings_schema_unref (schema);
 
     path   = g_module_build_path (NIMF_MODULE_DIR, engine_ids[i]);
     module = g_module_open (path, G_MODULE_BIND_LAZY | G_MODULE_BIND_LOCAL);
@@ -237,71 +262,36 @@ nimf_indicator_build_section1 (G_GNUC_UNUSED NimfIndicator *indicator,
       if (*p == '-')
         *p = '_';
 
-    if (g_module_symbol (module, symbol_name, (gpointer *) &get_method_infos))
+    if (module != NULL &&
+        g_module_symbol (module, symbol_name, (gpointer *) &get_method_infos))
     {
-      GMenu           *submenu1;
-      NimfMethodInfo **infos;
-      const char      *prev_group = NULL;
-      gboolean         gnome;
-      gint             j;
+      NimfMethodInfo **infos = get_method_infos ();
 
-      infos = get_method_infos ();
-      submenu1 = g_menu_new ();
-      engine_menu = g_menu_item_new (schema_name, "indicator.engine");
-      g_menu_item_set_submenu (engine_menu, G_MENU_MODEL (submenu1));
-      gnome = gnome_is_running ();
-
-      for (j = 0; infos[j]; j++)
+      if (infos != NULL)
       {
-        GMenu     *submenu2 = NULL;
-        GMenuItem *menu_item;
-        gchar     *engine_method;
-
-        if (!gnome && infos[j]->group && g_strcmp0 (infos[j]->group, prev_group))
-        {
-          GMenuItem *lang_menu;
-
-          submenu2 = g_menu_new ();
-          lang_menu = g_menu_item_new (infos[j]->group, NULL);
-          g_menu_item_set_submenu (lang_menu, G_MENU_MODEL (submenu2));
-          g_menu_append_item (submenu1, lang_menu);
-
-          g_object_unref (lang_menu);
-        }
-
-        menu_item = g_menu_item_new (infos[j]->label, "indicator.engine");
-        engine_method = g_strjoin (",", engine_ids[i], infos[j]->method_id, NULL);
-        g_menu_item_set_attribute (menu_item, G_MENU_ATTRIBUTE_TARGET, "s", engine_method);
-
-        if (!gnome && infos[j]->group)
-          g_menu_append_item (submenu2, menu_item);
-        else
-          g_menu_append_item (submenu1, menu_item);
-
-        prev_group = infos[j]->group;
-
-        g_object_unref (menu_item);
-
-        if (submenu2)
-          g_object_unref (submenu2);
-
-        g_free (engine_method);
+        GMenu *submenu1 = g_menu_new ();
+        engine_menu = g_menu_item_new (schema_name, "indicator.engine");
+        g_menu_item_set_submenu (engine_menu, G_MENU_MODEL (submenu1));
+        nimf_indicator_populate_method_submenu (submenu1, engine_ids[i],
+                                                infos, gnome_is_running ());
+        nimf_method_info_freev (infos);
+        g_object_unref (submenu1);
       }
-
-      nimf_method_info_freev (infos);
-      g_object_unref (submenu1);
     }
-    else
+
+    if (engine_menu == NULL)
     {
       engine_menu = g_menu_item_new (schema_name, "indicator.engine");
-      g_menu_item_set_attribute (engine_menu, G_MENU_ATTRIBUTE_TARGET, "s", engine_ids[i]);
+      g_menu_item_set_attribute (engine_menu, G_MENU_ATTRIBUTE_TARGET,
+                                 "s", engine_ids[i]);
     }
 
     g_menu_append_item (section1, engine_menu);
 
     g_object_unref (engine_menu);
     g_free (symbol_name);
-    g_module_close (module);
+    if (module != NULL)
+      g_module_close (module);
     g_free (path);
     g_free (schema_name);
     g_free (schema_id);
@@ -319,7 +309,8 @@ nimf_indicator_build_menu (NimfIndicator *indicator)
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
   /* Same backend preference as nimf-candidate.c. */
-  gdk_set_allowed_backends ("x11,wayland");
+  if (gdk_display_get_default () == NULL)
+    gdk_set_allowed_backends ("x11,wayland");
   if (!gtk_init_check (NULL, NULL))
     return NULL;
 
@@ -379,12 +370,62 @@ nimf_indicator_update_menu (NimfIndicator *indicator)
 
   GMenu *section1;
 
+  if (indicator->menu == NULL)
+    return;
+
   section1 = nimf_indicator_build_section1 (indicator,
                                             nimf_server_get_default ());
-  g_menu_remove (indicator->menu, 0);
+  if (g_menu_model_get_n_items (G_MENU_MODEL (indicator->menu)) > 0)
+    g_menu_remove (indicator->menu, 0);
   g_menu_prepend_section (indicator->menu, NULL, G_MENU_MODEL (section1));
 
   g_object_unref (section1);
+}
+
+static void
+nimf_indicator_activate_xkb_options (NimfIndicator *indicator)
+{
+  GdkDisplay            *display;
+  GSettingsSchemaSource *schema_source;
+  GSettingsSchema       *schema;
+  XklConfigRec          *rec;
+  GSettings             *settings;
+
+  if ((gnome_xkb_is_available () && gnome_is_running ()) ||
+      g_strcmp0 (g_getenv ("XDG_SESSION_TYPE"), "x11") != 0)
+    return;
+
+  display = gdk_display_get_default ();
+  if (display == NULL || !GDK_IS_X11_DISPLAY (display))
+    return;
+
+  schema_source = g_settings_schema_source_get_default ();
+  schema = schema_source
+             ? g_settings_schema_source_lookup (schema_source,
+                                                "org.nimf.settings", TRUE)
+             : NULL;
+  if (schema == NULL)
+    return;
+
+  if (!indicator->xklengine)
+    indicator->xklengine = xkl_engine_get_instance (GDK_DISPLAY_XDISPLAY (display));
+  if (indicator->xklengine == NULL)
+  {
+    g_settings_schema_unref (schema);
+    return;
+  }
+
+  rec = xkl_config_rec_new ();
+  settings = g_settings_new_full (schema, NULL, NULL);
+  g_settings_schema_unref (schema);
+
+  xkl_config_rec_get_from_server (rec, indicator->xklengine);
+  g_strfreev (rec->options);
+  rec->options = g_settings_get_strv (settings, "xkb-options");
+  xkl_config_rec_activate (rec, indicator->xklengine);
+
+  g_object_unref (settings);
+  g_object_unref (rec);
 }
 
 static void
@@ -394,6 +435,10 @@ nimf_indicator_create_appindicator (NimfIndicator *indicator)
 
   GtkMenu    *gtk_menu = nimf_indicator_build_menu (indicator);
   NimfServer *server   = nimf_server_get_default ();
+
+  if (gtk_menu == NULL)
+    return;
+
   indicator->appindicator = app_indicator_new ("nimf-indicator",
                                                "nimf-focus-out",
                                                APP_INDICATOR_CATEGORY_APPLICATION_STATUS);
@@ -411,28 +456,6 @@ nimf_indicator_create_appindicator (NimfIndicator *indicator)
                             G_CALLBACK (nimf_indicator_update_menu), indicator);
   g_signal_connect_swapped (server, "engine-unloaded",
                             G_CALLBACK (nimf_indicator_update_menu), indicator);
-
-  /* activate xkb options for x11 */
-  if ((!gnome_xkb_is_available () || !gnome_is_running ()) &&
-      !g_strcmp0 (g_getenv ("XDG_SESSION_TYPE"), "x11"))
-  {
-    XklConfigRec *rec;
-    GSettings    *settings;
-
-    if (!indicator->xklengine)
-      indicator->xklengine = xkl_engine_get_instance (GDK_DISPLAY_XDISPLAY (gdk_display_get_default ()));
-
-    rec = xkl_config_rec_new ();
-    settings = g_settings_new ("org.nimf.settings");
-
-    xkl_config_rec_get_from_server (rec, indicator->xklengine);
-    g_strfreev (rec->options);
-    rec->options = g_settings_get_strv (settings, "xkb-options");
-    xkl_config_rec_activate (rec, indicator->xklengine);
-
-    g_object_unref (settings);
-    g_object_unref (rec);
-  }
 }
 
 static void on_status_icon_activate(G_GNUC_UNUSED GtkStatusIcon *status_icon, G_GNUC_UNUSED guint button, G_GNUC_UNUSED guint activate_time, gpointer user_data)
@@ -449,6 +472,10 @@ static void nimf_indicator_create_status_icon(NimfIndicator *indicator)
 
   GtkMenu *gtk_menu = nimf_indicator_build_menu(indicator);
   NimfServer *server = nimf_server_get_default();
+
+  if (gtk_menu == NULL)
+    return;
+
   indicator->status_icon = gtk_status_icon_new_from_icon_name("nimf-focus-out");
   gtk_status_icon_set_visible(indicator->status_icon, TRUE);
 
@@ -458,6 +485,8 @@ static void nimf_indicator_create_status_icon(NimfIndicator *indicator)
   g_signal_connect_swapped(server, "engine-unloaded", G_CALLBACK(nimf_indicator_update_menu), indicator);
 
   g_signal_connect(indicator->status_icon, "popup-menu", G_CALLBACK(on_status_icon_activate), gtk_menu);
+
+  nimf_indicator_activate_xkb_options (indicator);
 }
 
 static void

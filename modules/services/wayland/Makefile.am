@@ -12,8 +12,11 @@ BUILT_SOURCES = \
 	text-input-unstable-v1-client-protocol.h \
 	$(NULL)
 
+noinst_HEADERS = nimf-wayland-helpers.h
+
 libnimf_wayland_la_SOURCES = \
 	nimf-wayland.c \
+	nimf-wayland-helpers.h \
 	nimf-wayland-ic.c \
 	nimf-wayland-ic.h \
 	$(BUILT_SOURCES) \
@@ -22,11 +25,18 @@ libnimf_wayland_la_SOURCES = \
 libnimf_wayland_la_CFLAGS = \
 	$(EXTRA_CFLAGS) \
 	-I$(top_srcdir)/libnimf \
+	-I$(top_builddir)/libnimf \
 	-DG_LOG_DOMAIN=\"nimf\" \
 	$(NIMF_WAYLAND_DEPS_CFLAGS)
 
 libnimf_wayland_la_LDFLAGS = -avoid-version -module $(NIMF_WAYLAND_DEPS_LIBS)
 libnimf_wayland_la_LIBADD  = $(top_builddir)/libnimf/libnimf.la
+
+check_PROGRAMS = test-wayland-ic
+TESTS = $(check_PROGRAMS)
+test_wayland_ic_SOURCES = test-wayland-ic.c nimf-wayland-helpers.h
+test_wayland_ic_CFLAGS  = $(libnimf_wayland_la_CFLAGS)
+test_wayland_ic_LDADD   = $(top_builddir)/libnimf/libnimf.la $(NIMF_WAYLAND_DEPS_LIBS)
 
 input-method-unstable-v1-client-protocol.h:
 	$(AM_V_GEN) wayland-scanner client-header < $(WAYLAND_IM_XML_PATH) \

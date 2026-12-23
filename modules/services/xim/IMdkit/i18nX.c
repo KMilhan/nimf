@@ -32,6 +32,8 @@ IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 ******************************************************************/
 
+#include <limits.h>
+#include <stddef.h>
 #include "i18nX.h"
 #include "FrameMgr.h"
 #include "Xi18n.h"
@@ -132,13 +134,13 @@ static unsigned char *ReadXIMMessage (NimfXim *xim,
     }
     else if (ev->format == 32) {
         /* ClientMessage and WindowProperty */
-        unsigned long length = (unsigned long) ev->data.l[0];
+        unsigned long length;
         Atom atom = (Atom) ev->data.l[1];
         int return_code;
         Atom actual_type_ret;
         int actual_format_ret;
         unsigned long bytes_after_ret;
-        unsigned char *prop;
+        unsigned char *prop = NULL;
         unsigned long nitems;
         Xi18nOffsetCache *offset_cache = &client->offset_cache;
         unsigned long offset;
@@ -146,22 +148,36 @@ static unsigned char *ReadXIMMessage (NimfXim *xim,
         unsigned long long_begin;
         unsigned long long_end;
 
-        if (length == 0) {
-            fprintf (stderr, "%s: invalid length 0\n", __func__);
+        if (ev->data.l[0] <= 0) {
+            fprintf (stderr, "%s: invalid length %ld\n", __func__, ev->data.l[0]);
+            return NULL;
+        }
+        length = (unsigned long) ev->data.l[0];
+        if (length < sizeof (XimProtoHdr)) {
+            fprintf (stderr, "%s: length too short %lu\n", __func__, length);
             return NULL;
         }
 
         offset = _Xi18nLookupPropertyOffset (offset_cache, atom);
+        if (length > ULONG_MAX - offset || offset + length > ULONG_MAX - 3) {
+            _Xi18nSetPropertyOffset (offset_cache, atom, 0);
+            return NULL;
+        }
         end = offset + length;
 
         /* The property data is retrieved in 32-bit chunks */
         long_begin = offset / 4;
         long_end = (end + 3) / 4;
+        if (long_begin > (unsigned long) LONG_MAX ||
+            (long_end - long_begin) > (unsigned long) LONG_MAX) {
+            _Xi18nSetPropertyOffset (offset_cache, atom, 0);
+            return NULL;
+        }
         return_code = XGetWindowProperty (xim->display,
                                           x_client->accept_win,
                                           atom,
-                                          long_begin,
-                                          long_end - long_begin,
+                                          (long) long_begin,
+                                          (long) (long_end - long_begin),
                                           True,
                                           AnyPropertyType,
                                           &actual_type_ret,
@@ -169,8 +185,10 @@ static unsigned char *ReadXIMMessage (NimfXim *xim,
                                           &nitems,
                                           &bytes_after_ret,
                                           &prop);
-        if (return_code != Success || actual_format_ret == 0 || nitems == 0) {
-            if (return_code == Success)
+        if (return_code != Success || actual_format_ret != 8 || nitems == 0 ||
+            prop == NULL || (offset % 4) > nitems ||
+            length > nitems - (offset % 4)) {
+            if (return_code == Success && prop != NULL)
                 XFree (prop);
             fprintf (stderr,
                     "(XIM-IMdkit) ERROR: XGetWindowProperty failed.\n"
@@ -184,11 +202,45 @@ static unsigned char *ReadXIMMessage (NimfXim *xim,
         else
             _Xi18nSetPropertyOffset (offset_cache, atom, 0);
         /* if hit, it might be an error */
-        if ((p = (unsigned char *) malloc (length)) == NULL)
+        if ((p = (unsigned char *) malloc (length)) == NULL) {
+            XFree (prop);
             return (unsigned char *) NULL;
+        }
 
         memcpy (p, prop + (offset % 4), length);
         XFree (prop);
+
+        if (client->byte_order == '?') {
+            if (((XimProtoHdr *) p)->major_opcode != XIM_CONNECT ||
+                length < sizeof (XimProtoHdr) + 1) {
+                free (p);
+                return NULL;
+            }
+            client->byte_order = (CARD8) p[sizeof (XimProtoHdr)];
+        }
+
+        {
+            extern int _Xi18nNeedSwap (NimfXim *, CARD16);
+            CARD8 major_opcode;
+            CARD8 minor_opcode;
+            CARD16 pkt_length;
+
+            fm = FrameMgrInit (packet_header_fr,
+                               (char *) p,
+                               _Xi18nNeedSwap (xim, *connect_id));
+            FrameMgrGetToken (fm, major_opcode);
+            FrameMgrGetToken (fm, minor_opcode);
+            FrameMgrGetToken (fm, pkt_length);
+            FrameMgrFree (fm);
+
+            if ((unsigned long) pkt_length * 4 > length - sizeof (XimProtoHdr)) {
+                free (p);
+                return NULL;
+            }
+            /* Match format == 8 by storing header length in host byte order. */
+            memmove (p + offsetof (XimProtoHdr, length), &pkt_length,
+                     sizeof (CARD16));
+        }
     }
     return (unsigned char *) p;
 }
@@ -199,10 +251,12 @@ void ReadXConnectMessage (NimfXim *xim, XClientMessageEvent *ev)
     Window new_client = ev->data.l[0];
     CARD32 major_version = ev->data.l[1];
     CARD32 minor_version = ev->data.l[2];
-    XClient *x_client = NewXClient (xim, new_client);
+    XClient *x_client;
 
     if (ev->window != xim->im_window)
         return; /* incorrect connection request */
+
+    x_client = NewXClient (xim, new_client);
 
     if (major_version != 0  ||  minor_version != 0)
     {
@@ -247,6 +301,8 @@ Bool Xi18nXSend (NimfXim *xim,
                  long length)
 {
     Xi18nClient *client = _Xi18nFindClient (xim, connect_id);
+    if (client == NULL || client->trans_rec == NULL)
+        return False;
     XClient *x_client = (XClient *) client->trans_rec;
     XEvent event;
 
@@ -340,6 +396,8 @@ Bool Xi18nXWait (NimfXim *xim,
 {
     XEvent event;
     Xi18nClient *client = _Xi18nFindClient (xim, connect_id);
+    if (client == NULL || client->trans_rec == NULL)
+        return False;
     XClient *x_client = (XClient *) client->trans_rec;
 
     for (;;)

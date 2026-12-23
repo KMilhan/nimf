@@ -73,7 +73,8 @@ static int nimf_xim_set_ic_values (NimfXim          *xim,
 
   for (i = 0; i < data->ic_attr_num; i++)
   {
-    if (data->ic_attr[i].value_length < (int) sizeof (CARD32))
+    if (data->ic_attr[i].value == NULL ||
+        data->ic_attr[i].value_length < (int) sizeof (CARD32))
       return False;
     if (!g_strcmp0 (XNInputStyle, data->ic_attr[i].name))
     {
@@ -105,7 +106,8 @@ static int nimf_xim_set_ic_values (NimfXim          *xim,
     if (g_strcmp0 (XNPreeditState, data->preedit_attr[i].name) == 0)
     {
       CARD32 state;
-      if (data->preedit_attr[i].value_length < (int) sizeof state)
+      if (data->preedit_attr[i].value == NULL ||
+          data->preedit_attr[i].value_length < (int) sizeof state)
         return False;
       memcpy (&state, data->preedit_attr[i].value, sizeof state);
       switch (state)
@@ -127,13 +129,14 @@ static int nimf_xim_set_ic_values (NimfXim          *xim,
     else if (g_strcmp0 (XNSpotLocation, data->preedit_attr[i].name) == 0)
     {
       XPoint point;
-      if (data->preedit_attr[i].value_length < (int) sizeof point)
+      if (data->preedit_attr[i].value == NULL ||
+          data->preedit_attr[i].value_length < (int) sizeof point)
         return False;
       memcpy (&point, data->preedit_attr[i].value, sizeof point);
       nimf_xim_ic_set_cursor_location (xic, point.x, point.y);
       NimfServer      *server      = nimf_server_get_default ();
       NimfPreeditable *preeditable = nimf_server_get_preeditable (server);
-      if (nimf_preeditable_is_visible (preeditable))
+      if (preeditable != NULL && nimf_preeditable_is_visible (preeditable))
         nimf_preeditable_show (preeditable);
     }
     else
@@ -158,11 +161,15 @@ static int nimf_xim_create_ic (NimfXim          *xim,
   g_debug (G_STRLOC ": %s, data->connect_id: %d", G_STRFUNC, data->connect_id);
 
   NimfXimIC *xic;
+  gboolean   created = FALSE;
   xic = g_hash_table_lookup (xim->ics, GUINT_TO_POINTER (data->icid));
 
   if (!xic)
   {
     guint16 icid;
+
+    if (g_hash_table_size (xim->ics) >= G_MAXUINT16)
+      return 0;
 
     do
       icid = xim->next_icid++;
@@ -172,10 +179,19 @@ static int nimf_xim_create_ic (NimfXim          *xim,
     xic = nimf_xim_ic_new (xim, data->connect_id, icid);
     g_hash_table_insert (xim->ics, GUINT_TO_POINTER (icid), xic);
     data->icid = icid;
+    created = TRUE;
     g_debug (G_STRLOC ": icid = %d", data->icid);
   }
 
-  nimf_xim_set_ic_values (xim, data);
+  if (!nimf_xim_set_ic_values (xim, data))
+  {
+    if (created)
+    {
+      g_hash_table_remove (xim->ics, GUINT_TO_POINTER (data->icid));
+      data->icid = 0;
+    }
+    return 0;
+  }
 
   return 1;
 }
@@ -184,6 +200,9 @@ static int nimf_xim_destroy_ic (NimfXim           *xim,
                                 IMDestroyICStruct *data)
 {
   g_debug (G_STRLOC ": %s, data->icid = %d", G_STRFUNC, data->icid);
+
+  if (data->icid == xim->last_focused_icid)
+    xim->last_focused_icid = 0;
 
   return g_hash_table_remove (xim->ics, GUINT_TO_POINTER (data->icid));
 }
@@ -195,6 +214,8 @@ static int nimf_xim_get_ic_values (NimfXim          *xim,
 
   NimfServiceIC *ic;
   ic = g_hash_table_lookup (xim->ics, GUINT_TO_POINTER (data->icid));
+  if (ic == NULL)
+    return 0;
   CARD16 i;
 
   for (i = 0; i < data->ic_attr_num; i++)
@@ -239,12 +260,15 @@ static int nimf_xim_forward_event (NimfXim              *xim,
 {
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
+  NimfServiceIC    *ic;
   XKeyEvent        *xevent;
   NimfEvent        *event;
   gboolean          retval;
   KeySym            keysym;
-  unsigned int      consumed;
-  NimfModifierType  state;
+
+  ic = g_hash_table_lookup (xim->ics, GUINT_TO_POINTER (data->icid));
+  if (ic == NULL)
+    return 0;
 
   xevent = (XKeyEvent*) &(data->event);
 
@@ -259,17 +283,13 @@ static int nimf_xim_forward_event (NimfXim              *xim,
   event->key.keyval = NIMF_KEY_VoidSymbol;
   event->key.hardware_keycode = xevent->keycode;
 
+  /* Keep raw modifiers: engines and keycode mapping expect Shift intact. */
   XkbLookupKeySym (xim->display,
                    event->key.hardware_keycode,
                    event->key.state,
-                   &consumed, &keysym);
+                   NULL, &keysym);
   event->key.keyval = (guint) keysym;
 
-  state = event->key.state & ~consumed;
-  event->key.state |= (NimfModifierType) state;
-
-  NimfServiceIC *ic;
-  ic = g_hash_table_lookup (xim->ics, GUINT_TO_POINTER (data->icid));
   retval = nimf_service_ic_filter_event (ic, event);
   nimf_event_free (event);
 
@@ -296,13 +316,16 @@ static int nimf_xim_set_ic_focus (NimfXim             *xim,
   NimfXimIC     *xic;
 
   ic  = g_hash_table_lookup (xim->ics, GUINT_TO_POINTER (data->icid));
+  if (ic == NULL)
+    return 0;
   xic = NIMF_XIM_IC (ic);
 
   g_debug (G_STRLOC ": %s, icid = %d, connection id = %d",
            G_STRFUNC, data->icid, xic->icid);
 
-  nimf_service_ic_focus_in (ic);
+  /* Set focus target before focus_in callbacks query it. */
   xim->last_focused_icid = xic->icid;
+  nimf_service_ic_focus_in (ic);
 
   if (xic->input_style & XIMPreeditNothing)
     nimf_xim_ic_set_cursor_location (xic, -1, -1);
@@ -315,6 +338,8 @@ static int nimf_xim_unset_ic_focus (NimfXim             *xim,
 {
   NimfServiceIC *ic;
   ic = g_hash_table_lookup (xim->ics, GUINT_TO_POINTER (data->icid));
+  if (ic == NULL)
+    return 0;
 
   g_debug (G_STRLOC ": %s, icid = %d", G_STRFUNC, data->icid);
 
@@ -330,7 +355,36 @@ static int nimf_xim_reset_ic (NimfXim         *xim,
 
   NimfServiceIC *ic;
   ic = g_hash_table_lookup (xim->ics, GUINT_TO_POINTER (data->icid));
+  if (ic == NULL)
+    return 0;
   nimf_service_ic_reset (ic);
+
+  return 1;
+}
+
+static gboolean
+match_ic_connect_id (G_GNUC_UNUSED gpointer key,
+                     gpointer              value,
+                     gpointer              user_data)
+{
+  NimfXimIC *xic = NIMF_XIM_IC (value);
+  guint16 connect_id = (guint16) GPOINTER_TO_UINT (user_data);
+
+  return xic->connect_id == connect_id;
+}
+
+static int
+nimf_xim_close_im (NimfXim       *xim,
+                   IMCloseStruct *data)
+{
+  g_debug (G_STRLOC ": XIM_CLOSE: connect_id: %u", data->connect_id);
+
+  g_hash_table_foreach_remove (xim->ics, match_ic_connect_id,
+                               GUINT_TO_POINTER (data->connect_id));
+  if (xim->last_focused_icid != 0 &&
+      !g_hash_table_contains (xim->ics,
+                              GUINT_TO_POINTER (xim->last_focused_icid)))
+    xim->last_focused_icid = 0;
 
   return 1;
 }
@@ -352,9 +406,7 @@ on_incoming_message (NimfXim    *xim,
       retval = 1;
       break;
     case XIM_CLOSE:
-      g_debug (G_STRLOC ": XIM_CLOSE: connect_id: %u",
-               data->imclose.connect_id);
-      retval = 1;
+      retval = nimf_xim_close_im (xim, &data->imclose);
       break;
     case XIM_PREEDIT_START_REPLY:
       g_debug (G_STRLOC ": XIM_PREEDIT_START_REPLY");
@@ -654,6 +706,8 @@ static gboolean nimf_xim_start (NimfService *service)
 
   if (!xi18n_openIM (xim, xim->im_window))
   {
+    g_clear_pointer (&xim->im_styles.supported_styles, g_free);
+    xim->im_styles.count_styles = 0;
     XDestroyWindow (xim->display, xim->im_window);
     XCloseDisplay  (xim->display);
     xim->im_window = 0;
@@ -685,6 +739,7 @@ static void nimf_xim_stop (NimfService *service)
   {
     g_source_destroy (xim->xevent_source);
     g_source_unref   (xim->xevent_source);
+    xim->xevent_source = NULL;
   }
 
   if (xim->im_window)
@@ -693,7 +748,8 @@ static void nimf_xim_stop (NimfService *service)
     xim->im_window = 0;
   }
 
-  g_free (xim->im_styles.supported_styles);
+  g_clear_pointer (&xim->im_styles.supported_styles, g_free);
+  xim->im_styles.count_styles = 0;
 
   xi18n_closeIM (xim);
 

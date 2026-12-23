@@ -20,6 +20,7 @@
  */
 
 #include "nimf-xim-ic.h"
+#include "nimf-xim-feedback.h"
 #include <X11/Xutil.h>
 #include "IMdkit/i18nMethod.h"
 
@@ -39,7 +40,7 @@ void nimf_xim_ic_set_cursor_location (NimfXimIC *xic,
   else
     window = xic->client_window;
 
-  if (window)
+  if (window && xic->xim != NULL && xic->xim->display != NULL)
   {
     Window             child;
     XWindowAttributes  attr;
@@ -47,34 +48,57 @@ void nimf_xim_ic_set_cursor_location (NimfXimIC *xic,
     int dpi   = 0;
     int dpi_x = 0;
     int dpi_y = 0;
+    int tx    = 0;
+    int ty    = 0;
+    Bool translated;
 
-    XGetWindowAttributes (xic->xim->display, window, &attr);
+    if (!XGetWindowAttributes (xic->xim->display, window, &attr))
+    {
+      nimf_service_ic_set_cursor_location (NIMF_SERVICE_IC (xic), &area);
+      return;
+    }
 
     if (x < 0 && y < 0)
-      XTranslateCoordinates (xic->xim->display, window, attr.root,
-                             0, attr.height, &area.x, &area.y, &child);
+      translated = XTranslateCoordinates (xic->xim->display, window, attr.root,
+                                          0, attr.height, &tx, &ty, &child);
     else
-      XTranslateCoordinates (xic->xim->display, window, attr.root,
-                             x, y, &area.x, &area.y, &child);
+      translated = XTranslateCoordinates (xic->xim->display, window, attr.root,
+                                          x, y, &tx, &ty, &child);
+
+    if (!translated)
+    {
+      nimf_service_ic_set_cursor_location (NIMF_SERVICE_IC (xic), &area);
+      return;
+    }
+
+    area.x = tx;
+    area.y = ty;
 
     xft_dpi = XGetDefault (xic->xim->display, "Xft", "dpi");
 
     if (xft_dpi)
       dpi = atoi (xft_dpi);
 
-    if (dpi)
+    if (dpi > 0)
     {
       area.x = (double) area.x * (96.0 / dpi);
       area.y = (double) area.y * (96.0 / dpi);
     }
-    else
+    else if (attr.screen != NULL)
     {
-      dpi_x = ((double) WidthOfScreen    (attr.screen)) * 25.4 /
-              ((double) WidthMMOfScreen  (attr.screen));
-      dpi_y = ((double) HeightOfScreen   (attr.screen)) * 25.4 /
-              ((double) HeightMMOfScreen (attr.screen));
-      area.x = (double) area.x * (96.0 / dpi_x);
-      area.y = (double) area.y * (96.0 / dpi_y);
+      int width_mm  = WidthMMOfScreen (attr.screen);
+      int height_mm = HeightMMOfScreen (attr.screen);
+
+      if (width_mm > 0 && height_mm > 0)
+      {
+        dpi_x = ((double) WidthOfScreen (attr.screen)) * 25.4 / (double) width_mm;
+        dpi_y = ((double) HeightOfScreen (attr.screen)) * 25.4 / (double) height_mm;
+        if (dpi_x > 0 && dpi_y > 0)
+        {
+          area.x = (double) area.x * (96.0 / dpi_x);
+          area.y = (double) area.y * (96.0 / dpi_y);
+        }
+      }
     }
   }
 
@@ -88,10 +112,20 @@ nimf_xim_ic_emit_commit (NimfServiceIC *ic,
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
   NimfXimIC *xic = NIMF_XIM_IC (ic);
-  XTextProperty property;
-  Xutf8TextListToTextProperty (xic->xim->display,
-                               (char **)&text, 1, XCompoundTextStyle,
-                               &property);
+  XTextProperty property = {0};
+
+  if (text == NULL || xic->xim == NULL || xic->xim->display == NULL)
+    return;
+
+  if (Xutf8TextListToTextProperty (xic->xim->display,
+                                   (char **) &text, 1, XCompoundTextStyle,
+                                   &property) < Success ||
+      property.value == NULL)
+  {
+    if (property.value != NULL)
+      XFree (property.value);
+    return;
+  }
 
   IMCommitStruct commit_data = {0};
   commit_data.major_code    = XIM_COMMIT;
@@ -142,38 +176,22 @@ nimf_xim_ic_emit_preedit_changed (NimfServiceIC    *ic,
 
   IMPreeditCBStruct preedit_cb_data = {0};
   XIMText           text;
-  XTextProperty     text_property;
+  XTextProperty     text_property = {0};
 
-  static XIMFeedback *feedback;
-  gint  i, len;
-  guint j;
+  XIMFeedback      *feedback;
+  gint              len;
 
   len = g_utf8_strlen (preedit_string, -1);
   feedback = g_malloc0 (sizeof (XIMFeedback) * (len + 1));
 
-  for (i = 0; attrs[i]; i++)
-  {
-    switch (attrs[i]->type)
-    {
-      case NIMF_PREEDIT_ATTR_HIGHLIGHT:
-        for (j = attrs[i]->start_index; j < attrs[i]->end_index; j++)
-          feedback[j] |= XIMHighlight;
-        break;
-      case NIMF_PREEDIT_ATTR_UNDERLINE:
-        for (j = attrs[i]->start_index; j < attrs[i]->end_index; j++)
-          feedback[j] |= XIMUnderline;
-        break;
-      default:
-        break;
-    }
-  }
+  nimf_xim_fill_feedback (feedback, (guint) len, attrs);
 
   feedback[len] = 0;
 
   preedit_cb_data.major_code           = XIM_PREEDIT_DRAW;
   preedit_cb_data.connect_id           = xic->connect_id;
   preedit_cb_data.icid                 = xic->icid;
-  preedit_cb_data.todo.draw.caret      = cursor_pos;
+  preedit_cb_data.todo.draw.caret      = CLAMP (cursor_pos, 0, len);
   preedit_cb_data.todo.draw.chg_first  = 0;
   preedit_cb_data.todo.draw.chg_length = xic->prev_preedit_length;
   preedit_cb_data.todo.draw.text       = &text;
@@ -182,9 +200,17 @@ nimf_xim_ic_emit_preedit_changed (NimfServiceIC    *ic,
 
   if (len > 0)
   {
-    Xutf8TextListToTextProperty (xic->xim->display,
-                                 (char **) &preedit_string, 1,
-                                 XCompoundTextStyle, &text_property);
+    if (Xutf8TextListToTextProperty (xic->xim->display,
+                                     (char **) &preedit_string, 1,
+                                     XCompoundTextStyle, &text_property) < Success ||
+        text_property.value == NULL)
+    {
+      if (text_property.value != NULL)
+        XFree (text_property.value);
+      g_free (feedback);
+      return;
+    }
+
     text.encoding_is_wchar = 0;
     text.length = strlen ((char *) text_property.value);
     text.string.multi_byte = (char *) text_property.value;

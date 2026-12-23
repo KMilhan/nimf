@@ -19,16 +19,10 @@
  * along with this program;  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "nimf-wayland-helpers.h"
 #include "nimf-wayland-ic.h"
 #include "input-method-unstable-v1-client-protocol.h"
 #include "text-input-unstable-v1-client-protocol.h"
-
-/* The protocol counts in bytes, Nimf in characters. */
-static guint
-byte_offset (const gchar *text, glong n_chars, gint char_index)
-{
-  return g_utf8_offset_to_pointer (text, CLAMP (char_index, 0, n_chars)) - text;
-}
 
 G_DEFINE_TYPE (NimfWaylandIC, nimf_wayland_ic, NIMF_TYPE_SERVICE_IC);
 
@@ -82,8 +76,8 @@ nimf_wayland_ic_send_preedit (NimfWaylandIC *wic)
 
   for (guint i = 0; attrs && attrs[i]; i++)
   {
-    guint start = byte_offset (preedit_string, n_chars, attrs[i]->start_index);
-    guint end   = byte_offset (preedit_string, n_chars, attrs[i]->end_index);
+    guint start = byte_offset_uint (preedit_string, n_chars, attrs[i]->start_index);
+    guint end   = byte_offset_uint (preedit_string, n_chars, attrs[i]->end_index);
 
     if (end <= start)
       continue;
@@ -96,7 +90,7 @@ nimf_wayland_ic_send_preedit (NimfWaylandIC *wic)
   }
 
   zwp_input_method_context_v1_preedit_cursor (wayland->context,
-    byte_offset (preedit_string, n_chars, wic->preedit_cursor));
+    byte_offset_int (preedit_string, n_chars, wic->preedit_cursor));
   zwp_input_method_context_v1_preedit_string (wayland->context,
                wayland->serial, preedit_string, preedit_string);
 }

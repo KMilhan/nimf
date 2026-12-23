@@ -1,18 +1,28 @@
 moduledir = $(libdir)/nimf/modules/services
 module_LTLIBRARIES = libnimf-candidate.la
 
+noinst_HEADERS = nimf-candidate-position.h
+
 libnimf_candidate_la_SOURCES = \
 	nimf-candidate.c \
+	nimf-candidate-position.h \
 	$(NULL)
 
 libnimf_candidate_la_CFLAGS = \
 	$(EXTRA_CFLAGS) \
 	-I$(top_srcdir)/libnimf \
+	-I$(top_builddir)/libnimf \
 	-DG_LOG_DOMAIN=\"nimf\" \
 	$(NIMF_CANDIDATE_DEPS_CFLAGS)
 
 libnimf_candidate_la_LDFLAGS = -avoid-version -module $(NIMF_CANDIDATE_DEPS_LIBS)
 libnimf_candidate_la_LIBADD  = $(top_builddir)/libnimf/libnimf.la
+
+check_PROGRAMS = test-candidate-position
+TESTS = $(check_PROGRAMS)
+test_candidate_position_SOURCES = test-candidate-position.c nimf-candidate-position.h
+test_candidate_position_CFLAGS  = $(libnimf_candidate_la_CFLAGS)
+test_candidate_position_LDADD   = $(top_builddir)/libnimf/libnimf.la $(NIMF_CANDIDATE_DEPS_LIBS)
 
 DISTCLEANFILES = Makefile.in
 

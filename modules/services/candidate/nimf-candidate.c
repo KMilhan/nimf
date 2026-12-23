@@ -23,6 +23,7 @@
 #include <glib/gi18n.h>
 #include <gtk/gtk.h>
 #include "nimf.h"
+#include "nimf-candidate-position.h"
 
 #define NIMF_TYPE_CANDIDATE             (nimf_candidate_get_type ())
 #define NIMF_CANDIDATE(obj)             (G_TYPE_CHECK_INSTANCE_CAST ((obj), NIMF_TYPE_CANDIDATE, NimfCandidate))
@@ -76,6 +77,7 @@ nimf_candidate_show (NimfCandidatable *candidatable,
   GtkRequisition       natural_size;
   int                  x, y, w, h;
   GdkRectangle         geometry;
+  gboolean             has_geometry = FALSE;
   const NimfRectangle *cursor_area;
 
   cursor_area = nimf_service_ic_get_cursor_location (target);
@@ -85,13 +87,22 @@ nimf_candidate_show (NimfCandidatable *candidatable,
   GdkMonitor *monitor;
   monitor = gdk_display_get_monitor_at_point (display,
                                               cursor_area->x, cursor_area->y);
-  gdk_monitor_get_geometry (monitor, &geometry);
+  if (monitor == NULL)
+    monitor = gdk_display_get_primary_monitor (display);
+  if (monitor == NULL && gdk_display_get_n_monitors (display) > 0)
+    monitor = gdk_display_get_monitor (display, 0);
+  if (monitor != NULL)
+  {
+    gdk_monitor_get_geometry (monitor, &geometry);
+    has_geometry = TRUE;
+  }
 #else
   GdkScreen *screen = gtk_widget_get_screen (candidate->window);
   gint  monitor_num = gdk_screen_get_monitor_at_point (screen,
                                                        cursor_area->x,
                                                        cursor_area->y);
   gdk_screen_get_monitor_geometry (screen, monitor_num, &geometry);
+  has_geometry = TRUE;
 #endif
 
   g_set_weak_pointer (&candidate->target, target);
@@ -103,19 +114,22 @@ nimf_candidate_show (NimfCandidatable *candidatable,
 
   gtk_widget_show_all (candidate->window);
   gtk_widget_get_preferred_size (candidate->window, NULL, &natural_size);
-  gtk_window_resize (GTK_WINDOW (candidate->window),
-                     natural_size.width, natural_size.height);
-  gtk_window_get_size (GTK_WINDOW (candidate->window), &w, &h);
+  w = natural_size.width;
+  h = natural_size.height;
+  gtk_window_resize (GTK_WINDOW (candidate->window), w, h);
 
-  x = cursor_area->x - cursor_area->width;
-  y = cursor_area->y + cursor_area->height;
-
-  if (x + w > geometry.x + geometry.width)
-    x = geometry.x + geometry.width - w;
-
-  if ((y + h > geometry.y + geometry.height) &&
-      ((cursor_area->y - h) >= geometry.y))
-    y = cursor_area->y - h;
+  if (has_geometry)
+  {
+    nimf_candidate_compute_position (cursor_area,
+                                     geometry.x, geometry.y,
+                                     geometry.width, geometry.height,
+                                     w, h, &x, &y);
+  }
+  else
+  {
+    x = cursor_area->x;
+    y = cursor_area->y + cursor_area->height;
+  }
 
   gtk_window_move (GTK_WINDOW (candidate->window), x, y);
 }
@@ -338,6 +352,8 @@ nimf_candidate_select_previous_item (NimfCandidatable *candidatable)
       return;
     g_autoptr(GObject) target = g_object_ref (G_OBJECT (candidate->target));
     engine = nimf_service_ic_get_engine (candidate->target);
+    if (engine == NULL)
+      return;
     g_autoptr(GObject) retained = g_object_ref (G_OBJECT (engine));
     engine_class = NIMF_ENGINE_GET_CLASS (engine);
 
@@ -381,6 +397,8 @@ nimf_candidate_select_next_item (NimfCandidatable *candidatable)
       return;
     g_autoptr(GObject) target = g_object_ref (G_OBJECT (candidate->target));
     engine = nimf_service_ic_get_engine (candidate->target);
+    if (engine == NULL)
+      return;
     g_autoptr(GObject) retained = g_object_ref (G_OBJECT (engine));
     engine_class = NIMF_ENGINE_GET_CLASS (engine);
 
@@ -471,9 +489,14 @@ on_tree_view_row_activated (G_GNUC_UNUSED GtkTreeView       *tree_view,
   engine_class = NIMF_ENGINE_GET_CLASS (engine);
 
   gchar *text;
-  gint  *indices = gtk_tree_path_get_indices (path);
+  gint  *indices = path ? gtk_tree_path_get_indices (path) : NULL;
+
+  if (indices == NULL)
+    return;
 
   text = nimf_candidate_get_selected_text (NIMF_CANDIDATABLE (candidate));
+  if (text == NULL)
+    return;
 
   if (engine_class->candidate_clicked)
     engine_class->candidate_clicked (engine,
@@ -562,8 +585,10 @@ nimf_candidate_start (NimfService *service)
   /* GTK3 on Wayland cannot place popups, so prefer Xwayland and fall back
    * to Wayland. GDK_BACKEND still wins, and children do not inherit this.
    * Every module that may initialize GTK first does the same. */
-  gdk_set_allowed_backends ("x11,wayland");
-  gtk_init (NULL, NULL);
+  if (gdk_display_get_default () == NULL)
+    gdk_set_allowed_backends ("x11,wayland");
+  if (!gtk_init_check (NULL, NULL))
+    return FALSE;
 
   /* gtk entry */
   candidate->entry = gtk_entry_new ();

@@ -118,7 +118,11 @@ static int SetXi18nSelectionOwner (NimfXim *xim, Window im_window)
                 if (owner == None  ||  forse == True)
                     XSetSelectionOwner (xim->display, atom, im_window, CurrentTime);
                 else
+                {
+                    if (data != NULL)
+                        XFree ((char *) data);
                     return False;
+                }
             }
             break;
         }
@@ -237,12 +241,14 @@ ReturnSelectionNotify (NimfXim *xim, XSelectionRequestEvent *ev)
   XEvent event;
   const char *data = NULL;
 
+  Atom property = ev->property != None ? ev->property : ev->target;
+
   event.type = SelectionNotify;
   event.xselection.requestor = ev->requestor;
   event.xselection.selection = ev->selection;
   event.xselection.target = ev->target;
   event.xselection.time = ev->time;
-  event.xselection.property = ev->property;
+  event.xselection.property = property;
 
   if (ev->target == xim->address.Localename)
     data = "@locale=C" SUPPORTED_LOCALES;
@@ -258,7 +264,7 @@ ReturnSelectionNotify (NimfXim *xim, XSelectionRequestEvent *ev)
 
   XChangeProperty (xim->display,
                    event.xselection.requestor,
-                   ev->target,
+                   property,
                    ev->target,
                    8,
                    PropModeReplace,
@@ -369,6 +375,8 @@ Status xi18n_forwardEvent (NimfXim *xim, XPointer xp)
     Xi18nClient *client;
 
     client = (Xi18nClient *) _Xi18nFindClient (xim, call_data->connect_id);
+    if (client == NULL)
+        return False;
 
     /* create FrameMgr */
     fm = FrameMgrInit (forward_event_fr,
