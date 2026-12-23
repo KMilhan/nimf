@@ -841,6 +841,11 @@ nimf_server_start (NimfServer *server)
 
   nimf_server_load_services (server);
 
+  /* KWin offers input-method-v1 only on this socket. The popups initialize GTK,
+   * which would take the socket before the Wayland service connects. */
+  gchar *wayland_socket = g_strdup (g_getenv ("WAYLAND_SOCKET"));
+  g_unsetenv ("WAYLAND_SOCKET");
+
   /* Removing from services drops the sole owning reference. */
   server->priv->candidatable = g_hash_table_lookup (server->priv->services,
                                                     "nimf-candidate");
@@ -859,6 +864,10 @@ nimf_server_start (NimfServer *server)
     g_hash_table_remove (server->priv->services, "nimf-preedit-window");
     server->priv->preeditable = NULL;
   }
+
+  if (wayland_socket)
+    g_setenv ("WAYLAND_SOCKET", wayland_socket, TRUE);
+  g_free (wayland_socket);
 
   nimf_server_load_engines (server);
 
