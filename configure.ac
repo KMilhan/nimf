@@ -99,7 +99,14 @@ AC_ARG_ENABLE([nimf-rime],
               AS_HELP_STRING([--disable-nimf-rime], [Disable nimf-rime]))
 
 AS_IF([test "x$enable_nimf_rime" != "xno"],
-      [PKG_CHECK_MODULES(NIMF_RIME_DEPS, [rime >= 1.2.9 $LIBNIMF_REQUIRES])])
+      [PKG_CHECK_MODULES(NIMF_RIME_DEPS, [rime >= 1.2.9 $LIBNIMF_REQUIRES])
+       saved_CPPFLAGS="$CPPFLAGS"
+       CPPFLAGS="$CPPFLAGS $NIMF_RIME_DEPS_CFLAGS"
+       AC_CHECK_MEMBER([RimeApi.set_log_handler],
+         [AC_DEFINE([HAVE_RIME_SET_LOG_HANDLER], [1],
+                    [Define if RimeApi provides set_log_handler])],
+         [], [[#include <rime_api.h>]])
+       CPPFLAGS="$saved_CPPFLAGS"])
 
 AM_CONDITIONAL([ENABLE_NIMF_RIME], [test "x$enable_nimf_rime" != "xno"])
 

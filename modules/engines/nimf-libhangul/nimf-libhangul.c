@@ -24,6 +24,7 @@
 #include <nimf.h>
 #include <hangul.h>
 #include <glib/gi18n.h>
+#include <math.h>
 
 #define NIMF_TYPE_LIBHANGUL             (nimf_libhangul_get_type ())
 #define NIMF_LIBHANGUL(obj)             (G_TYPE_CHECK_INSTANCE_CAST ((obj), NIMF_TYPE_LIBHANGUL, NimfLibhangul))
@@ -90,13 +91,14 @@ nimf_libhangul_update_preedit (NimfEngine    *engine,
   /* preedit-changed */
   if (hangul->preedit_string[0] != 0 || new_preedit[0] != 0)
   {
+    glong n_chars;
+
     g_free (hangul->preedit_string);
     hangul->preedit_string = new_preedit;
-    hangul->preedit_attrs[0]->end_index = g_utf8_strlen (hangul->preedit_string, -1);
+    n_chars = g_utf8_strlen (hangul->preedit_string, -1);
+    hangul->preedit_attrs[0]->end_index = n_chars;
     nimf_engine_emit_preedit_changed (engine, target, hangul->preedit_string,
-                                      hangul->preedit_attrs,
-                                      g_utf8_strlen (hangul->preedit_string,
-                                                     -1));
+                                      hangul->preedit_attrs, n_chars);
   }
   else
     g_free (new_preedit);
@@ -144,8 +146,11 @@ nimf_libhangul_reset (NimfEngine    *engine,
   if (flush[0] != 0)
   {
     gchar *text = g_ucs4_to_utf8 (flush, -1, NULL, NULL, NULL);
-    nimf_libhangul_emit_commit (engine, target, text);
-    g_free (text);
+    if (text)
+    {
+      nimf_libhangul_emit_commit (engine, target, text);
+      g_free (text);
+    }
   }
 
   nimf_libhangul_update_preedit (engine, target, g_strdup (""));
@@ -267,7 +272,7 @@ nimf_libhangul_page_down (NimfEngine *engine, NimfServiceIC *target)
   if (hangul->hanja_list == NULL)
     return FALSE;
 
-  if (hangul->current_page == hangul->n_pages)
+  if (hangul->current_page >= hangul->n_pages)
   {
     nimf_candidatable_select_last_item_in_page (hangul->candidatable);
     return FALSE;
@@ -311,7 +316,7 @@ nimf_libhangul_page_end (NimfEngine *engine, NimfServiceIC *target)
   if (hangul->hanja_list == NULL)
     return;
 
-  if (hangul->current_page == hangul->n_pages)
+  if (hangul->current_page >= hangul->n_pages)
   {
     nimf_candidatable_select_last_item_in_page (hangul->candidatable);
     return;
@@ -330,19 +335,38 @@ on_candidate_scrolled (NimfEngine    *engine,
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
   NimfLibhangul *hangul = NIMF_LIBHANGUL (engine);
+  gint target_page;
 
-  if ((gint) value == nimf_libhangul_get_current_page (engine))
+  if (hangul->hanja_list == NULL || hangul->n_pages <= 1 || isnan (value))
     return;
 
-  while (hangul->n_pages > 1)
+  if (value <= 1.0)
+    target_page = 1;
+  else if (value >= (gdouble) hangul->n_pages)
+    target_page = hangul->n_pages;
+  else
+    target_page = (gint) value;
+
+  if (target_page == nimf_libhangul_get_current_page (engine))
+    return;
+
+  while (hangul->hanja_list != NULL && hangul->n_pages > 1)
   {
-    gint d = (gint) value - nimf_libhangul_get_current_page (engine);
+    gint current_page = nimf_libhangul_get_current_page (engine);
+    gint d = target_page - current_page;
+    gboolean moved;
 
     if (d > 0)
-      nimf_libhangul_page_down (engine, target);
+      moved = nimf_libhangul_page_down (engine, target);
     else if (d < 0)
-      nimf_libhangul_page_up (engine, target);
-    else if (d == 0)
+      moved = nimf_libhangul_page_up (engine, target);
+    else
+      break;
+
+    if (!moved)
+      break;
+
+    if (ABS (target_page - nimf_libhangul_get_current_page (engine)) >= ABS (d))
       break;
   }
 }
@@ -367,12 +391,22 @@ nimf_libhangul_filter_leading_consonant (NimfEngine    *engine,
       (keyval == 'w' && ucs_preedit[0] == 0x3148 && ucs_preedit[1] == 0))
   {
     gchar *preedit = g_ucs4_to_utf8 (ucs_preedit, -1, NULL, NULL, NULL);
+    gchar *new_preedit;
+
+    if (!preedit)
+      return FALSE;
+
+    /* Reset before emitting commit so a re-entrant reset() cannot flush
+     * the same consonant a second time. */
+    hangul_ic_reset (hangul->context);
     nimf_libhangul_emit_commit (engine, target, preedit);
     g_free (preedit);
-    nimf_engine_emit_preedit_changed (engine, target, hangul->preedit_string,
-                                      hangul->preedit_attrs,
-                                      g_utf8_strlen (hangul->preedit_string,
-                                                     -1));
+
+    hangul_ic_process (hangul->context, keyval);
+    ucs_preedit = hangul_ic_get_preedit_string (hangul->context);
+    new_preedit = g_ucs4_to_utf8 (ucs_preedit, -1, NULL, NULL, NULL);
+    nimf_libhangul_update_preedit (engine, target,
+                                   new_preedit ? new_preedit : g_strdup (""));
     return TRUE;
   }
 
@@ -407,24 +441,29 @@ nimf_libhangul_filter_event (NimfEngine    *engine,
   {
     if (nimf_candidatable_is_visible (hangul->candidatable) == FALSE)
     {
-      gchar item[7]; /* g_utf8_strncpy () needs up to 6 bytes plus NUL */
+      gchar item[7] = { 0 }; /* g_utf8_strncpy () needs up to 6 bytes plus NUL */
       const char *key = hangul->preedit_string;
       gboolean use_preedit;
 
       if (hangul->preedit_string[0] == 0)
       {
-        gchar *text;
-        gint   cursor_pos;
+        gchar *text = NULL;
+        gint   cursor_pos = 0;
 
         nimf_engine_get_surrounding (engine, target, &text, &cursor_pos);
 
-        if (text && cursor_pos > 0)
+        if (text && cursor_pos > 0 && g_utf8_validate (text, -1, NULL))
         {
-          gchar *p = g_utf8_offset_to_pointer (text, cursor_pos - 1);
-          g_utf8_strncpy (item, p, 1);
+          glong text_len = g_utf8_strlen (text, -1);
 
-          if (g_utf8_validate (item, -1, NULL))
-            key = item;
+          if (cursor_pos <= text_len)
+          {
+            gchar *p = g_utf8_offset_to_pointer (text, cursor_pos - 1);
+            g_utf8_strncpy (item, p, 1);
+
+            if (g_utf8_validate (item, -1, NULL))
+              key = item;
+          }
         }
 
         g_free (text);
@@ -569,7 +608,8 @@ nimf_libhangul_filter_event (NimfEngine    *engine,
     {
       ucs_preedit = hangul_ic_get_preedit_string (hangul->context);
       gchar *new_preedit = g_ucs4_to_utf8 (ucs_preedit, -1, NULL, NULL, NULL);
-      nimf_libhangul_update_preedit (engine, target, new_preedit);
+      nimf_libhangul_update_preedit (engine, target,
+                                     new_preedit ? new_preedit : g_strdup (""));
     }
 
     return retval;
@@ -587,8 +627,11 @@ nimf_libhangul_filter_event (NimfEngine    *engine,
     if (flush[0] != 0)
     {
       gchar *flush_str = g_ucs4_to_utf8 (flush, -1, NULL, NULL, NULL);
-      nimf_libhangul_emit_commit (engine, target, flush_str);
-      g_free (flush_str);
+      if (flush_str)
+      {
+        nimf_libhangul_emit_commit (engine, target, flush_str);
+        g_free (flush_str);
+      }
       nimf_libhangul_update_preedit (engine, target, g_strdup (""));
     }
     return FALSE; /* Pass through Enter key to application */
@@ -611,7 +654,7 @@ nimf_libhangul_filter_event (NimfEngine    *engine,
 
   /* Commit a completed syllable and its printable delimiter together.
    * Firefox can replace the first of two commits from the same key event. */
-  if (!retval && ucs_commit[0] != 0 && keyval >= 0x20 && keyval <= 0x7e &&
+  if (!retval && ucs_commit[0] != 0 && new_commit && keyval >= 0x20 && keyval <= 0x7e &&
       !(event->key.state & (NIMF_MOD4_MASK | NIMF_SUPER_MASK |
                            NIMF_HYPER_MASK | NIMF_META_MASK)))
   {
@@ -621,15 +664,18 @@ nimf_libhangul_filter_event (NimfEngine    *engine,
     retval = TRUE;
   }
 
-  if (ucs_commit[0] != 0)
+  if (ucs_commit[0] != 0 && new_commit)
     nimf_libhangul_emit_commit (engine, target, new_commit);
 
   g_free (new_commit);
 
   gchar *new_preedit = g_ucs4_to_utf8 (ucs_preedit, -1, NULL, NULL, NULL);
-  nimf_libhangul_update_preedit (engine, target, new_preedit);
+  nimf_libhangul_update_preedit (engine, target,
+                                 new_preedit ? new_preedit : g_strdup (""));
 
-  if (!retval)
+  if (!retval &&
+      !(event->key.state & (NIMF_MOD4_MASK | NIMF_SUPER_MASK |
+                            NIMF_HYPER_MASK | NIMF_META_MASK)))
   {
     switch (keyval)
     {

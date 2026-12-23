@@ -17,12 +17,154 @@
  * along with this program;  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "config.h"
+#include "nimf-profile-private.h"
 #include <glib.h>
+#include <glib/gstdio.h>
 #include <nimf.h>
+#include <string.h>
 #include "nimf-mozc-helper.h"
 #include "nimf-mozc-key.h"
 #include "nimf-mozc-protocol.h"
 #include "nimf-mozc-sexp.h"
+
+extern void  module_register_type (GTypeModule *type_module);
+extern GType module_get_type      (void);
+
+typedef struct
+{
+  gboolean candidate_visible;
+  gint     set_page_values_count;
+  gint     last_n_pages;
+  gboolean reset_on_commit;
+  gint     commit_count;
+} MozcTestState;
+
+static MozcTestState mozc_state;
+
+static void
+mozc_state_clear (void)
+{
+  memset (&mozc_state, 0, sizeof (mozc_state));
+}
+
+G_DEFINE_ABSTRACT_TYPE (NimfEngine, nimf_engine, G_TYPE_OBJECT)
+
+static void
+nimf_engine_init (G_GNUC_UNUSED NimfEngine *engine)
+{
+}
+
+static void
+nimf_engine_class_init (G_GNUC_UNUSED NimfEngineClass *klass)
+{
+}
+
+NimfCandidatable *
+nimf_engine_get_candidatable (G_GNUC_UNUSED NimfEngine *engine)
+{
+  return NULL;
+}
+
+void
+nimf_engine_emit_preedit_start (G_GNUC_UNUSED NimfEngine    *engine,
+                                G_GNUC_UNUSED NimfServiceIC *ic)
+{
+}
+
+void
+nimf_engine_emit_preedit_changed (G_GNUC_UNUSED NimfEngine    *engine,
+                                  G_GNUC_UNUSED NimfServiceIC *ic,
+                                  G_GNUC_UNUSED const gchar   *preedit_string,
+                                  G_GNUC_UNUSED NimfPreeditAttr **attrs,
+                                  G_GNUC_UNUSED gint           cursor_pos)
+{
+}
+
+void
+nimf_engine_emit_preedit_end (G_GNUC_UNUSED NimfEngine    *engine,
+                              G_GNUC_UNUSED NimfServiceIC *ic)
+{
+}
+
+void
+nimf_engine_emit_commit (NimfEngine    *engine,
+                         NimfServiceIC *ic,
+                         G_GNUC_UNUSED const gchar *text)
+{
+  mozc_state.commit_count++;
+  if (mozc_state.reset_on_commit)
+  {
+    mozc_state.reset_on_commit = FALSE;
+    NIMF_ENGINE_GET_CLASS (engine)->reset (engine, ic);
+  }
+}
+
+void
+nimf_engine_status_changed (G_GNUC_UNUSED NimfEngine *engine)
+{
+}
+
+gboolean
+nimf_service_ic_get_use_preedit (G_GNUC_UNUSED NimfServiceIC *ic)
+{
+  return TRUE;
+}
+
+gboolean nimf_candidatable_is_visible (G_GNUC_UNUSED NimfCandidatable *c) { return mozc_state.candidate_visible; }
+void     nimf_candidatable_show (G_GNUC_UNUSED NimfCandidatable *c, G_GNUC_UNUSED NimfServiceIC *ic, G_GNUC_UNUSED gboolean s) { mozc_state.candidate_visible = TRUE; }
+void     nimf_candidatable_hide (G_GNUC_UNUSED NimfCandidatable *c) { mozc_state.candidate_visible = FALSE; }
+void     nimf_candidatable_clear (G_GNUC_UNUSED NimfCandidatable *c, G_GNUC_UNUSED NimfServiceIC *ic) {}
+void     nimf_candidatable_append (G_GNUC_UNUSED NimfCandidatable *c, G_GNUC_UNUSED const gchar *i1, G_GNUC_UNUSED const gchar *i2) {}
+void     nimf_candidatable_set_page_values (G_GNUC_UNUSED NimfCandidatable *c, G_GNUC_UNUSED NimfServiceIC *ic, G_GNUC_UNUSED gint p, gint n, G_GNUC_UNUSED gint l)
+{
+  mozc_state.set_page_values_count++;
+  mozc_state.last_n_pages = n;
+}
+void     nimf_candidatable_set_auxiliary_text (G_GNUC_UNUSED NimfCandidatable *c, G_GNUC_UNUSED const gchar *t, G_GNUC_UNUSED gint pos) {}
+void     nimf_candidatable_select_item_by_index_in_page (G_GNUC_UNUSED NimfCandidatable *c, G_GNUC_UNUSED gint i) {}
+
+#ifdef NIMF_ENABLE_PROFILING
+void nimf_profile_begin (G_GNUC_UNUSED NimfProfileScope *s, G_GNUC_UNUSED NimfProfilePoint p, G_GNUC_UNUSED gint d) {}
+void nimf_profile_end (G_GNUC_UNUSED NimfProfileScope *s) {}
+#endif
+
+typedef struct
+{
+  GTypeModule parent_instance;
+} TestTypeModule;
+
+typedef struct
+{
+  GTypeModuleClass parent_class;
+} TestTypeModuleClass;
+
+G_DEFINE_TYPE (TestTypeModule, test_type_module, G_TYPE_TYPE_MODULE)
+
+static gboolean
+test_type_module_load (G_GNUC_UNUSED GTypeModule *module)
+{
+  module_register_type (module);
+  return TRUE;
+}
+
+static void
+test_type_module_unload (G_GNUC_UNUSED GTypeModule *module)
+{
+}
+
+static void
+test_type_module_init (G_GNUC_UNUSED TestTypeModule *self)
+{
+}
+
+static void
+test_type_module_class_init (TestTypeModuleClass *klass)
+{
+  GTypeModuleClass *module_class = G_TYPE_MODULE_CLASS (klass);
+  module_class->load = test_type_module_load;
+  module_class->unload = test_type_module_unload;
+}
 
 /* Recorded from mozc_emacs_helper 2.29.5160.102, shortened to the used fields. */
 static const gchar conversion_reply[] =
@@ -175,6 +317,7 @@ test_key_tokens (void)
   assert_tokens (NIMF_KEY_ISO_Left_Tab, NIMF_SHIFT_MASK, "shift tab");
 
   assert_tokens (NIMF_KEY_Shift_L, 0, NULL);
+  assert_tokens (NIMF_KEY_a, NIMF_MOD4_MASK, NULL);
   assert_tokens (NIMF_KEY_a, NIMF_SUPER_MASK, NULL);
   assert_tokens (0x20ac, 0, NULL);
 }
@@ -346,9 +489,183 @@ test_helper_detects_exit_with_open_pipe (void)
   nimf_mozc_helper_free (helper);
 }
 
+static gchar *
+install_fake_mozc_script (const gchar *dir, const gchar *script_body, const gchar *log_path)
+{
+  g_autofree gchar *helper_path = g_build_filename (dir, "mozc_emacs_helper", NULL);
+  g_autoptr(GError) error = NULL;
+  const gchar *old_path = g_getenv ("PATH");
+  gchar *saved_path = g_strdup (old_path ? old_path : "");
+  g_autofree gchar *new_path = g_strdup_printf ("%s:%s", dir, saved_path);
+
+  g_assert_true (g_file_set_contents (helper_path, script_body, -1, &error));
+  g_assert_no_error (error);
+  g_assert_cmpint (g_chmod (helper_path, 0755), ==, 0);
+  if (log_path)
+    g_setenv ("MOZC_TEST_LOG", log_path, TRUE);
+  g_setenv ("PATH", new_path, TRUE);
+  return saved_path;
+}
+
+static void
+restore_fake_mozc_script (const gchar *dir, gchar *saved_path)
+{
+  g_autofree gchar *helper_path = g_build_filename (dir, "mozc_emacs_helper", NULL);
+  const gchar *log_path = g_getenv ("MOZC_TEST_LOG");
+
+  if (saved_path)
+    g_setenv ("PATH", saved_path, TRUE);
+  g_free (saved_path);
+  if (log_path)
+  {
+    g_unlink (log_path);
+    g_unsetenv ("MOZC_TEST_LOG");
+  }
+  g_unlink (helper_path);
+  g_rmdir (dir);
+}
+
+static void
+test_engine_zero_size_candidates (void)
+{
+  static const gchar script[] =
+    "#!/bin/sh\n"
+    "echo '((mozc-emacs-helper . t)(version . \"0\"))'\n"
+    "while read -r event command rest; do\n"
+    "  event=${event#(}\n"
+    "  case \"$command\" in\n"
+    "    CreateSession*)\n"
+    "      echo \"((emacs-event-id . $event)(emacs-session-id . 1)(output . ()))\"\n"
+    "      ;;\n"
+    "    *)\n"
+    "      echo \"((emacs-event-id . $event)(emacs-session-id . 1)(output . ((consumed . t)(candidates . ((focused-index . 0)(size . 0)(page-size . 9)(candidate ((index . 0)(value . \\\"x\\\"))))))))\"\n"
+    "      ;;\n"
+    "  esac\n"
+    "done\n";
+  g_autofree gchar *dir = g_dir_make_tmp ("nimf-test-mozc-XXXXXX", NULL);
+  gchar *saved_path = install_fake_mozc_script (dir, script, NULL);
+  NimfEngine *engine = g_object_new (module_get_type (), NULL);
+  NimfEvent event = {
+    .key = { .type = NIMF_EVENT_KEY_PRESS, .state = 0, .keyval = NIMF_KEY_a }
+  };
+
+  mozc_state_clear ();
+  mozc_state.candidate_visible = TRUE;
+  g_assert_true (NIMF_ENGINE_GET_CLASS (engine)->filter_event (engine, NULL, &event));
+  g_assert_cmpint (mozc_state.set_page_values_count, ==, 0);
+  g_assert_false (mozc_state.candidate_visible);
+
+  g_object_unref (engine);
+  restore_fake_mozc_script (dir, saved_path);
+}
+
+static void
+test_engine_commit_reentrant_reset (void)
+{
+  static const gchar script[] =
+    "#!/bin/sh\n"
+    "echo '((mozc-emacs-helper . t)(version . \"0\"))'\n"
+    "while read -r event command rest; do\n"
+    "  event=${event#(}\n"
+    "  case \"$command\" in\n"
+    "    CreateSession*)\n"
+    "      echo \"((emacs-event-id . $event)(emacs-session-id . 1)(output . ()))\"\n"
+    "      ;;\n"
+    "    *)\n"
+    "      echo \"$command $rest\" >> \"$MOZC_TEST_LOG\"\n"
+    "      case \"$rest\" in\n"
+    "        *97*)\n"
+    "          echo \"((emacs-event-id . $event)(emacs-session-id . 1)(output . ((consumed . t)(preedit . ((cursor . 1)(segment ((annotation . underline)(value . \\\"あ\\\"))))))))\"\n"
+    "          ;;\n"
+    "        *)\n"
+    "          echo \"((emacs-event-id . $event)(emacs-session-id . 1)(output . ((consumed . t)(result . ((value . \\\"亜\\\"))))))\"\n"
+    "          ;;\n"
+    "      esac\n"
+    "      ;;\n"
+    "  esac\n"
+    "done\n";
+  g_autofree gchar *dir = g_dir_make_tmp ("nimf-test-mozc-XXXXXX", NULL);
+  g_autofree gchar *log_path = g_build_filename (dir, "log", NULL);
+  g_autofree gchar *log_contents = NULL;
+  gchar **lines;
+  gchar *saved_path = install_fake_mozc_script (dir, script, log_path);
+  NimfEngine *engine = g_object_new (module_get_type (), NULL);
+  NimfEvent key_a = {
+    .key = { .type = NIMF_EVENT_KEY_PRESS, .state = 0, .keyval = NIMF_KEY_a }
+  };
+  NimfEvent key_enter = {
+    .key = { .type = NIMF_EVENT_KEY_PRESS, .state = 0, .keyval = NIMF_KEY_Return }
+  };
+
+  mozc_state_clear ();
+  g_assert_true (NIMF_ENGINE_GET_CLASS (engine)->filter_event (engine, NULL, &key_a));
+
+  mozc_state.reset_on_commit = TRUE;
+  g_assert_true (NIMF_ENGINE_GET_CLASS (engine)->filter_event (engine, NULL, &key_enter));
+  g_assert_cmpint (mozc_state.commit_count, ==, 1);
+
+  g_assert_true (g_file_get_contents (log_path, &log_contents, NULL, NULL));
+  lines = g_strsplit (g_strstrip (log_contents), "\n", -1);
+  g_assert_cmpuint (g_strv_length (lines), ==, 2);
+  g_strfreev (lines);
+
+  g_object_unref (engine);
+  restore_fake_mozc_script (dir, saved_path);
+}
+
+static void
+test_engine_reset_clears_has_candidates (void)
+{
+  static const gchar script[] =
+    "#!/bin/sh\n"
+    "echo '((mozc-emacs-helper . t)(version . \"0\"))'\n"
+    "while read -r event command rest; do\n"
+    "  event=${event#(}\n"
+    "  case \"$command\" in\n"
+    "    CreateSession*)\n"
+    "      echo \"((emacs-event-id . $event)(emacs-session-id . 1)(output . ()))\"\n"
+    "      ;;\n"
+    "    *)\n"
+    "      echo \"$command $rest\" >> \"$MOZC_TEST_LOG\"\n"
+    "      echo \"((emacs-event-id . $event)(emacs-session-id . 1)(output . ((consumed . t)(candidates . ((focused-index . 0)(size . 2)(page-size . 9)(candidate ((index . 0)(value . \\\"a\\\"))((index . 1)(value . \\\"b\\\"))))))))\"\n"
+    "      ;;\n"
+    "  esac\n"
+    "done\n";
+  g_autofree gchar *dir = g_dir_make_tmp ("nimf-test-mozc-XXXXXX", NULL);
+  g_autofree gchar *log_path = g_build_filename (dir, "log", NULL);
+  g_autofree gchar *log_contents = NULL;
+  gchar **lines;
+  gchar *saved_path = install_fake_mozc_script (dir, script, log_path);
+  NimfEngine *engine = g_object_new (module_get_type (), NULL);
+  NimfEngineClass *klass = NIMF_ENGINE_GET_CLASS (engine);
+  NimfEvent key_a = {
+    .key = { .type = NIMF_EVENT_KEY_PRESS, .state = 0, .keyval = NIMF_KEY_a }
+  };
+
+  mozc_state_clear ();
+  g_assert_true (klass->filter_event (engine, NULL, &key_a));
+  g_assert_true (mozc_state.candidate_visible);
+
+  /* preedit is empty, yet reset() must still clear has_candidates. */
+  klass->reset (engine, NULL);
+  g_assert_false (mozc_state.candidate_visible);
+  klass->candidate_clicked (engine, NULL, NULL, 0);
+
+  g_assert_true (g_file_get_contents (log_path, &log_contents, NULL, NULL));
+  lines = g_strsplit (g_strstrip (log_contents), "\n", -1);
+  g_assert_cmpuint (g_strv_length (lines), ==, 1);
+  g_strfreev (lines);
+
+  g_object_unref (engine);
+  restore_fake_mozc_script (dir, saved_path);
+}
+
 int
 main (int argc, char **argv)
 {
+  GTypeModule *module = g_object_new (test_type_module_get_type (), NULL);
+  g_assert_true (g_type_module_use (module));
+
   g_test_init (&argc, &argv, NULL);
 
   g_test_add_func ("/mozc/sexp/reply", test_sexp_reply);
@@ -367,6 +684,12 @@ main (int argc, char **argv)
                    test_helper_start_failure_delays_retry);
   g_test_add_func ("/mozc/helper/exit-with-open-pipe",
                    test_helper_detects_exit_with_open_pipe);
+  g_test_add_func ("/mozc/engine/zero-size-candidates",
+                   test_engine_zero_size_candidates);
+  g_test_add_func ("/mozc/engine/commit-reentrant-reset",
+                   test_engine_commit_reentrant_reset);
+  g_test_add_func ("/mozc/engine/reset-clears-has-candidates",
+                   test_engine_reset_clears_has_candidates);
 
   return g_test_run ();
 }

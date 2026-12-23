@@ -146,7 +146,7 @@ nimf_mozc_apply_preedit (NimfEngine         *engine,
   g_string_free (text, TRUE);
 }
 
-static void
+static gboolean
 nimf_mozc_fill_candidates (NimfMozc           *mozc,
                            NimfServiceIC      *target,
                            const NimfMozcSexp *candidates)
@@ -159,6 +159,9 @@ nimf_mozc_fill_candidates (NimfMozc           *mozc,
   gint  focused     = nimf_mozc_sexp_get_int (candidates, "focused-index", 0);
   gint  first_index = nimf_mozc_sexp_get_int (first, "index", 0);
   guint i;
+
+  if (size <= 0 || nimf_mozc_sexp_length (list) <= 1)
+    return FALSE;
 
   if (page_size <= 0)
     page_size = NIMF_MOZC_DEFAULT_PAGE_SIZE;
@@ -173,14 +176,18 @@ nimf_mozc_fill_candidates (NimfMozc           *mozc,
                               nimf_mozc_sexp_get_text (annotation, "description"));
   }
 
-  mozc->current_page = first_index / page_size + 1;
+  if (first_index < 0)
+    first_index = 0;
+
   mozc->n_pages      = (size + page_size - 1) / page_size;
+  mozc->current_page = CLAMP (first_index / page_size + 1, 1, mozc->n_pages);
 
   nimf_candidatable_select_item_by_index_in_page (mozc->candidatable,
                                                   focused - first_index);
   nimf_candidatable_set_page_values (mozc->candidatable, target,
                                      mozc->current_page, mozc->n_pages,
                                      page_size);
+  return TRUE;
 }
 
 /* Suggestions shown while typing have no focused-index and no shortcut keys,
@@ -200,7 +207,7 @@ nimf_mozc_apply_candidates (NimfMozc           *mozc,
   nimf_candidatable_clear (mozc->candidatable, target);
 
   if (mozc->has_candidates)
-    nimf_mozc_fill_candidates (mozc, target, candidates);
+    mozc->has_candidates = nimf_mozc_fill_candidates (mozc, target, candidates);
 
   /* Without preedit support the window entry is the only composition view. */
   needs_window = mozc->has_candidates || (!use_preedit && mozc->preedit->len > 0);
@@ -221,13 +228,15 @@ nimf_mozc_apply_output (NimfEngine         *engine,
                         const NimfMozcSexp *output)
 {
   const NimfMozcSexp *result = nimf_mozc_sexp_lookup (output, "result");
-  const gchar        *value  = nimf_mozc_sexp_get_text (result, "value");
+  g_autofree gchar   *commit = g_strdup (nimf_mozc_sexp_get_text (result, "value"));
 
-  if (value)
-    nimf_engine_emit_commit (engine, target, value);
-
+  /* Update preedit and candidates before emit_commit so a re-entrant reset()
+   * sees the cleared state and does not send a spurious "enter". */
   nimf_mozc_apply_preedit (engine, target, output);
   nimf_mozc_apply_candidates (NIMF_MOZC (engine), target, output);
+
+  if (commit)
+    nimf_engine_emit_commit (engine, target, commit);
 }
 
 /* The helper lost its state. Keep what the user sees instead of erasing it. */
@@ -378,6 +387,7 @@ nimf_mozc_reset (NimfEngine *engine, NimfServiceIC *target)
   if (mozc->preedit->len > 0)
     nimf_mozc_send_key (engine, target, "enter");
 
+  mozc->has_candidates = FALSE;
   nimf_candidatable_hide (mozc->candidatable);
 }
 

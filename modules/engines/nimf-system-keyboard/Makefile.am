@@ -15,6 +15,25 @@ libnimf_system_keyboard_la_LDFLAGS = -avoid-version -module -no-undefined \
 	                                $(NIMF_SYSTEM_KEYBOARD_DEPS_LIBS)
 libnimf_system_keyboard_la_LIBADD  = $(top_builddir)/libnimf/libnimf.la
 
+check_PROGRAMS = test-nimf-system-keyboard
+TESTS = $(check_PROGRAMS)
+test_nimf_system_keyboard_SOURCES = \
+	test-nimf-system-keyboard.c \
+	nimf-system-keyboard.c \
+	$(top_srcdir)/libnimf/nimf-types.c \
+	$(top_srcdir)/libnimf/nimf-events.c \
+	$(top_srcdir)/libnimf/nimf-utils.c
+nodist_test_nimf_system_keyboard_SOURCES = \
+	$(top_builddir)/libnimf/nimf-enum-types.c
+test_nimf_system_keyboard_CFLAGS  = \
+	$(EXTRA_CFLAGS) \
+	-DNIMF_COMPILATION \
+	-I$(top_srcdir)/libnimf \
+	-I$(top_builddir)/libnimf \
+	-DG_LOG_DOMAIN=\"nimf\" \
+	$(NIMF_SYSTEM_KEYBOARD_DEPS_CFLAGS)
+test_nimf_system_keyboard_LDADD   = $(NIMF_SYSTEM_KEYBOARD_DEPS_LIBS)
+
 DISTCLEANFILES = Makefile.in
 
 install-data-hook:

@@ -22,6 +22,8 @@
 #include <nimf.h>
 #include <anthy/anthy.h>
 #include <glib/gi18n.h>
+#include <math.h>
+#include <string.h>
 
 #define NIMF_TYPE_ANTHY             (nimf_anthy_get_type ())
 #define NIMF_ANTHY(obj)             (G_TYPE_CHECK_INSTANCE_CAST ((obj), NIMF_TYPE_ANTHY, NimfAnthy))
@@ -59,6 +61,7 @@ struct _NimfAnthy
   gint             current_page;
   gint             n_pages;
   gint            *selections;
+  gint             n_selections;
 };
 
 struct _NimfAnthyClass
@@ -467,19 +470,36 @@ nimf_anthy_update_preedit_state (NimfEngine    *engine,
 }
 
 static void
+nimf_anthy_clear_conversion (NimfAnthy *anthy)
+{
+  if (anthy->selections && anthy->n_selections > 0)
+    memset (anthy->selections, 0, anthy->n_selections * sizeof (gint));
+
+  anthy_reset_context (anthy->context);
+  anthy->current_segment = 0;
+  anthy->current_page = 0;
+  anthy->n_pages = 0;
+}
+
+static void
 nimf_anthy_emit_commit (NimfEngine    *engine,
                         NimfServiceIC *target)
 {
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
   NimfAnthy *anthy = NIMF_ANTHY (engine);
-  struct anthy_conv_stat conv_stat;
+  struct anthy_conv_stat conv_stat = { 0 };
   gint i;
 
-  anthy_get_stat (anthy->context, &conv_stat);
+  if (anthy_get_stat (anthy->context, &conv_stat) < 0)
+    conv_stat.nr_segment = 0;
 
   for (i = 0; i < conv_stat.nr_segment; i++)
-    anthy_commit_segment (anthy->context, i, anthy->selections[i]);
+  {
+    gint sel = (anthy->selections && i < anthy->n_selections) ?
+               anthy->selections[i] : 0;
+    anthy_commit_segment (anthy->context, i, sel);
+  }
 
   if (anthy->preedit->len > 0)
   {
@@ -502,13 +522,10 @@ nimf_anthy_reset (NimfEngine    *engine,
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
   NimfAnthy *anthy = NIMF_ANTHY (engine);
-  struct anthy_conv_stat conv_stat;
 
-  anthy_get_stat (anthy->context, &conv_stat);
   nimf_candidatable_hide (anthy->candidatable);
   nimf_anthy_emit_commit (engine, target);
-  memset (anthy->selections, 0, conv_stat.nr_segment * sizeof (gint));
-  anthy_reset_context (anthy->context);
+  nimf_anthy_clear_conversion (anthy);
 }
 
 void
@@ -543,7 +560,7 @@ nimf_anthy_convert_preedit_text (NimfEngine    *engine,
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
   NimfAnthy *anthy = NIMF_ANTHY (engine);
-  struct anthy_conv_stat conv_stat;
+  struct anthy_conv_stat conv_stat = { 0 };
   gint i;
   gint offset  = 0;
   gint end_pos = 0;
@@ -551,11 +568,19 @@ nimf_anthy_convert_preedit_text (NimfEngine    *engine,
   gint current_segment_len = 0;
 
   g_string_assign (anthy->preedit, "");
-  anthy_get_stat (anthy->context, &conv_stat);
+  if (anthy_get_stat (anthy->context, &conv_stat) < 0)
+    conv_stat.nr_segment = 0;
 
   for (i = 0; i < conv_stat.nr_segment; i++)
   {
-    anthy_get_segment (anthy->context, i, anthy->selections[i], anthy->buffer, NIMF_ANTHY_BUFFER_SIZE);
+    gint sel = (anthy->selections && i < anthy->n_selections) ?
+               anthy->selections[i] : 0;
+
+    if (anthy_get_segment (anthy->context, i, sel,
+                           anthy->buffer, NIMF_ANTHY_BUFFER_SIZE) < 0)
+      continue;
+
+    anthy->buffer[NIMF_ANTHY_BUFFER_SIZE - 1] = '\0';
     len = g_utf8_strlen (anthy->buffer, -1);
     end_pos += len;
 
@@ -572,11 +597,11 @@ nimf_anthy_convert_preedit_text (NimfEngine    *engine,
   anthy->preedit_attrs[0]->end_index = end_pos;
   anthy->preedit_attrs[1]->start_index = offset;
   anthy->preedit_attrs[1]->end_index = offset + current_segment_len;
-  nimf_anthy_update_preedit_state (engine, target, anthy->preedit->str,
-                                   g_utf8_strlen (anthy->preedit->str, -1));
-
+  /* Update byte cursor before update_preedit_state reads it for auxiliary text. */
   anthy->preedit_offset = anthy->preedit->len;
   anthy->preedit_dx     = 0;
+  nimf_anthy_update_preedit_state (engine, target, anthy->preedit->str,
+                                   g_utf8_strlen (anthy->preedit->str, -1));
 }
 
 static void
@@ -603,27 +628,51 @@ nimf_anthy_update_page (NimfEngine    *engine,
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
   NimfAnthy *anthy = NIMF_ANTHY (engine);
-  struct anthy_conv_stat    conv_stat;
-  struct anthy_segment_stat segment_stat;
+  struct anthy_conv_stat    conv_stat = { 0 };
+  struct anthy_segment_stat segment_stat = { 0 };
   gint i;
+  gint sel;
+  gint page_start;
+  gint page_end;
 
-  anthy_get_stat (anthy->context, &conv_stat);
-  anthy_get_segment_stat (anthy->context, anthy->current_segment, &segment_stat);
+  if (anthy_get_stat (anthy->context, &conv_stat) < 0 ||
+      conv_stat.nr_segment <= 0 ||
+      anthy->current_segment < 0 ||
+      anthy->current_segment >= conv_stat.nr_segment ||
+      anthy_get_segment_stat (anthy->context, anthy->current_segment,
+                              &segment_stat) < 0 ||
+      segment_stat.nr_candidate <= 0)
+  {
+    anthy->n_pages = 0;
+    anthy->current_page = 0;
+    nimf_candidatable_clear (anthy->candidatable, target);
+    nimf_candidatable_hide (anthy->candidatable);
+    return;
+  }
 
   anthy->n_pages = (segment_stat.nr_candidate + 9) / 10;
+  anthy->current_page = CLAMP (anthy->current_page, 1, anthy->n_pages);
   nimf_candidatable_clear (anthy->candidatable, target);
 
-  for (i = (anthy->current_page - 1) * 10;
-       i < MIN (anthy->current_page * 10, segment_stat.nr_candidate);
-       i++)
+  page_start = (anthy->current_page - 1) * 10;
+  page_end = MIN (anthy->current_page * 10, segment_stat.nr_candidate);
+
+  for (i = page_start; i < page_end; i++)
   {
-    anthy_get_segment (anthy->context, anthy->current_segment, i,
-                       anthy->buffer, NIMF_ANTHY_BUFFER_SIZE);
+    if (anthy_get_segment (anthy->context, anthy->current_segment, i,
+                           anthy->buffer, NIMF_ANTHY_BUFFER_SIZE) < 0)
+      continue;
+
+    anthy->buffer[NIMF_ANTHY_BUFFER_SIZE - 1] = '\0';
     nimf_candidatable_append (anthy->candidatable, anthy->buffer, NULL);
   }
 
-  nimf_candidatable_select_item_by_index_in_page
-    (anthy->candidatable, anthy->selections[anthy->current_segment]);
+  sel = (anthy->selections && anthy->current_segment < anthy->n_selections) ?
+        anthy->selections[anthy->current_segment] : 0;
+  if (sel >= page_start && sel < page_end)
+    nimf_candidatable_select_item_by_index_in_page (anthy->candidatable,
+                                                    sel % 10);
+
   nimf_candidatable_set_page_values (anthy->candidatable, target,
                                      anthy->current_page, anthy->n_pages, 10);
 }
@@ -637,8 +686,17 @@ on_candidate_clicked (NimfEngine    *engine,
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
   NimfAnthy *anthy = NIMF_ANTHY (engine);
+  struct anthy_conv_stat conv_stat = { 0 };
 
-  anthy->selections[anthy->current_segment] = (anthy->current_page -1) * 10 + index;
+  if (index < 0 || anthy->current_page < 1 ||
+      anthy_get_stat (anthy->context, &conv_stat) < 0 ||
+      anthy->current_segment < 0 ||
+      anthy->current_segment >= conv_stat.nr_segment ||
+      !anthy->selections ||
+      anthy->current_segment >= anthy->n_selections)
+    return;
+
+  anthy->selections[anthy->current_segment] = (anthy->current_page - 1) * 10 + index;
   nimf_anthy_convert_preedit_text (engine, target);
 }
 
@@ -649,7 +707,10 @@ nimf_anthy_page_end (NimfEngine *engine, NimfServiceIC *target)
 
   NimfAnthy *anthy = NIMF_ANTHY (engine);
 
-  if (anthy->current_page == anthy->n_pages)
+  if (anthy->n_pages <= 0)
+    return;
+
+  if (anthy->current_page >= anthy->n_pages)
   {
     nimf_candidatable_select_last_item_in_page (anthy->candidatable);
     return;
@@ -666,6 +727,9 @@ nimf_anthy_page_up (NimfEngine *engine, NimfServiceIC *target)
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
   NimfAnthy *anthy = NIMF_ANTHY (engine);
+
+  if (anthy->n_pages <= 0)
+    return FALSE;
 
   if (anthy->current_page <= 1)
   {
@@ -687,6 +751,9 @@ nimf_anthy_page_home (NimfEngine *engine, NimfServiceIC *target)
 
   NimfAnthy *anthy = NIMF_ANTHY (engine);
 
+  if (anthy->n_pages <= 0)
+    return;
+
   if (anthy->current_page <= 1)
   {
     nimf_candidatable_select_first_item_in_page (anthy->candidatable);
@@ -705,7 +772,10 @@ nimf_anthy_page_down (NimfEngine *engine, NimfServiceIC *target)
 
   NimfAnthy *anthy = NIMF_ANTHY (engine);
 
-  if (anthy->current_page == anthy->n_pages)
+  if (anthy->n_pages <= 0)
+    return FALSE;
+
+  if (anthy->current_page >= anthy->n_pages)
   {
     nimf_anthy_page_home (engine, target);
     return FALSE;
@@ -726,19 +796,41 @@ on_candidate_scrolled (NimfEngine    *engine,
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
   NimfAnthy *anthy = NIMF_ANTHY (engine);
+  gint target_page;
+  gint steps = 0;
 
-  if ((gint) value == nimf_anthy_get_current_page (engine))
+  if (anthy->n_pages <= 1 || isnan (value))
     return;
 
-  while (anthy->n_pages > 1)
+  if (value <= 1.0)
+    target_page = 1;
+  else if (value >= (gdouble) anthy->n_pages)
+    target_page = anthy->n_pages;
+  else
+    target_page = (gint) value;
+
+  if (target_page == nimf_anthy_get_current_page (engine))
+    return;
+
+  while (anthy->n_pages > 1 && steps < anthy->n_pages)
   {
-    gint d = (gint) value - nimf_anthy_get_current_page (engine);
+    gint current_page = nimf_anthy_get_current_page (engine);
+    gint d = target_page - current_page;
+    gboolean moved;
 
     if (d > 0)
-      nimf_anthy_page_down (engine, target);
+      moved = nimf_anthy_page_down (engine, target);
     else if (d < 0)
-      nimf_anthy_page_up (engine, target);
-    else if (d == 0)
+      moved = nimf_anthy_page_up (engine, target);
+    else
+      break;
+
+    steps++;
+
+    if (!moved)
+      break;
+
+    if (ABS (target_page - nimf_anthy_get_current_page (engine)) >= ABS (d))
       break;
   }
 }
@@ -750,13 +842,18 @@ nimf_anthy_update_candidate (NimfEngine    *engine,
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
   NimfAnthy *anthy = NIMF_ANTHY (engine);
-  struct anthy_conv_stat conv_stat;
+  struct anthy_conv_stat conv_stat = { 0 };
 
-  anthy_get_stat (anthy->context, &conv_stat);
+  if (anthy_get_stat (anthy->context, &conv_stat) < 0)
+    conv_stat.nr_segment = 0;
 
-  if (conv_stat.nr_segment > 0)
+  if (conv_stat.nr_segment > 0 &&
+      anthy->current_segment >= 0 &&
+      anthy->current_segment < conv_stat.nr_segment)
   {
-    anthy->current_page = 1;
+    gint sel = (anthy->selections && anthy->current_segment < anthy->n_selections) ?
+               anthy->selections[anthy->current_segment] : 0;
+    anthy->current_page = (sel >= 0 ? sel / 10 : 0) + 1;
     nimf_anthy_update_page (engine, target);
   }
   else
@@ -769,6 +866,13 @@ nimf_anthy_update_candidate (NimfEngine    *engine,
       anthy->current_page = 0;
     }
   }
+}
+
+static gboolean
+is_romaji_consonant (char c)
+{
+  return g_ascii_islower (c) &&
+         !(c == 'a' || c == 'e' || c == 'i' || c == 'o' || c == 'u' || c == 'n');
 }
 
 static gboolean
@@ -814,7 +918,7 @@ nimf_anthy_filter_event_romaji (NimfEngine    *engine,
         char a = anthy->preedit->str[anthy->preedit_offset + anthy->preedit_dx - 2];
         char b = anthy->preedit->str[anthy->preedit_offset + anthy->preedit_dx - 1];
 
-        if (a != 'n' && a == b)
+        if (is_romaji_consonant (a) && a == b)
         {
           g_string_erase  (anthy->preedit, anthy->preedit_offset + anthy->preedit_dx - 2, 1);
           g_string_insert (anthy->preedit, anthy->preedit_offset + anthy->preedit_dx - 2, "っ");
@@ -858,8 +962,12 @@ nimf_anthy_preedit_offset_has_suffix (NimfAnthy *anthy, const gchar *suffix)
 
   gint len = strlen (suffix);
 
-  return !!g_strstr_len (anthy->preedit->str + anthy->preedit_offset - len,
-                         len, suffix);
+  if (len <= 0 || anthy->preedit_offset < len ||
+      anthy->preedit_offset > (gint) anthy->preedit->len)
+    return FALSE;
+
+  return memcmp (anthy->preedit->str + anthy->preedit_offset - len,
+                 suffix, len) == 0;
 }
 
 static gboolean
@@ -1073,25 +1181,28 @@ nimf_anthy_convert_to (NimfAnthy *anthy, int candidate_type)
 {
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
-  struct   anthy_conv_stat conv_stat;
+  struct   anthy_conv_stat conv_stat = { 0 };
   GString *string;
   gint     i;
 
+  anthy_reset_context (anthy->context);
   anthy_set_string (anthy->context, anthy->preedit->str);
-  anthy_get_stat (anthy->context, &conv_stat);
+  if (anthy_get_stat (anthy->context, &conv_stat) < 0)
+    conv_stat.nr_segment = 0;
   string = g_string_new ("");
   memset (anthy->buffer, 0, NIMF_ANTHY_BUFFER_SIZE);
 
   for (i = 0; i < conv_stat.nr_segment; i++)
   {
-    anthy_get_segment (anthy->context, i, candidate_type,
-                       anthy->buffer, NIMF_ANTHY_BUFFER_SIZE);
+    if (anthy_get_segment (anthy->context, i, candidate_type,
+                           anthy->buffer, NIMF_ANTHY_BUFFER_SIZE) < 0)
+      continue;
+
+    anthy->buffer[NIMF_ANTHY_BUFFER_SIZE - 1] = '\0';
     g_string_append (string, anthy->buffer);
   }
 
-  anthy->preedit_offset = anthy->preedit->len;
-  anthy->preedit_dx     = 0;
-
+  anthy_reset_context (anthy->context);
   return g_string_free (string, FALSE);
 }
 
@@ -1134,6 +1245,7 @@ nimf_anthy_filter_event (NimfEngine    *engine,
       case NIMF_KEY_KP_Enter:
         nimf_candidatable_hide (anthy->candidatable);
         nimf_anthy_emit_commit (engine, target);
+        nimf_anthy_clear_conversion (anthy);
         return TRUE;
       case NIMF_KEY_Up:
       case NIMF_KEY_KP_Up:
@@ -1164,9 +1276,12 @@ nimf_anthy_filter_event (NimfEngine    *engine,
         }
         else
         {
-          struct anthy_conv_stat conv_stat;
+          struct anthy_conv_stat conv_stat = { 0 };
 
-          anthy_get_stat (anthy->context, &conv_stat);
+          if (anthy_get_stat (anthy->context, &conv_stat) < 0 ||
+              conv_stat.nr_segment <= 0)
+            return TRUE;
+
           anthy->current_segment = conv_stat.nr_segment - 1;
         }
 
@@ -1176,9 +1291,11 @@ nimf_anthy_filter_event (NimfEngine    *engine,
       case NIMF_KEY_Right:
       case NIMF_KEY_KP_Right:
         {
-          struct anthy_conv_stat conv_stat;
+          struct anthy_conv_stat conv_stat = { 0 };
 
-          anthy_get_stat (anthy->context, &conv_stat);
+          if (anthy_get_stat (anthy->context, &conv_stat) < 0 ||
+              conv_stat.nr_segment <= 0)
+            return TRUE;
 
           if (anthy->current_segment < conv_stat.nr_segment - 1)
             anthy->current_segment++;
@@ -1230,7 +1347,7 @@ nimf_anthy_filter_event (NimfEngine    *engine,
           if (anthy->current_page < 1)
             break;
 
-          struct anthy_segment_stat segment_stat;
+          struct anthy_segment_stat segment_stat = { 0 };
           gint i, n;
 
           if (event->key.keyval >= NIMF_KEY_0 &&
@@ -1244,9 +1361,9 @@ nimf_anthy_filter_event (NimfEngine    *engine,
 
           i = (anthy->current_page - 1) * 10 + n;
 
-          anthy_get_segment_stat (anthy->context, anthy->current_segment, &segment_stat);
-
-          if (i < MIN (anthy->current_page * 10, segment_stat.nr_candidate))
+          if (anthy_get_segment_stat (anthy->context, anthy->current_segment,
+                                      &segment_stat) >= 0 &&
+              i < MIN (anthy->current_page * 10, segment_stat.nr_candidate))
           {
             on_candidate_clicked (engine, target, NULL, n);
             nimf_anthy_update_candidate (engine, target);
@@ -1255,10 +1372,12 @@ nimf_anthy_filter_event (NimfEngine    *engine,
         return TRUE;
       case NIMF_KEY_Escape:
         nimf_candidatable_hide (anthy->candidatable);
+        nimf_anthy_clear_conversion (anthy);
         nimf_anthy_update_preedit_text (engine, target);
         return TRUE;
       default:
         nimf_candidatable_hide (anthy->candidatable);
+        nimf_anthy_clear_conversion (anthy);
         nimf_anthy_update_preedit_text (engine, target);
         break;
     }
@@ -1273,8 +1392,9 @@ nimf_anthy_filter_event (NimfEngine    *engine,
       converted = nimf_anthy_convert_to (anthy, NTH_HIRAGANA_CANDIDATE);
 
       g_string_assign (anthy->preedit, converted);
-      nimf_anthy_update_preedit_state (engine, target, anthy->preedit->str,
-                                       g_utf8_strlen (anthy->preedit->str, -1));
+      anthy->preedit_offset = anthy->preedit->len;
+      anthy->preedit_dx     = 0;
+      nimf_anthy_update_preedit_text (engine, target);
       g_free (converted);
 
       return TRUE;
@@ -1286,16 +1406,18 @@ nimf_anthy_filter_event (NimfEngine    *engine,
       converted = nimf_anthy_convert_to (anthy, NTH_KATAKANA_CANDIDATE);
 
       g_string_assign (anthy->preedit, converted);
-      nimf_anthy_update_preedit_state (engine, target, anthy->preedit->str,
-                                       g_utf8_strlen (anthy->preedit->str, -1));
+      anthy->preedit_offset = anthy->preedit->len;
+      anthy->preedit_dx     = 0;
+      nimf_anthy_update_preedit_text (engine, target);
       g_free (converted);
 
       return TRUE;
     }
   }
 
-  if ((event->key.state & NIMF_MODIFIER_MASK) == NIMF_CONTROL_MASK ||
-      (event->key.state & NIMF_MODIFIER_MASK) == (NIMF_CONTROL_MASK | NIMF_MOD2_MASK))
+  if (event->key.state & (NIMF_CONTROL_MASK | NIMF_MOD1_MASK |
+                          NIMF_MOD4_MASK | NIMF_SUPER_MASK |
+                          NIMF_HYPER_MASK | NIMF_META_MASK))
     return FALSE;
 
   if (event->key.keyval == NIMF_KEY_space)
@@ -1306,17 +1428,28 @@ nimf_anthy_filter_event (NimfEngine    *engine,
       return FALSE;
     }
 
-    anthy->current_segment = 0;
-    struct anthy_conv_stat conv_stat;
+    struct anthy_conv_stat conv_stat = { 0 };
 
     if (anthy->n_input_mode == COMMON)
       nimf_anthy_replace_last_n (anthy);
 
+    anthy_reset_context (anthy->context);
     anthy_set_string (anthy->context, anthy->preedit->str);
-    anthy_get_stat (anthy->context, &conv_stat);
+    if (anthy_get_stat (anthy->context, &conv_stat) < 0 ||
+        conv_stat.nr_segment <= 0)
+    {
+      nimf_anthy_clear_conversion (anthy);
+      nimf_candidatable_hide (anthy->candidatable);
+      return TRUE;
+    }
+
     anthy->current_segment = conv_stat.nr_segment - 1;
-    anthy->selections = g_realloc_n (anthy->selections, conv_stat.nr_segment,
-                                     sizeof (gint));
+    if (conv_stat.nr_segment > anthy->n_selections)
+    {
+      anthy->selections = g_realloc_n (anthy->selections, conv_stat.nr_segment,
+                                       sizeof (gint));
+      anthy->n_selections = conv_stat.nr_segment;
+    }
     memset (anthy->selections, 0, conv_stat.nr_segment * sizeof (gint));
 
     nimf_anthy_convert_preedit_text (engine, target);
@@ -1332,18 +1465,20 @@ nimf_anthy_filter_event (NimfEngine    *engine,
     return TRUE;
   }
 
-  if (event->key.keyval == NIMF_KEY_Return)
+  if (event->key.keyval == NIMF_KEY_Return ||
+      event->key.keyval == NIMF_KEY_KP_Enter)
   {
     if (anthy->preedit->len > 0)
     {
       if (anthy->n_input_mode == COMMON)
         nimf_anthy_replace_last_n (anthy);
 
+      /* Return directly so update_preedit_text does not fire after preedit-end. */
       nimf_anthy_reset (engine, target);
-      retval = TRUE;
+      return TRUE;
     }
 
-    retval = FALSE;
+    return FALSE;
   }
   else if (event->key.keyval == NIMF_KEY_BackSpace)
   {
@@ -1537,6 +1672,7 @@ nimf_anthy_init (NimfAnthy *anthy)
   anthy->preedit_attrs[1] = nimf_preedit_attr_new (NIMF_PREEDIT_ATTR_HIGHLIGHT, 0, 0);
   anthy->preedit_attrs[2] = NULL;
   anthy->selections = g_malloc0_n (16, sizeof (gint));
+  anthy->n_selections = 16;
 
   if (nimf_anthy_romaji)
   {
@@ -1599,10 +1735,15 @@ nimf_anthy_finalize (GObject *object)
   g_free (anthy->method);
   g_object_unref (anthy->settings);
 
+  if (anthy->context)
+  {
+    anthy_release_context (anthy->context);
+    anthy->context = NULL;
+  }
+
   if (--nimf_anthy_ref_count == 0)
   {
     nimf_anthy_romaji = NULL;
-    anthy_release_context (anthy->context);
     anthy_quit ();
   }
 

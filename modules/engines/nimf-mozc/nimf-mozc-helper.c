@@ -154,10 +154,21 @@ helper_read_line (NimfMozcHelper *helper)
       continue;
     }
 
+    g_autoptr(GError) error = NULL;
+
     n_read = g_pollable_input_stream_read_nonblocking (stream, chunk,
                                                        sizeof (chunk),
-                                                       NULL, NULL);
-    if (n_read <= 0)
+                                                       NULL, &error);
+    if (n_read < 0)
+    {
+      if (g_error_matches (error, G_IO_ERROR, G_IO_ERROR_WOULD_BLOCK))
+        continue;
+
+      helper_lost (helper, error ? error->message : "read failed");
+      return NULL;
+    }
+
+    if (n_read == 0)
     {
       helper_lost (helper, "the process exited");
       return NULL;

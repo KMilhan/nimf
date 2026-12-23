@@ -77,7 +77,7 @@ nimf_mozc_key_to_tokens (guint32 keyval, guint32 state)
   gchar   *key;
   gboolean is_printable = keyval > NIMF_KEY_space && keyval <= NIMF_KEY_asciitilde;
 
-  if (state & (NIMF_SUPER_MASK | NIMF_HYPER_MASK | NIMF_META_MASK))
+  if (state & (NIMF_MOD4_MASK | NIMF_SUPER_MASK | NIMF_HYPER_MASK | NIMF_META_MASK))
     return NULL;
 
   if (keyval == NIMF_KEY_ISO_Left_Tab)

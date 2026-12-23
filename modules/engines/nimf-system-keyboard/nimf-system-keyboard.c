@@ -90,11 +90,17 @@ nimf_system_keyboard_init (NimfSystemKeyboard *keyboard)
   keyboard->preedit_attrs[0] = nimf_preedit_attr_new (NIMF_PREEDIT_ATTR_UNDERLINE, 0, 0);
   keyboard->preedit_attrs[1] = NULL;
   keyboard->xkb_context = xkb_context_new (XKB_CONTEXT_NO_FLAGS);
+  if (!keyboard->xkb_context)
+  {
+    g_warning ("xkb compose is disabled");
+    return;
+  }
 
-  keyboard->xkb_compose_table =
-    xkb_compose_table_new_from_locale (keyboard->xkb_context,
-                                       setlocale (LC_CTYPE, NULL),
-                                       XKB_COMPOSE_COMPILE_NO_FLAGS);
+  const char *locale = setlocale (LC_CTYPE, NULL);
+  if (locale)
+    keyboard->xkb_compose_table =
+      xkb_compose_table_new_from_locale (keyboard->xkb_context, locale,
+                                         XKB_COMPOSE_COMPILE_NO_FLAGS);
   if (!keyboard->xkb_compose_table)
     keyboard->xkb_compose_table =
       xkb_compose_table_new_from_locale (keyboard->xkb_context, "C",
@@ -109,6 +115,8 @@ nimf_system_keyboard_init (NimfSystemKeyboard *keyboard)
   keyboard->xkb_compose_state =
     xkb_compose_state_new (keyboard->xkb_compose_table,
                            XKB_COMPOSE_STATE_NO_FLAGS);
+  if (!keyboard->xkb_compose_state)
+    g_warning ("xkb compose is disabled");
 }
 
 static void
@@ -188,7 +196,7 @@ nimf_system_keyboard_reset (NimfEngine    *engine,
 
   NimfSystemKeyboard *keyboard = NIMF_SYSTEM_KEYBOARD (engine);
 
-  if (G_UNLIKELY (!keyboard->xkb_compose_table))
+  if (G_UNLIKELY (!keyboard->xkb_compose_state))
     return;
 
   xkb_compose_state_reset (keyboard->xkb_compose_state);
