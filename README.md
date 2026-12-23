@@ -1,168 +1,87 @@
-# Nimf Input Method Framework
+# Nimf
 
-[![Build Status](https://github.com/KMilhan/nimf/actions/workflows/build.yml/badge.svg?branch=master)](https://github.com/KMilhan/nimf/actions/workflows/build.yml)
+[![Build](https://github.com/KMilhan/nimf/actions/workflows/build.yml/badge.svg?branch=master)](https://github.com/KMilhan/nimf/actions/workflows/build.yml)
 [![Memory safety](https://github.com/KMilhan/nimf/actions/workflows/memory.yml/badge.svg?branch=master)](https://github.com/KMilhan/nimf/actions/workflows/memory.yml)
-[![Donate Liberapay](https://liberapay.com/assets/widgets/donate.svg)](https://ko.liberapay.com/hamonikr/)
-
+[![Distribution regression](https://github.com/KMilhan/nimf/actions/workflows/regression.yml/badge.svg?branch=master)](https://github.com/KMilhan/nimf/actions/workflows/regression.yml)
 ![version](https://img.shields.io/badge/version-1.4.19-blue)
-![toolkits](https://img.shields.io/badge/GTK-3%2F4-green)
-![qt](https://img.shields.io/badge/Qt-6-green)
-![arch](https://img.shields.io/badge/arch-x86__64%20%7C%20arm64-darkblue)
-![ubuntu](https://img.shields.io/badge/Ubuntu-24.04%20%7C%2026.04-orange)
-![debian](https://img.shields.io/badge/Debian-Bookworm%2FTrixie-brown)
-![fedora](https://img.shields.io/badge/Fedora-43%2B-blue)
-![opensuse](https://img.shields.io/badge/openSUSE-Leap%2016.1-green)
-![archlinux](https://img.shields.io/badge/Arch-Rolling-blue)
 
-**🇺🇸 English** | [🇰🇷 한국어](README-ko.md)
+**English** | [한국어](README-ko.md)
 
----
+Nimf is an input method framework for typing Korean, Japanese and Chinese on Linux.
 
-Nimf is a lightweight, fast and extensible input method framework for Korean, Japanese, and Chinese.
+This repository is based on the work of the [HamoniKR Team](https://hamonikr.org), who continued the original Nimf by Hodong Kim. It starts from [hamonikr/nimf](https://github.com/hamonikr/nimf) 1.4.19 and is developed separately. HamoniKR releases do not contain the changes listed below.
 
-![nimf](docs/nimf.png)
+![Nimf settings](docs/nimf.png)
 
-## 📋 Table of Contents
+## Changes since HamoniKR 1.4.19
 
-- [About](#-about)
-- [Key Features](#-key-features) 
-- [Installation](#-installation)
-- [Build from Source](#-build-from-source)
-- [Contributing](#-contributing)
+- The settings window, candidate window and preedit window use GTK4.
+- The Wayland service supports `zwp_input_method_v2` and falls back to `zwp_input_method_v1`.
+- An IBus engine reaches apps that accept input only through GNOME, such as JetBrains IDEs in Wayland mode.
+- Mozc is available as a second Japanese engine.
+- The tray icon uses StatusNotifierItem over D-Bus and no longer needs `libayatana-appindicator`.
+- The GTK2 and Qt5 input modules are gone.
 
-## 🎯 About
+## What it supports
 
-Nimf is maintained by the **HamoniKR Team** as a continuation of the original nimf project. This fork ensures the sustainability of this essential input method framework for Korean and multilingual text input on Linux systems.
+| Language | Engine | Notes |
+|---|---|---|
+| Korean | `libhangul` | Dubeolsik, Sebeolsik and custom layouts |
+| Japanese | `anthy-unicode` or `anthy` | |
+| Japanese | Mozc | Off by default. Install `mozc_emacs_helper` (`emacs-mozc-bin` on Debian and Ubuntu), then turn Mozc on in `nimf-settings`. |
+| Chinese | `librime` | Traditional and simplified |
 
-### What's New
-- **GTK4 UI and client stack**: `nimf-settings`, `nimf-candidate`, and `nimf-preedit-window` use GTK4; client modules support GTK3, GTK4, Qt6, and IBus
-- **Pure D-Bus tray indicator**: `nimf-indicator` speaks `org.kde.StatusNotifierItem` and `com.canonical.dbusmenu` directly over GDBus
-- **Wayland input-method v2**: supports `zwp_input_method_v2` and `zwp_virtual_keyboard_v1`, with fallback to `zwp_input_method_v1`
-- **XKB modernization**: uses `libxkbregistry` and `libxkbfile` instead of `libxklavier`
-- **Default engines**: Korean (libhangul), Japanese (anthy / mozc), and Chinese (librime); legacy m17n is disabled
+Nimf works on X11 and Wayland. It has input modules for GTK3, GTK4 and Qt6, an IBus engine, and an XIM server for other X11 programs.
 
-## ⚡ Key Features
+The old m17n engine is not built by default and is not tested.
 
-### 🌐 **Multilingual Input Support**
-- **Korean**: Hangul input with `libhangul` (Dubeolsik, Sebeolsik, and custom layouts)
-- **Japanese**: Hiragana, katakana, and kanji input with `anthy-unicode` / `anthy`, plus optional Mozc via `mozc_emacs_helper`
-- **Chinese**: Traditional and simplified Chinese with `librime` (`RimeApi`)
-- **Legacy m17n**: Available only with `--enable-nimf-m17n`; excluded from default support and validation
+## Installation
 
-### 🖥️ **Platform Support**
-- **Toolkits**: GTK3, GTK4, Qt6, IBus
-- **Display Protocols**: X11 and Wayland (`zwp_input_method_v2` and `v1`)
-- **Desktop Environments**: GNOME, KDE, XFCE, wlroots compositors, and others
+This repository has no binary releases yet, so you build Nimf yourself. The `install` script and the packages on the HamoniKR release page install HamoniKR's version, without the changes above.
 
-### 🚀 **Performance & Usability**
-- **Low overhead**: Small daemon footprint and fast startup
-- **Desktop integration**: StatusNotifierItem system tray indicator and GTK4 settings application
-- **Configurable**: Keyboard layouts, XKB options, and per-engine preferences
+### Build a package
 
-### 📦 **Supported Platforms**
-
-| Architecture | Distributions |
-|--------------|---------------|
-| **x86_64** | Ubuntu 24.04 / 26.04, Debian 12 / 13, Fedora 43+, openSUSE Leap 16.1, Arch Linux |
-| **arm64** | Ubuntu 24.04 / 26.04, Debian 12 / 13, Fedora 43+, openSUSE Leap 16.1, Arch Linux |
-
-## 🚀 Installation
-
-### Automatic Installation (Recommended)
-
-Install the latest version with a single command on all supported distributions:
+The build script needs Podman. It builds in a container and writes the package to `dist/<target>/`.
 
 ```bash
-# Using curl
-curl -fsSL https://raw.githubusercontent.com/hamonikr/nimf/master/install | sudo bash
-
-# Or using wget  
-wget -qO- https://raw.githubusercontent.com/hamonikr/nimf/master/install | sudo -E bash -
+git clone --recurse-submodules https://github.com/KMilhan/nimf
+cd nimf
+./scripts/build-docker.sh ubuntu.2404
 ```
 
-**This script automatically:**
-- ✅ Detects your distribution and installs the appropriate package
-- ✅ **Handles ibus conflicts** (disables ibus-daemon if present)  
-- ✅ Configures environment variables for all desktop environments
-- ✅ Sets Nimf as the default input method
+| Distribution | x86_64 target | arm64 target |
+|---|---|---|
+| Ubuntu 22.04 | `ubuntu.2204` | |
+| Ubuntu 24.04 | `ubuntu.2404` | `ubuntu.2404.arm64` |
+| Ubuntu 26.04 | `ubuntu.2604` | `ubuntu.2604.arm64` |
+| Debian 12 | `debian.bookworm` | `debian.bookworm.arm64` |
+| Debian 13 | `debian.trixie` | `debian.trixie.arm64` |
+| Fedora (latest) | `fedora.latest` | `fedora.latest.arm64` |
+| openSUSE Leap 16.1 | `opensuse` | `opensuse.arm64` |
 
-### Manual Installation
+The [regression tests](tests/regression/README.md) cover x86_64 only. To build an arm64 target on an x86_64 machine, run `./scripts/setup-multiarch.sh` once first.
 
-For advanced users who prefer manual installation, download the appropriate package from [Releases](https://github.com/hamonikr/nimf/releases) and install using your distribution's package manager.
+Install the package that matches your distribution:
 
-**Examples:**
 ```bash
-# Ubuntu/Debian
-sudo dpkg -i nimf_*.deb && sudo apt-get install -f
+# Ubuntu, Debian
+sudo apt install ./dist/ubuntu.2404/nimf_*.deb
 
-# Fedora/RHEL  
-sudo dnf install nimf-*.rpm
-
-# Arch Linux
-sudo pacman -U nimf-*.pkg.tar.zst
+# Fedora
+sudo dnf install ./dist/fedora.latest/nimf-[0-9]*.x86_64.rpm
 
 # openSUSE
-sudo zypper install nimf-*.rpm
+sudo zypper install ./dist/opensuse/nimf-[0-9]*.x86_64.rpm
 ```
 
-**Note**: Manual installation requires additional configuration steps. The automatic installation script above is recommended for most users.
+On Arch Linux, build from source as described below. The `arch` target and `PKGBUILD` download HamoniKR's release instead of this repository.
 
-## ⚙️ Configuration
+### Build from source
 
-### GNOME Desktop Environment
-
-On GNOME desktops (especially Fedora), you may need to install the **AppIndicator extension** to see the Nimf system tray icon:
+Install the dependencies for your distribution from [BUILD.md](BUILD.md), then run:
 
 ```bash
-# Fedora/RHEL
-sudo dnf install gnome-shell-extension-appindicator
-
-# Ubuntu/Debian
-sudo apt install gnome-shell-extension-appindicator
-
-# Arch Linux
-sudo pacman -S gnome-shell-extension-appindicator
-```
-
-After installation:
-1. Log out and log back in (or restart GNOME Shell with `Alt+F2` → `r`)
-2. Enable the extension in **GNOME Extensions** app or via command line:
-   ```bash
-   gnome-extensions enable appindicatorsupport@rgcjonas.gmail.com
-   ```
-3. The Nimf icon should now appear in the system tray
-
-Nimf shows its tray icon only through StatusNotifierItem. A panel without a
-StatusNotifierItem host, such as an XEmbed-only tray in i3bar or tint2, shows no
-icon. Input still works there, and `nimf-settings` opens the settings.
-
-**Reference**: [How to use Nimf in GNOME](https://nimfsoft.art/support/how-to-use-nimf-in-gnome/)
-
-### GNOME on Wayland
-
-Some Wayland native apps send input only through GNOME, which passes it to
-IBus. JetBrains IDEs in Wayland mode, Chromium, and Electron apps are examples.
-These apps ignore `GTK_IM_MODULE` and `QT_IM_MODULE`, so Nimf reaches them
-through its IBus engine (built when `ibus-1.0` is available).
-
-Add Nimf as the only input source:
-
-```bash
-gsettings set org.gnome.desktop.input-sources sources "[('ibus', 'nimf')]"
-```
-
-Or add it in **Settings → Keyboard → Input Sources → Other → Nimf**.
-
-Keep Nimf as the only input source and switch languages with Nimf hotkeys or
-the tray icon. Another GNOME input source next to Nimf adds a second switching
-layer, and keys stop reaching Nimf while that source is active.
-
-## 🔧 Build from Source
-
-### Quick Start
-
-```bash
-git clone --recurse-submodules https://github.com/hamonikr/nimf
+git clone --recurse-submodules https://github.com/KMilhan/nimf
 cd nimf
 NOCONFIGURE=1 ./autogen.sh
 ./configure --prefix=/usr/local
@@ -170,52 +89,65 @@ make -j "$(nproc)"
 sudo make install
 ```
 
-### Container-based Package Building with Podman (Recommended)
+`./configure --help` lists the options, such as `--disable-x11` for a Wayland-only build.
 
-For cross-platform package building:
+## Setup
+
+On Debian and Ubuntu, run `im-config -n nimf`. The package starts Nimf when you log in.
+
+On other distributions, or after a build from source, start Nimf at login yourself. From the repository directory:
 
 ```bash
-# Build for specific distributions
-./scripts/build-docker.sh ubuntu.2604
-./scripts/build-docker.sh ubuntu.2404
-./scripts/build-docker.sh debian.trixie
-./scripts/build-docker.sh fedora.latest
-./scripts/build-docker.sh opensuse
-./scripts/build-docker.sh arch
-
-# Generated packages will be in dist/ folder
-find dist/ -name "*.deb" -o -name "*.rpm" -o -name "*.pkg.tar.*"
+mkdir -p ~/.config/autostart
+cp debian/nimf-autostart.desktop ~/.config/autostart/
 ```
 
-**📚 Detailed Documentation:**
-- **Podman builds**: [DOCKER-BUILD.md](DOCKER-BUILD.md)
-- **Source builds**: [BUILD.md](BUILD.md)
-- **Latency benchmarks**: [BENCHMARK.md](BENCHMARK.md)
-- **Platform guides**: [Wiki](https://github.com/hamonikr/nimf/wiki)
+Then set these variables in `~/.xprofile`. For a Wayland session, put them in `~/.config/environment.d/nimf.conf` instead, without `export`:
 
-## 🤝 Contributing
+```bash
+export GTK_IM_MODULE=nimf
+export QT_IM_MODULE=nimf
+export XMODIFIERS="@im=nimf"
+```
 
-### Quick Links
-- **🐛 Report Issues**: [GitHub Issues](https://github.com/hamonikr/nimf/issues)
-- **💬 Community**: [HamoniKR Community](https://hamonikr.org)  
-- **🔗 Additional Resources**: [Project Wiki](https://github.com/hamonikr/nimf/wiki)
+Log out and log in again. `Ctrl+Space`, `Shift+Space` and the `Hangul` key switch between engines. Run `nimf-settings` to change the keys, the engines and the keyboard layout.
 
-### How to Contribute
+### GNOME on Wayland
 
-1. **Fork** the repository
-2. **Create** a feature branch (`git checkout -b feature/amazing-feature`)
-3. **Commit** your changes (`git commit -m 'Add amazing feature'`)
-4. **Push** to the branch (`git push origin feature/amazing-feature`)
-5. **Open** a Pull Request
+Some Wayland apps send input only through GNOME, which passes it to IBus. JetBrains IDEs in Wayland mode, Chromium and Electron apps are examples. They ignore `GTK_IM_MODULE` and `QT_IM_MODULE`, so Nimf reaches them through its IBus engine. The engine is built when `ibus-1.0` is available.
 
-### License
+Add Nimf as the only input source:
 
-This project is licensed under the **GNU Lesser General Public License v3.0**.
+```bash
+gsettings set org.gnome.desktop.input-sources sources "[('ibus', 'nimf')]"
+```
 
-See the [LICENSE](LICENSE) file for details.
+You can also add it in **Settings → Keyboard → Input Sources → Other → Nimf**.
 
----
+Keep `ibus-daemon` installed and enabled, because these apps depend on it. HamoniKR's `install` script disables it by default. If you ran that script, restore `/usr/bin/ibus-daemon` from `/usr/bin/ibus-daemon.bak`.
 
-**Maintained by [HamoniKR Team](https://hamonikr.org)** 💙  
-*Ensuring sustainable multilingual input for the Linux ecosystem*
+Switch languages with the Nimf hotkeys or the tray icon. If you add another GNOME input source, keys do not reach Nimf while that source is active.
 
+### Tray icon
+
+The tray icon needs a panel that supports StatusNotifierItem. Without one, as in i3bar or tint2, input still works and `nimf-settings` opens the settings.
+
+GNOME needs the AppIndicator extension. The package is called `gnome-shell-extension-appindicator` on Fedora, Debian, Ubuntu and Arch Linux. Install it, log out and log in again, then turn the extension on in the GNOME Extensions app.
+
+## Documentation
+
+- [BUILD.md](BUILD.md): dependencies, configure options and debugging
+- [DOCKER-BUILD.md](DOCKER-BUILD.md): package builds with Podman (Korean)
+- [BENCHMARK.md](BENCHMARK.md): input latency compared with HamoniKR Nimf and other frameworks
+- [docs/memory-safety.md](docs/memory-safety.md): ownership rules and sanitizer checks
+- [tests/regression](tests/regression/README.md): package tests in sway and KWin
+
+## Contributing
+
+Open a pull request against `master` in this repository. If a problem also occurs in HamoniKR's release, report it to [hamonikr/nimf](https://github.com/hamonikr/nimf/issues) as well.
+
+## Credits and license
+
+Based on the work of the [HamoniKR Team](https://hamonikr.org) and the original [Nimf](https://gitlab.com/nimf-i18n/nimf) by Hodong Kim. You can support the HamoniKR Team on [Liberapay](https://liberapay.com/hamonikr/).
+
+Nimf is licensed under the GNU Lesser General Public License, version 3 or later. See [COPYING](COPYING).

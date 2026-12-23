@@ -1,266 +1,87 @@
-# 가볍고 빠른 입력기 프레임워크 nimf
+# Nimf
 
-[![Build Status](https://github.com/hamonikr/nimf/actions/workflows/build.yml/badge.svg?branch=master)](https://github.com/hamonikr/nimf/actions/workflows/build.yml)
-[![Donate Liberapay](https://liberapay.com/assets/widgets/donate.svg)](https://ko.liberapay.com/hamonikr/)
-
+[![Build](https://github.com/KMilhan/nimf/actions/workflows/build.yml/badge.svg?branch=master)](https://github.com/KMilhan/nimf/actions/workflows/build.yml)
+[![Memory safety](https://github.com/KMilhan/nimf/actions/workflows/memory.yml/badge.svg?branch=master)](https://github.com/KMilhan/nimf/actions/workflows/memory.yml)
+[![Distribution regression](https://github.com/KMilhan/nimf/actions/workflows/regression.yml/badge.svg?branch=master)](https://github.com/KMilhan/nimf/actions/workflows/regression.yml)
 ![version](https://img.shields.io/badge/version-1.4.19-blue)
-![toolkits](https://img.shields.io/badge/GTK-3%2F4-green)
-![qt](https://img.shields.io/badge/Qt-6-green)
-![arch](https://img.shields.io/badge/arch-x86__64%20%7C%20arm64-darkblue)
-![ubuntu](https://img.shields.io/badge/Ubuntu-24.04%20%7C%2026.04-orange)
-![debian](https://img.shields.io/badge/Debian-Bookworm%2FTrixie-brown)
-![fedora](https://img.shields.io/badge/Fedora-43%2B-blue)
-![opensuse](https://img.shields.io/badge/openSUSE-Leap%2016.1-green)
-![archlinux](https://img.shields.io/badge/Arch-Rolling-blue)
 
-[🇺🇸 English](README.md) | **🇰🇷 한국어**
+[English](README.md) | **한국어**
 
----
+Nimf는 리눅스에서 한국어, 일본어, 중국어를 입력하는 입력기 프레임워크입니다.
 
-이 프로젝트는 한글입력기 nimf가 더이상 [지속되기 힘든 상황](https://launchpad.net/~hodong/+archive/ubuntu/nimf)이 되었기 때문에 프로젝트의 지속적인 사용을 위해 [nimf Project](https://gitlab.com/nimf-i18n/nimf)를 포크한 프로젝트입니다.
+이 저장소는 [하모니카팀](https://hamonikr.org)의 작업을 바탕으로 합니다. 하모니카팀은 김호동 님이 만든 원래 Nimf를 이어받아 개발해 왔습니다. 이 저장소는 [hamonikr/nimf](https://github.com/hamonikr/nimf) 1.4.19에서 출발해 별도로 개발하며, 아래 변경사항은 하모니카 릴리스에 들어 있지 않습니다.
 
-하모니카 개발팀은 개방형 OS 배포에 필수적인 한글 입력기에 대한 관리가 필요하다고 생각하며 앞으로 하모니카 팀에서 직접 nimf 프로젝트를 계속 관리합니다.
+![Nimf 설정](docs/nimf-ko.png)
 
-![nimf](docs/nimf-ko.png)
+## 하모니카 1.4.19 이후 변경사항
 
-## 📋 목차
+- 설정 창, 후보 창, 조합 중인 글자를 보여 주는 창이 GTK4를 사용합니다.
+- Wayland 서비스가 `zwp_input_method_v2`를 지원하고, 없으면 `zwp_input_method_v1`을 사용합니다.
+- Wayland 모드의 JetBrains IDE처럼 GNOME을 통해서만 입력을 받는 앱을 위해 IBus 엔진을 추가했습니다.
+- 일본어 엔진으로 Mozc도 쓸 수 있습니다.
+- 트레이 아이콘이 D-Bus의 StatusNotifierItem을 직접 사용하므로 `libayatana-appindicator`가 필요 없습니다.
+- GTK2와 Qt5 입력 모듈을 제거했습니다.
 
-- [프로젝트 소개](#-프로젝트-소개)
-- [주요 변경사항](#-주요-변경사항)
-- [주요 기능](#-주요-기능)
-- [지원 플랫폼](#-지원-플랫폼)
-- [설치 방법](#-설치-방법)
-- [소스에서 빌드](#-소스에서-빌드)
-- [한글 자판 배열 추가](#-한글-자판-배열-추가)
-- [라이선스](#-라이선스)
-- [이슈 및 기여](#-이슈-및-기여)
+## 지원 범위
 
-## 🎯 프로젝트 소개
+| 언어 | 엔진 | 참고 |
+|---|---|---|
+| 한국어 | `libhangul` | 두벌식, 세벌식, 사용자 자판 |
+| 일본어 | `anthy-unicode` 또는 `anthy` | |
+| 일본어 | Mozc | 기본으로 꺼져 있습니다. `mozc_emacs_helper`(Debian, Ubuntu 패키지는 `emacs-mozc-bin`)를 설치한 뒤 `nimf-settings`에서 켭니다. |
+| 중국어 | `librime` | 번체, 간체 |
 
-Nimf는 가볍고 빠르며 확장 가능한 입력기 프레임워크입니다.
+X11과 Wayland에서 동작합니다. GTK3, GTK4, Qt6용 입력 모듈과 IBus 엔진이 있고, 그 밖의 X11 프로그램은 XIM 서버로 지원합니다.
 
-- **가벼움**: 시스템 리소스를 최소한으로 사용
-- **빠름**: 반응속도가 빠른 입력 처리
-- **확장성**: 다양한 언어와 플랫폼 지원
-- **호환성**: GTK3, GTK4, Qt6, IBus 지원
+예전 m17n 엔진은 기본 빌드에서 빠져 있으며 테스트하지 않습니다.
 
-## 🆕 주요 변경사항
+## 설치
 
-- **GTK4 기반 UI 전환**: `nimf-settings`, 후보창(`nimf-candidate`), 미리보기창(`nimf-preedit-window`)을 GTK4로 통일하고 GTK2 및 Qt5 지원을 제거
-- **순수 GDBus 트레이 인디케이터**: `libayatana-appindicator3` 없이 `org.kde.StatusNotifierItem`과 `com.canonical.dbusmenu`를 직접 구현
-- **Wayland input-method v2 지원**: `zwp_input_method_v2` 및 `zwp_virtual_keyboard_v1`을 지원하고, 필요 시 `zwp_input_method_v1`로 폴백
-- **XKB 및 빌드 현대화**: `libxklavier` 대신 `libxkbregistry`와 `libxkbfile`을 사용하고, `intltool` 대신 GNU `gettext`를 사용
-- **기본 패키지 구성**:
-  - `nimf`: 코어 + 한글(`libhangul`), 일본어(`anthy-unicode`/`anthy`, 선택 Mozc), 중국어(`librime`)
-  - m17n은 기본 지원 및 검증 대상에서 제외
-- **주요 빌드 옵션**:
-  - `--disable-gtk3`, `--disable-gtk4`, `--disable-qt6`: 클라이언트 IM 모듈 개별 비활성화
-  - 엔진 토글: `--disable-nimf-{libhangul,anthy,mozc,rime}`
-  - 기존 m17n 소스를 빌드하려면 명시적으로 `--enable-nimf-m17n` 사용
-  - `--disable-x11`: Wayland 전용 빌드
-  - 통합 옵션: `--with-im-config-data`, `--with-imsettings-data`
+이 저장소에는 아직 바이너리 릴리스가 없으므로 직접 빌드해야 합니다. `install` 스크립트와 하모니카 릴리스 페이지의 패키지는 위 변경사항이 없는 하모니카 버전을 설치합니다.
 
-## ⚡ 주요 기능
+### 패키지 빌드
 
-### 입력기 서버
-- `nimf`: 메인 입력기 데몬
-
-### 언어 엔진
-- **시스템 키보드**: 기본 키보드 입력
-- **한글 입력**: `libhangul` 기반 (두벌식, 세벌식 등)
-- **일본어 입력**: `anthy-unicode`/`anthy` 기반, 선택적으로 Mozc 지원 (`mozc_emacs_helper` 설치 후 `nimf-settings`에서 활성화, Debian/Ubuntu 패키지: `emacs-mozc-bin`)
-- **중국어 입력**: `librime` (`RimeApi`) 기반
-- **기존 m17n 엔진**: 기본 빌드와 지원 및 검증 대상에서 제외
-
-### 서비스 모듈
-- **인디케이터**: GDBus 기반 StatusNotifierItem + dbusmenu 시스템 트레이
-- **프로토콜 지원**: Wayland (`zwp_input_method_v2` 및 `v1`), XIM (IMdkit 기반)
-- **UI 구성요소**: GTK4 미리보기창, 후보창
-
-### 클라이언트 모듈
-- **GTK 지원**: GTK3, GTK4
-- **Qt 지원**: Qt6
-- **IBus 지원**: GNOME Wayland 등 IBus 경유 앱용 엔진
-
-## 🖥️ 지원 플랫폼
-
-### x86_64 아키텍처
-- Ubuntu 24.04 / 26.04
-- Debian 12 (Bookworm) / 13 (Trixie)
-- Arch Linux (Rolling)
-- Fedora 43+
-- openSUSE Leap 16.1
-
-### arm64 아키텍처
-- Ubuntu 24.04 / 26.04
-- Debian 12 (Bookworm) / 13 (Trixie)
-- Fedora 43+
-- openSUSE Leap 16.1
-- Arch Linux (Rolling)
-
-## 🚀 설치 방법
-
-### 자동 설치 (권장)
-
-한 줄 명령으로 최신 버전을 설치합니다:
+빌드 스크립트를 쓰려면 Podman이 필요합니다. 컨테이너 안에서 빌드하고 패키지를 `dist/<대상>/`에 저장합니다.
 
 ```bash
-# curl 사용
-curl -fsSL https://raw.githubusercontent.com/hamonikr/nimf/master/install | sudo bash
-
-# 또는 wget 사용
-wget -qO- https://raw.githubusercontent.com/hamonikr/nimf/master/install | sudo -E bash -
-```
-
-이 스크립트는 자동으로:
-- 배포판을 감지하고 적절한 패키지를 설치
-- **ibus 충돌을 자동 처리** (ibus-daemon이 있으면 비활성화)
-- 모든 데스크톱 환경에 환경 변수 설정
-- Nimf를 기본 입력기로 설정
-
-### 수동 설치
-
-#### Ubuntu 24.04+, Debian 12+ (amd64, arm64), LinuxMint
-
-Ubuntu 21.10 이상에서는 `ibus-daemon`이 자동 시작되어 nimf와 충돌할 수 있습니다.
-
-**방법 1: ibus 제거**
-```bash
-sudo apt purge ibus
-```
-
-**방법 2: ibus-daemon 비활성화**
-```bash
-sudo mv /usr/bin/ibus-daemon /usr/bin/ibus-daemon.bak
-```
-
-**Nimf 설치**
-```bash
-curl -fsSL https://repo.hamonikr.org/install | sudo bash
-
-sudo apt install nimf
-
-im-config -n nimf
-```
-
-m17n은 기본 패키지에서 제외됩니다. 기존 소스의 명시적 빌드 옵션은 [빌드 문서](BUILD.md)를 참고하세요.
-
-#### Arch Linux, Manjaro
-
-**방법 A: makepkg로 빌드 설치**
-```bash
-# 최신 libhangul-git 설치
-git clone https://aur.archlinux.org/libhangul-git.git
-cd libhangul-git
-makepkg -si
-
-# nimf 패키지 빌드
-git clone https://github.com/hamonikr/nimf.git
+git clone --recurse-submodules https://github.com/KMilhan/nimf
 cd nimf
-makepkg -si
-```
-
-**방법 B: 릴리스 패키지 설치**
-```bash
-# 릴리스 페이지에서 최신 패키지 다운로드 후 설치
-sudo pacman -U ./nimf-*.pkg.tar.zst
-```
-
-#### Fedora, CentOS, RedHat
-
-**릴리스(RPM)에서 설치**
-```bash
-# 릴리스 페이지에서 최신 .rpm 다운로드 후 설치
-sudo dnf install ./nimf-*.rpm
-```
-
-#### openSUSE Leap 16.1
-
-**1) nimf 저장소 GPG 키 설치**
-```bash
-wget https://github.com/hamonikr/nimf/raw/master/RPM-GPG-KEY-nimf
-sudo rpm --import RPM-GPG-KEY-nimf
-rpm -qa gpg-pubkey --qf "%{NAME}-%{VERSION}-%{RELEASE}\n" | grep e42665b8
-```
-
-**2) 패키지 설치**
-```bash
-# 릴리스 페이지에서 최신 .rpm 다운로드 후 설치
-sudo zypper install ./nimf-*.rpm
-```
-
-**3) 재부팅**
-
-### 설정
-
-필요 시 셸 프로파일에 입력기 모듈 설정을 추가합니다:
-
-```bash
-export GTK_IM_MODULE=nimf
-export QT_IM_MODULE=nimf
-export XMODIFIERS="@im=nimf"
-
-# GTK4 앱을 사용하는 경우(선택)
-export GTK4_IM_MODULE=nimf
-```
-
-#### 트레이 아이콘
-
-Nimf는 트레이 아이콘을 StatusNotifierItem으로만 표시합니다. GNOME은 AppIndicator
-확장이 필요하고, i3bar나 tint2처럼 XEmbed 트레이만 있는 패널에는 아이콘이 나오지
-않습니다. 그래도 입력은 되며, 설정은 `nimf-settings`로 엽니다.
-
-#### GNOME Wayland
-
-일부 Wayland 네이티브 앱은 입력을 GNOME에만 보내고, GNOME은 이를 IBus로
-넘깁니다. Wayland 모드의 JetBrains IDE, Chromium, Electron 앱이 그렇습니다.
-이 앱들은 `GTK_IM_MODULE`, `QT_IM_MODULE`을 쓰지 않으므로 Nimf의 IBus
-엔진(`ibus-1.0`이 있을 때 빌드됨)으로 입력합니다.
-
-입력 소스를 Nimf 하나로 지정합니다:
-
-```bash
-gsettings set org.gnome.desktop.input-sources sources "[('ibus', 'nimf')]"
-```
-
-또는 **설정 → 키보드 → 입력 소스 → 기타 → Nimf**에서 추가합니다.
-
-입력 소스는 Nimf 하나만 두고, 언어 전환은 Nimf 단축키나 트레이 아이콘으로
-합니다. 다른 GNOME 입력 소스를 함께 두면 전환 단계가 둘로 나뉘고, 그 소스가
-선택된 동안에는 키가 Nimf에 전달되지 않습니다.
-
-## 🔧 소스에서 빌드
-
-### Podman 기반 패키지 빌드 (권장)
-
-모든 지원 플랫폼에 대한 Podman 기반 빌드를 제공합니다:
-
-```bash
-git clone --recurse-submodules https://github.com/hamonikr/nimf
-cd nimf
-
-# 특정 플랫폼용 빌드
-./scripts/build-docker.sh debian.bookworm
-./scripts/build-docker.sh debian.trixie
 ./scripts/build-docker.sh ubuntu.2404
-./scripts/build-docker.sh ubuntu.2604
-./scripts/build-docker.sh fedora.latest
-./scripts/build-docker.sh opensuse
-./scripts/build-docker.sh arch
-
-# 생성된 패키지는 dist/ 폴더에 위치
-find dist/ -name "*.deb" -o -name "*.rpm" -o -name "*.pkg.tar.*"
 ```
 
-자세한 Podman 빌드 방법은 [DOCKER-BUILD.md](DOCKER-BUILD.md)를 참고하세요.
+| 배포판 | x86_64 대상 | arm64 대상 |
+|---|---|---|
+| Ubuntu 22.04 | `ubuntu.2204` | |
+| Ubuntu 24.04 | `ubuntu.2404` | `ubuntu.2404.arm64` |
+| Ubuntu 26.04 | `ubuntu.2604` | `ubuntu.2604.arm64` |
+| Debian 12 | `debian.bookworm` | `debian.bookworm.arm64` |
+| Debian 13 | `debian.trixie` | `debian.trixie.arm64` |
+| Fedora (최신) | `fedora.latest` | `fedora.latest.arm64` |
+| openSUSE Leap 16.1 | `opensuse` | `opensuse.arm64` |
 
-### 소스 빌드
+[회귀 테스트](tests/regression/README.md)는 x86_64만 다룹니다. x86_64 컴퓨터에서 arm64 대상을 빌드하려면 먼저 `./scripts/setup-multiarch.sh`를 한 번 실행합니다.
 
-배포판별 패키지 생성 방법은 [BUILD.md](BUILD.md)를 참고하세요.
+배포판에 맞는 패키지를 설치합니다.
 
-**소스에서 빌드(요약):**
 ```bash
-git clone --recurse-submodules https://github.com/hamonikr/nimf
+# Ubuntu, Debian
+sudo apt install ./dist/ubuntu.2404/nimf_*.deb
+
+# Fedora
+sudo dnf install ./dist/fedora.latest/nimf-[0-9]*.x86_64.rpm
+
+# openSUSE
+sudo zypper install ./dist/opensuse/nimf-[0-9]*.x86_64.rpm
+```
+
+Arch Linux에서는 아래 방법으로 소스에서 빌드합니다. `arch` 대상과 `PKGBUILD`는 이 저장소가 아니라 하모니카 릴리스를 내려받습니다.
+
+### 소스에서 빌드
+
+[BUILD.md](BUILD.md)에서 배포판에 맞는 의존성을 설치한 뒤 실행합니다.
+
+```bash
+git clone --recurse-submodules https://github.com/KMilhan/nimf
 cd nimf
 NOCONFIGURE=1 ./autogen.sh
 ./configure --prefix=/usr/local
@@ -268,34 +89,52 @@ make -j "$(nproc)"
 sudo make install
 ```
 
-**주요 설정 옵션:**
-- `--disable-gtk3`, `--disable-gtk4`, `--disable-qt6`: 클라이언트 IM 모듈 비활성화
-- `--disable-nimf-libhangul`, `--disable-nimf-anthy`, `--disable-nimf-mozc`, `--disable-nimf-rime`
-- `--enable-nimf-m17n`: 기본 지원 대상이 아닌 기존 m17n 엔진 빌드
-- `--disable-x11`: X11 제외(Wayland 전용)
-- `--with-im-config-data`, `--with-imsettings-data`: 통합 데이터 설치
+`./configure --help`에서 전체 옵션을 볼 수 있습니다. 예를 들어 `--disable-x11`은 Wayland 전용으로 빌드합니다.
 
-### 릴리즈 관리
+## 설정
 
-버전 관리를 위한 릴리즈 스크립트 사용:
+Debian과 Ubuntu에서는 `im-config -n nimf`를 실행합니다. 로그인하면 패키지가 Nimf를 자동으로 시작합니다.
+
+다른 배포판을 쓰거나 소스에서 빌드했다면 로그인할 때 Nimf가 시작되도록 직접 등록합니다. 저장소 디렉터리에서 실행합니다.
 
 ```bash
-# 패치 버전 증가 (자동)
-./scripts/release.sh -y
-
-# 마이너 버전 증가  
-./scripts/release.sh minor
-
-# 메이저 버전 증가
-./scripts/release.sh major
+mkdir -p ~/.config/autostart
+cp debian/nimf-autostart.desktop ~/.config/autostart/
 ```
 
-스크립트가 자동으로:
-- `configure.ac`, `PKGBUILD`, `nimf.spec`, `debian/changelog`의 버전 업데이트
-- 커밋 및 태그 생성
-- GitHub Actions 릴리즈 워크플로우 트리거를 위한 푸시
+그리고 `~/.xprofile`에 다음 변수를 설정합니다. Wayland 세션에서는 `~/.config/environment.d/nimf.conf`에 `export` 없이 적습니다.
 
-## ⌨️ 한글 자판 배열 추가
+```bash
+export GTK_IM_MODULE=nimf
+export QT_IM_MODULE=nimf
+export XMODIFIERS="@im=nimf"
+```
+
+로그아웃했다가 다시 로그인합니다. `Ctrl+Space`, `Shift+Space`, `한/영` 키로 엔진을 전환합니다. 단축키, 엔진, 자판은 `nimf-settings`에서 바꿉니다.
+
+### GNOME Wayland
+
+일부 Wayland 앱은 입력을 GNOME에만 보내고, GNOME은 이를 IBus로 넘깁니다. Wayland 모드의 JetBrains IDE, Chromium, Electron 앱이 그렇습니다. 이 앱들은 `GTK_IM_MODULE`과 `QT_IM_MODULE`을 쓰지 않으므로 Nimf는 IBus 엔진으로 입력을 전달합니다. 이 엔진은 `ibus-1.0`이 있을 때 빌드됩니다.
+
+입력 소스를 Nimf 하나로 지정합니다.
+
+```bash
+gsettings set org.gnome.desktop.input-sources sources "[('ibus', 'nimf')]"
+```
+
+**설정 → 키보드 → 입력 소스 → 기타 → Nimf**에서 추가해도 됩니다.
+
+이 앱들은 `ibus-daemon`이 있어야 입력할 수 있으므로 IBus를 지우거나 끄지 마세요. 하모니카의 `install` 스크립트는 기본으로 `ibus-daemon`을 끕니다. 그 스크립트를 실행했다면 `/usr/bin/ibus-daemon.bak`을 `/usr/bin/ibus-daemon`으로 되돌립니다.
+
+언어는 Nimf 단축키나 트레이 아이콘으로 전환합니다. 다른 GNOME 입력 소스를 함께 추가하면, 그 소스가 선택된 동안에는 키가 Nimf에 전달되지 않습니다.
+
+### 트레이 아이콘
+
+트레이 아이콘은 StatusNotifierItem을 지원하는 패널에만 나타납니다. i3bar나 tint2처럼 지원하지 않는 패널에서도 입력은 되며, 설정은 `nimf-settings`로 엽니다.
+
+GNOME에는 AppIndicator 확장이 필요합니다. Fedora, Debian, Ubuntu, Arch Linux의 패키지 이름은 `gnome-shell-extension-appindicator`입니다. 설치하고 다시 로그인한 뒤 GNOME 확장 앱에서 켭니다.
+
+## 한글 자판 배열 추가
 
 libhangul에서 사용하는 한글 자판 배열은 다음 경로에 XML 파일로 정의됩니다:
 
@@ -340,48 +179,20 @@ libhangul에서 사용하는 한글 자판 배열은 다음 경로에 XML 파일
 - **`combination`**: 연속 조합 규칙(항상 id=0)
 - **`include`**: 다른 XML을 경로로 인라인 포함
 
-## 📜 라이선스
+## 문서
 
-**GNU Lesser General Public License v3.0** ([한글 해석](https://olis.or.kr/license/Detailselect.do?lId=1073))
+- [BUILD.md](BUILD.md): 의존성, 빌드 옵션, 디버깅 (영어)
+- [DOCKER-BUILD.md](DOCKER-BUILD.md): Podman으로 패키지 빌드
+- [BENCHMARK.md](BENCHMARK.md): 하모니카 Nimf 및 다른 입력기와 비교한 입력 지연 시간 (영어)
+- [docs/memory-safety.md](docs/memory-safety.md): 메모리 소유권 규칙과 sanitizer 검사 (영어)
+- [tests/regression](tests/regression/README.md): sway와 KWin에서 하는 패키지 테스트 (영어)
 
-Nimf is free software: you can redistribute it and/or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
+## 기여
 
-Nimf is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser General Public License for more details.
+이 저장소의 `master` 브랜치로 Pull Request를 보내 주세요. 하모니카 릴리스에서도 같은 문제가 생기면 [hamonikr/nimf](https://github.com/hamonikr/nimf/issues)에도 알려 주세요.
 
-You should have received a copy of the GNU Lesser General Public License along with this program; If not, see <http://www.gnu.org/licenses/>.
+## 만든 사람들과 라이선스
 
-## 🤝 이슈 및 기여
+[하모니카팀](https://hamonikr.org)의 작업과 김호동 님의 원래 [Nimf](https://gitlab.com/nimf-i18n/nimf)를 바탕으로 합니다. 하모니카팀은 [Liberapay](https://liberapay.com/hamonikr/)에서 후원할 수 있습니다.
 
-### 이슈 신고
-
-사용 중 이슈는 다음 방법으로 알려주세요:
-- [GitHub Issues](https://github.com/hamonikr/nimf/issues) 사용
-- [하모니카 커뮤니티](https://hamonikr.org) 방문
-
-### 기여하기
-
-깃허브 저장소를 포크하신 후 수정하실 내용을 수정하고 PR을 요청하시면 하모니카 팀에서 리뷰 후 반영됩니다.
-
-**기여 과정:**
-1. 저장소 포크
-2. 기능 브랜치 생성
-3. 변경사항 커밋
-4. Pull Request 생성
-5. 코드 리뷰 및 피드백
-6. 최종 병합
-
-### 추가 자료
-
-- Podman Build Guide: [DOCKER-BUILD.md](DOCKER-BUILD.md)
-- 전체 빌드 가이드: [BUILD.md](BUILD.md)
-- Manjaro: <https://github.com/hamonikr/nimf/wiki/Manjaro-build>
-- CentOS 8: <https://blog.naver.com/dfnk5516/222074913406>
-- Raspberry Pi 4 arm64: <https://github.com/hamonikr/nimf/wiki/Install-nimf-on-raspberry-pi-4---arm64>
-- Armbian: <https://github.com/hamonikr/nimf/wiki/Armbian-build>
-- Manjaro ARM: <https://github.com/hamonikr/nimf/wiki/Manjaro-build>
-- Arch AUR: <https://aur.archlinux.org/packages/nimf-git/>
-- 기타 배포판: <https://github.com/hamonikr/nimf/wiki/How-to-Build-and-Install-with-Others-Distro>
-
----
-
-**하모니카팀에서 관리하는 오픈소스 프로젝트입니다** 💙
+Nimf는 GNU Lesser General Public License 버전 3 또는 그 이후 버전을 따릅니다. 전문은 [COPYING](COPYING)에 있습니다.
