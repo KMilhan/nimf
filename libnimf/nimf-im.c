@@ -64,6 +64,11 @@ struct _NimfIMPrivate
   gulong        monitor_handler;
   uid_t         uid;
   gboolean      created;
+  /* Set while a new server context receives its first messages. */
+  gboolean      creating;
+  /* Sent again to each new server context. */
+  gboolean      focused;
+  gboolean      use_preedit;
   /* Last location sent to the current server context. */
   NimfRectangle cursor_area;
   gboolean      has_cursor_area;
@@ -299,8 +304,21 @@ on_incoming_message (gpointer user_data)
   return keep;
 }
 
+/* Returns when the server has gone to the background, before it listens. */
 static void
-nimf_im_connect (NimfIM *im)
+nimf_im_spawn_server (void)
+{
+  g_autoptr(GError) error = NULL;
+
+  if (!g_spawn_command_line_sync ("nimf", NULL, NULL, NULL, &error))
+    g_debug (G_STRLOC ": %s: %s", G_STRFUNC, error->message);
+}
+
+/* Tries once and never waits, because toolkits call this from their main
+ * thread. The socket monitor and focus-in try again for a server that is still
+ * starting. */
+static void
+nimf_im_connect (NimfIM *im, gboolean spawn_server)
 {
   g_rec_mutex_lock (&nimf_im_mutex);
 
@@ -310,8 +328,6 @@ nimf_im_connect (NimfIM *im)
   {
     GSocketAddress *address;
     GStatBuf        info;
-    gint            retry_limit = 4;
-    gint            retry_count = 0;
     GError         *error = NULL;
 
     if (nimf_im_socket)
@@ -347,40 +363,18 @@ nimf_im_connect (NimfIM *im)
     address = g_unix_socket_address_new_with_type (nimf_im_socket_path, -1,
                                                    G_UNIX_SOCKET_ADDRESS_PATH);
 
-    for (retry_count = 0; retry_count < retry_limit; retry_count++)
+    gboolean exists = g_stat (nimf_im_socket_path, &info) == 0;
+
+    if (exists && im->priv->uid != info.st_uid)
     {
-      if (g_stat (nimf_im_socket_path, &info) == 0)
-      {
-        if (im->priv->uid == info.st_uid)
-        {
-          if (g_socket_connect (nimf_im_socket, address, NULL, &error))
-          {
-            break;
-          }
-          else
-          {
-            g_debug (G_STRLOC ": %s: %s", G_STRFUNC, error->message);
-            g_clear_error (&error);
-          }
-        }
-        else
-        {
-          g_debug (G_STRLOC ": %s: Can't authenticate", G_STRFUNC);
-          break;
-        }
-      }
-
-      g_debug ("Trying to execute nimf");
-
-      if (!g_spawn_command_line_sync ("nimf", NULL, NULL, NULL, &error))
-      {
-        g_debug ("Couldn't execute 'nimf': %s", error->message);
-        g_clear_error (&error);
-        break;
-      }
-
-      g_debug ("Waiting for 1 sec");
-      g_usleep (G_USEC_PER_SEC);
+      g_debug (G_STRLOC ": %s: Can't authenticate", G_STRFUNC);
+    }
+    else if (!exists || !g_socket_connect (nimf_im_socket, address, NULL, &error))
+    {
+      g_debug (G_STRLOC ": %s: %s", G_STRFUNC, error ? error->message : "No socket");
+      g_clear_error (&error);
+      if (spawn_server)
+        nimf_im_spawn_server ();
     }
 
     g_object_unref (address);
@@ -445,10 +439,33 @@ nimf_im_create_context (NimfIM *im)
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
   g_rec_mutex_lock (&nimf_im_mutex);
+  im->priv->creating = TRUE;
   /* A new server context has no cursor location yet. */
   im->priv->has_cursor_area = FALSE;
   im->priv->created = nimf_im_request (im, NIMF_MESSAGE_CREATE_CONTEXT, NULL, 0, NULL);
+  if (im->priv->created && !im->priv->use_preedit)
+    nimf_im_request (im, NIMF_MESSAGE_SET_USE_PREEDIT,
+                     &im->priv->use_preedit, sizeof (gboolean), NULL);
+  im->priv->creating = FALSE;
+  if (im->priv->created && im->priv->focused)
+    nimf_im_request (im, NIMF_MESSAGE_FOCUS_IN, NULL, 0, NULL);
   g_rec_mutex_unlock (&nimf_im_mutex);
+}
+
+/* Called with nimf_im_mutex held. */
+static void
+nimf_im_ensure_context (NimfIM *im, gboolean spawn_server)
+{
+  /* A request can run signal handlers of other contexts, which may focus this
+   * one. nimf_im_create_context() sends that focus when it is done. */
+  if (im->priv->creating)
+    return;
+
+  if (!nimf_im_is_connected ())
+    nimf_im_connect (im, spawn_server);
+
+  if (nimf_im_is_connected () && !im->priv->created)
+    nimf_im_create_context (im);
 }
 
 static void
@@ -466,14 +483,11 @@ on_changed (G_GNUC_UNUSED GFileMonitor     *monitor,
   NimfIM *im = NIMF_IM (retained);
   g_rec_mutex_lock (&nimf_im_mutex);
 
-  if (event_type == G_FILE_MONITOR_EVENT_CREATED)
-  {
-    if (!nimf_im_is_connected ())
-      nimf_im_connect (im);
-
-    if (nimf_im_is_connected () && !im->priv->created)
-      nimf_im_create_context (im);
-  }
+  /* The file appears before the server listens on it. The server then sets the
+   * file mode, so the second event covers a connection that came too early. */
+  if (event_type == G_FILE_MONITOR_EVENT_CREATED ||
+      event_type == G_FILE_MONITOR_EVENT_ATTRIBUTE_CHANGED)
+    nimf_im_ensure_context (im, FALSE);
   g_rec_mutex_unlock (&nimf_im_mutex);
 }
 
@@ -495,8 +509,11 @@ nimf_im_focus_out (NimfIM *im)
 {
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
+  g_return_if_fail (NIMF_IS_IM (im));
+
   g_rec_mutex_lock (&nimf_im_mutex);
-  if (!NIMF_IS_IM (im) || !nimf_im_is_connected ())
+  im->priv->focused = FALSE;
+  if (!nimf_im_is_connected ())
   {
     g_rec_mutex_unlock (&nimf_im_mutex);
     return;
@@ -554,8 +571,11 @@ nimf_im_set_use_preedit (NimfIM   *im,
 {
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
+  g_return_if_fail (NIMF_IS_IM (im));
+
   g_rec_mutex_lock (&nimf_im_mutex);
-  if (!NIMF_IS_IM (im) || !nimf_im_is_connected ())
+  im->priv->use_preedit = use_preedit;
+  if (!nimf_im_is_connected ())
   {
     g_rec_mutex_unlock (&nimf_im_mutex);
     return;
@@ -620,14 +640,15 @@ nimf_im_focus_in (NimfIM *im)
 {
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
+  g_return_if_fail (NIMF_IS_IM (im));
+
   g_rec_mutex_lock (&nimf_im_mutex);
-  if (!NIMF_IS_IM (im) || !nimf_im_is_connected ())
-  {
-    g_rec_mutex_unlock (&nimf_im_mutex);
-    return;
-  }
   g_autoptr(GObject) retained = g_object_ref (G_OBJECT (im));
-  nimf_im_request (im, NIMF_MESSAGE_FOCUS_IN, NULL, 0, NULL);
+  im->priv->focused = TRUE;
+  if (nimf_im_is_connected () && im->priv->created && !im->priv->creating)
+    nimf_im_request (im, NIMF_MESSAGE_FOCUS_IN, NULL, 0, NULL);
+  else
+    nimf_im_ensure_context (im, FALSE);
   g_rec_mutex_unlock (&nimf_im_mutex);
 }
 
@@ -743,6 +764,7 @@ nimf_im_init (NimfIM *im)
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
   im->priv = nimf_im_get_instance_private (im);
+  im->priv->use_preedit = TRUE;
 
   static guint16 next_id = 0;
   guint16 id;
@@ -798,11 +820,7 @@ nimf_im_init (NimfIM *im)
 
   g_hash_table_insert (nimf_im_table, GUINT_TO_POINTER (im->priv->id), im);
 
-  if (!nimf_im_is_connected ())
-    nimf_im_connect (im);
-
-  if (nimf_im_is_connected () && !im->priv->created)
-    nimf_im_create_context (im);
+  nimf_im_ensure_context (im, TRUE);
 
   g_rec_mutex_unlock (&nimf_im_mutex);
 }
