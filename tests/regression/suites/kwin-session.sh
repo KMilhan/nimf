@@ -14,6 +14,17 @@ Exec=$(command -v nimf-inject)
 NoDisplay=true
 X-KDE-Wayland-Interfaces=org_kde_kwin_fake_input
 EOF
+# KDE finds desktop files only through a menu, which a minimal system may lack.
+mkdir -p "$XDG_CONFIG_HOME/menus"
+cat > "$XDG_CONFIG_HOME/menus/applications.menu" <<EOF
+<!DOCTYPE Menu PUBLIC "-//freedesktop//DTD Menu 1.0//EN"
+ "http://www.freedesktop.org/standards/menu-spec/1.0/menu.dtd">
+<Menu>
+  <Name>Applications</Name>
+  <DefaultAppDirs/>
+  <Include><All/></Include>
+</Menu>
+EOF
 
 # KWin tells only its own children where Xwayland is.
 cat > "$session/save-environment" <<EOF
