@@ -119,14 +119,17 @@ gsettings_SCHEMAS = org.nimf.gschema.xml
 
 EXTRA_DIST = nimf.pc.in
 
-check_PROGRAMS = test-memory test-im
+check_PROGRAMS = test-memory test-im test-engine
 TESTS = $(check_PROGRAMS)
 test_memory_SOURCES = test-memory.c
-test_memory_CFLAGS = $(libnimf_la_CFLAGS)
+test_memory_CFLAGS = $(libnimf_la_CFLAGS) -I$(top_builddir)/libnimf
 test_memory_LDADD = libnimf.la $(LIBNIMF_DEPS_LIBS)
 test_im_SOURCES = test-im.c
-test_im_CFLAGS = $(libnimf_la_CFLAGS)
+test_im_CFLAGS = $(libnimf_la_CFLAGS) -I$(top_builddir)/libnimf
 test_im_LDADD = libnimf.la $(LIBNIMF_DEPS_LIBS)
+test_engine_SOURCES = test-engine.c
+test_engine_CFLAGS = $(libnimf_la_CFLAGS) -I$(top_builddir)/libnimf
+test_engine_LDADD = libnimf.la $(LIBNIMF_DEPS_LIBS)
 
 install-data-hook:
 	rm -f $(DESTDIR)$(libdir)/libnimf.la

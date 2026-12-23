@@ -274,16 +274,18 @@ main (int argc, char **argv)
 
   if (set_lock (fd, F_WRLCK))
   {
-    if (errno == EACCES || errno == EAGAIN)
+    int saved_errno = errno;
+    close (fd);
+
+    if (saved_errno == EACCES || saved_errno == EAGAIN)
     {
-      close(fd);
       g_message (G_STRLOC ": %s: Another instance appears to be running: %s",
-                 G_STRFUNC, strerror (errno));
+                 G_STRFUNC, strerror (saved_errno));
       return EXIT_FAILURE;
     }
     else
     {
-      g_warning (G_STRLOC ": %s: %s", G_STRFUNC, strerror (errno));
+      g_warning (G_STRLOC ": %s: %s", G_STRFUNC, strerror (saved_errno));
 
       return EXIT_FAILURE;
     }
@@ -326,7 +328,8 @@ main (int argc, char **argv)
 
   if (set_lock (fd, F_UNLCK))
   {
-    g_critical ("Failed to unlock file: %s", nimf_get_lock_path ());
+    g_autofree gchar *failed_lock_path = nimf_get_lock_path ();
+    g_critical ("Failed to unlock file: %s", failed_lock_path);
     retval = EXIT_FAILURE;
   }
 

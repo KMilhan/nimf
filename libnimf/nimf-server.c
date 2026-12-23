@@ -74,9 +74,12 @@ nimf_server_get_next_engine (NimfServer *server, NimfEngine *engine)
 
   GList *list;
 
+  if (server->priv->engines == NULL)
+    return NULL;
+
   list = g_list_find (server->priv->engines, engine);
 
-  if (list == NULL)
+  if (list == NULL && engine != NULL)
     list = g_list_find_custom (server->priv->engines, nimf_engine_get_id (engine),
                                (GCompareFunc) on_comparing_engine_with_id);
 
@@ -189,8 +192,21 @@ on_changed_shortcuts (GSettings  *settings,
   gchar        *schema_id;
 
   g_object_get (settings, "schema-id", &schema_id, NULL);
-  engine_id = schema_id + strlen ("org.nimf.engines.");
-  shortcut  = g_hash_table_lookup (server->priv->shortcuts, engine_id);
+  if (schema_id && g_str_has_prefix (schema_id, "org.nimf.engines."))
+  {
+    engine_id = schema_id + strlen ("org.nimf.engines.");
+    shortcut  = g_hash_table_lookup (server->priv->shortcuts, engine_id);
+  }
+  else
+  {
+    shortcut = NULL;
+  }
+
+  if (shortcut == NULL)
+  {
+    g_free (schema_id);
+    return;
+  }
 
   if (g_strcmp0 (key, "shortcuts-to-lang") == 0)
   {
@@ -229,10 +245,11 @@ nimf_server_shortcut_new (NimfServer *server,
 
   g_object_get (settings, "schema-id", &schema_id, NULL);
   source   = g_settings_schema_source_get_default ();
-  schema   = g_settings_schema_source_lookup (source, schema_id, TRUE);
+  schema   = (source && schema_id) ?
+             g_settings_schema_source_lookup (source, schema_id, TRUE) : NULL;
   shortcut = g_slice_new0 (NimfShortcut);
 
-  if (g_settings_schema_has_key (schema, "shortcuts-to-lang"))
+  if (schema && g_settings_schema_has_key (schema, "shortcuts-to-lang"))
   {
     gchar **to_lang;
 
@@ -244,7 +261,7 @@ nimf_server_shortcut_new (NimfServer *server,
     g_strfreev (to_lang);
   }
 
-  if (g_settings_schema_has_key (schema, "shortcuts-to-sys"))
+  if (schema && g_settings_schema_has_key (schema, "shortcuts-to-sys"))
   {
     gchar **to_sys;
 
@@ -259,7 +276,7 @@ nimf_server_shortcut_new (NimfServer *server,
   shortcut->settings = settings;
 
   g_free (schema_id);
-  g_settings_schema_unref (schema);
+  g_clear_pointer (&schema, g_settings_schema_unref);
 
   return shortcut;
 }
@@ -299,6 +316,8 @@ nimf_server_init (NimfServer *server)
   server->priv->hotkeys = nimf_key_newv ((const gchar **) hotkeys);
   g_strfreev (hotkeys);
 
+  /* GLib keeps GTypeModule instances alive once dynamic types are registered
+   * and emits a critical if g_object_unref() disposes them. */
   server->priv->modules  = g_hash_table_new_full (g_str_hash, g_str_equal,
                                                   g_free, NULL);
   server->priv->services = g_hash_table_new_full (g_str_hash, g_str_equal,
@@ -492,33 +511,34 @@ on_comparison (gconstpointer engine_id_a,
 {
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
-  GSettings *settings_a;
-  GSettings *settings_b;
-  gchar     *schema_id_a;
-  gchar     *schema_id_b;
-  gchar     *schema_name_a;
-  gchar     *schema_name_b;
-  gint       retval;
+  const gchar           *id_a = *(const gchar *const *) engine_id_a;
+  const gchar           *id_b = *(const gchar *const *) engine_id_b;
+  GSettingsSchemaSource *source = g_settings_schema_source_get_default ();
+  g_autofree gchar      *schema_id_a = g_strdup_printf ("org.nimf.engines.%s", id_a);
+  g_autofree gchar      *schema_id_b = g_strdup_printf ("org.nimf.engines.%s", id_b);
+  g_autoptr(GSettingsSchema) schema_a = source ?
+    g_settings_schema_source_lookup (source, schema_id_a, TRUE) : NULL;
+  g_autoptr(GSettingsSchema) schema_b = source ?
+    g_settings_schema_source_lookup (source, schema_id_b, TRUE) : NULL;
+  g_autoptr(GSettings) settings_a = NULL;
+  g_autoptr(GSettings) settings_b = NULL;
+  g_autofree gchar *schema_name_a = NULL;
+  g_autofree gchar *schema_name_b = NULL;
 
-  schema_id_a = g_strdup_printf ("org.nimf.engines.%s", *(gchar **) engine_id_a);
-  schema_id_b = g_strdup_printf ("org.nimf.engines.%s", *(gchar **) engine_id_b);
+  if (schema_a && g_settings_schema_has_key (schema_a, "hidden-schema-name"))
+  {
+    settings_a = g_settings_new (schema_id_a);
+    schema_name_a = g_settings_get_string (settings_a, "hidden-schema-name");
+  }
 
-  settings_a = g_settings_new (schema_id_a);
-  settings_b = g_settings_new (schema_id_b);
+  if (schema_b && g_settings_schema_has_key (schema_b, "hidden-schema-name"))
+  {
+    settings_b = g_settings_new (schema_id_b);
+    schema_name_b = g_settings_get_string (settings_b, "hidden-schema-name");
+  }
 
-  schema_name_a = g_settings_get_string (settings_a, "hidden-schema-name");
-  schema_name_b = g_settings_get_string (settings_b, "hidden-schema-name");
-
-  retval = g_utf8_collate (schema_name_a, schema_name_b);
-
-  g_free (schema_name_a);
-  g_free (schema_name_b);
-  g_free (schema_id_a);
-  g_free (schema_id_b);
-  g_object_unref (settings_a);
-  g_object_unref (settings_b);
-
-  return retval;
+  return g_utf8_collate (schema_name_a ? schema_name_a : id_a,
+                         schema_name_b ? schema_name_b : id_b);
 }
 
 /**
@@ -627,16 +647,17 @@ nimf_server_load_engines (NimfServer *server)
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
   GSettingsSchemaSource  *source; /* do not free */
-  gchar                 **schema_ids;
+  gchar                 **schema_ids = NULL;
   GPtrArray              *engine_ids;
   gchar                 **active_engines;
   gint                    i;
 
   engine_ids = g_ptr_array_new ();
   source = g_settings_schema_source_get_default ();
-  g_settings_schema_source_list_schemas (source, TRUE, &schema_ids, NULL);
+  if (source)
+    g_settings_schema_source_list_schemas (source, TRUE, &schema_ids, NULL);
 
-  for (i = 0; schema_ids[i] != NULL; i++)
+  for (i = 0; schema_ids && schema_ids[i] != NULL; i++)
   {
     if (g_str_has_prefix (schema_ids[i], "org.nimf.engines."))
     {
@@ -647,6 +668,8 @@ nimf_server_load_engines (NimfServer *server)
 
       engine_id = schema_ids[i] + strlen ("org.nimf.engines.");
       schema = g_settings_schema_source_lookup (source, schema_ids[i], TRUE);
+      if (!schema)
+        continue;
       settings = g_settings_new (schema_ids[i]);
 
       if (g_settings_schema_has_key (schema, "active-engine"))
@@ -721,7 +744,6 @@ on_changed_active_engines (GSettings  *settings,
       GSettingsSchema *schema;
       gchar      *schema_id;
       NimfEngine *engine;
-      NimfServer *server = nimf_server_get_default ();
       NimfModule *module = g_hash_table_lookup (server->priv->modules, engine_ids[i]);
       guint       index;
 
@@ -741,14 +763,18 @@ on_changed_active_engines (GSettings  *settings,
           g_object_unref (module);
           g_free (path);
 
-          return;
+          continue;
         }
 
         g_free (path);
         g_hash_table_insert (server->priv->modules, g_strdup (engine_ids[i]), module);
       }
+      else if (!g_type_module_use (G_TYPE_MODULE (module)))
+      {
+        g_warning (G_STRLOC ": Failed to reload module: %s", engine_ids[i]);
+        continue;
+      }
 
-      g_type_module_use (G_TYPE_MODULE (module));
       engine = g_object_new (module->type, NULL);
       g_type_module_unuse (G_TYPE_MODULE (module));
 
@@ -761,16 +787,16 @@ on_changed_active_engines (GSettings  *settings,
       }
 
       schema_id = g_strdup_printf ("org.nimf.engines.%s", engine_ids[i]);
-      schema = g_settings_schema_source_lookup (source, schema_id, TRUE);
+      schema = source ? g_settings_schema_source_lookup (source, schema_id, TRUE) : NULL;
 
-      if (g_settings_schema_has_key (schema, "shortcuts-to-lang"))
+      if (schema && g_settings_schema_has_key (schema, "shortcuts-to-lang"))
         g_hash_table_insert (server->priv->shortcuts, g_strdup (engine_ids[i]),
                              nimf_server_shortcut_new (server, g_settings_new (schema_id)));
 
       g_signal_emit (server, nimf_server_signals[ENGINE_LOADED], 0, engine_ids[i]);
 
       g_free (schema_id);
-      g_settings_schema_unref (schema);
+      g_clear_pointer (&schema, g_settings_schema_unref);
     }
   }
 
@@ -815,12 +841,24 @@ nimf_server_start (NimfServer *server)
 
   nimf_server_load_services (server);
 
+  /* Removing from services drops the sole owning reference. */
   server->priv->candidatable = g_hash_table_lookup (server->priv->services,
                                                     "nimf-candidate");
+  if (server->priv->candidatable &&
+      !nimf_service_start (NIMF_SERVICE (server->priv->candidatable)))
+  {
+    g_hash_table_remove (server->priv->services, "nimf-candidate");
+    server->priv->candidatable = NULL;
+  }
+
   server->priv->preeditable  = g_hash_table_lookup (server->priv->services,
                                                     "nimf-preedit-window");
-  nimf_service_start (NIMF_SERVICE (server->priv->candidatable));
-  nimf_service_start (NIMF_SERVICE (server->priv->preeditable));
+  if (server->priv->preeditable &&
+      !nimf_service_start (NIMF_SERVICE (server->priv->preeditable)))
+  {
+    g_hash_table_remove (server->priv->services, "nimf-preedit-window");
+    server->priv->preeditable = NULL;
+  }
 
   nimf_server_load_engines (server);
 

@@ -64,6 +64,7 @@ nimf_module_load (GTypeModule *gmodule)
   {
     g_warning (G_STRLOC ": %s", g_module_error ());
     g_module_close (module->library);
+    module->library = NULL;
 
     return FALSE;
   }
@@ -79,7 +80,13 @@ nimf_module_unload (GTypeModule *gmodule)
 {
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
-  g_module_close (NIMF_MODULE (gmodule)->library);
+  NimfModule *module = NIMF_MODULE (gmodule);
+
+  if (module->library)
+  {
+    g_module_close (module->library);
+    module->library = NULL;
+  }
 }
 
 static void
@@ -89,12 +96,26 @@ nimf_module_init (G_GNUC_UNUSED NimfModule *module)
 }
 
 static void
+nimf_module_finalize (GObject *object)
+{
+  g_debug (G_STRLOC ": %s", G_STRFUNC);
+
+  NimfModule *module = NIMF_MODULE (object);
+
+  g_free (module->path);
+
+  G_OBJECT_CLASS (nimf_module_parent_class)->finalize (object);
+}
+
+static void
 nimf_module_class_init (NimfModuleClass *class)
 {
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
+  GObjectClass     *object_class = G_OBJECT_CLASS (class);
   GTypeModuleClass *module_class = G_TYPE_MODULE_CLASS (class);
 
-  module_class->load   = nimf_module_load;
-  module_class->unload = nimf_module_unload;
+  object_class->finalize = nimf_module_finalize;
+  module_class->load     = nimf_module_load;
+  module_class->unload   = nimf_module_unload;
 }

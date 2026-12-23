@@ -142,10 +142,19 @@ nimf_engine_set_surrounding (NimfEngine *engine,
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
   g_return_if_fail (NIMF_IS_ENGINE (engine));
+  g_return_if_fail (len >= -1);
   g_return_if_fail (text != NULL || len == 0);
 
+  gchar *copy;
+  if (len == -1)
+    copy = g_strdup (text);
+  else if (len == 0)
+    copy = g_strdup ("");
+  else
+    copy = g_strndup (text, (gsize) len);
+
   g_free (engine->priv->surrounding_text);
-  engine->priv->surrounding_text         = g_strndup (text, len);
+  engine->priv->surrounding_text         = copy;
   engine->priv->surrounding_cursor_index = cursor_index;
 }
 

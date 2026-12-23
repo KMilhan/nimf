@@ -47,8 +47,8 @@ nimf_nim_ic_request (NimfNimIC *nic, NimfMessageType type,
     connection->result->cancelled = TRUE;
     return FALSE;
   }
-  nimf_result_iteration_until (connection->result, NULL, nic->icid, type + 1);
-  NimfMessage *reply = connection->result->reply;
+  g_autoptr(NimfMessage) reply =
+    nimf_result_wait_reply (connection->result, NULL, nic->icid, type + 1);
   if (connection->result->cancelled || reply == NULL)
     return FALSE;
   if (reply->header.data_len == sizeof (gboolean))
@@ -60,11 +60,58 @@ nimf_nim_ic_request (NimfNimIC *nic, NimfMessageType type,
   return TRUE;
 }
 
+static gsize
+utf8_chunk_length (const gchar *text,
+                   gsize        remaining,
+                   gsize        max_bytes)
+{
+  if (remaining <= max_bytes)
+    return remaining;
+
+  const gchar *limit = text + max_bytes;
+  const gchar *end = g_utf8_find_prev_char (text, limit + 1);
+  if (end == NULL || end == text)
+  {
+    /* Avoid stalling if malformed UTF-8 spans past max_bytes. */
+    const gchar *next = g_utf8_find_next_char (text, text + remaining);
+    if (next != NULL && (gsize) (next - text) <= max_bytes)
+      return (gsize) (next - text);
+    return max_bytes;
+  }
+
+  return (gsize) (end - text);
+}
+
 void
 nimf_nim_ic_emit_commit (NimfServiceIC *ic, const gchar *text)
 {
-  nimf_nim_ic_request (NIMF_NIM_IC (ic), NIMF_MESSAGE_COMMIT,
-                       (gpointer) text, strlen (text) + 1, NULL);
+  g_return_if_fail (text != NULL);
+
+  /* Keep each chunk within G_MAXUINT16 - 1 bytes including the NUL terminator. */
+  const gsize max_text_bytes = G_MAXUINT16 - 2;
+  gsize total_len = strlen (text);
+
+  if (total_len <= max_text_bytes)
+  {
+    nimf_nim_ic_request (NIMF_NIM_IC (ic), NIMF_MESSAGE_COMMIT,
+                         (gpointer) text, total_len + 1, NULL);
+    return;
+  }
+
+  gsize offset = 0;
+  while (offset < total_len)
+  {
+    gsize chunk_len = utf8_chunk_length (text + offset,
+                                         total_len - offset,
+                                         max_text_bytes);
+    gchar *chunk = g_malloc (chunk_len + 1);
+    memcpy (chunk, text + offset, chunk_len);
+    chunk[chunk_len] = '\0';
+    if (!nimf_nim_ic_request (NIMF_NIM_IC (ic), NIMF_MESSAGE_COMMIT,
+                              chunk, chunk_len + 1, g_free))
+      break;
+    offset += chunk_len;
+  }
 }
 
 void
@@ -78,16 +125,59 @@ nimf_nim_ic_emit_preedit_changed (NimfServiceIC *ic,
                                   const gchar *preedit_string,
                                   NimfPreeditAttr **attrs, gint cursor_pos)
 {
+  g_return_if_fail (preedit_string != NULL);
+
+  const gsize max_text_bytes = G_MAXUINT16 - 1 - sizeof (gint);
   gsize str_len = strlen (preedit_string);
+  gboolean truncated = FALSE;
+
+  if (str_len > max_text_bytes)
+  {
+    str_len = utf8_chunk_length (preedit_string, str_len, max_text_bytes);
+    truncated = TRUE;
+  }
+
+  glong char_len = g_utf8_strlen (preedit_string, (gssize) str_len);
+  if (char_len < 0)
+    char_len = 0;
+  if (truncated && cursor_pos > char_len)
+    cursor_pos = (gint) char_len;
+
+  gsize fixed_size = str_len + 1 + sizeof (gint);
+  gsize max_attrs = (G_MAXUINT16 - fixed_size) / sizeof (NimfPreeditAttr);
   gsize n_attr = 0;
-  while (attrs[n_attr])
-    n_attr++;
-  gsize size = str_len + 1 + n_attr * sizeof (NimfPreeditAttr) + sizeof (gint);
+
+  if (attrs)
+  {
+    for (gsize i = 0; attrs[i] && n_attr < max_attrs; i++)
+    {
+      if (truncated && attrs[i]->start_index >= (guint) char_len)
+        continue;
+      n_attr++;
+    }
+  }
+
+  gsize size = fixed_size + n_attr * sizeof (NimfPreeditAttr);
   gchar *data = g_malloc (size);
-  memcpy (data, preedit_string, str_len + 1);
-  for (gsize i = 0; i < n_attr; i++)
-    memcpy (data + str_len + 1 + i * sizeof (NimfPreeditAttr),
-            attrs[i], sizeof (NimfPreeditAttr));
+  memcpy (data, preedit_string, str_len);
+  data[str_len] = '\0';
+
+  if (attrs)
+  {
+    gsize out = 0;
+    for (gsize i = 0; attrs[i] && out < n_attr; i++)
+    {
+      if (truncated && attrs[i]->start_index >= (guint) char_len)
+        continue;
+      NimfPreeditAttr attr = *attrs[i];
+      if (truncated && attr.end_index > (guint) char_len)
+        attr.end_index = (guint) char_len;
+      memcpy (data + str_len + 1 + out * sizeof (NimfPreeditAttr),
+              &attr, sizeof (NimfPreeditAttr));
+      out++;
+    }
+  }
+
   memcpy (data + size - sizeof cursor_pos, &cursor_pos, sizeof cursor_pos);
   nimf_nim_ic_request (NIMF_NIM_IC (ic), NIMF_MESSAGE_PREEDIT_CHANGED, data, size, g_free);
 }

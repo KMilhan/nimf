@@ -43,6 +43,31 @@ nimf_nim_get_id (NimfService *service)
   return NIMF_NIM (service)->id;
 }
 
+static GQuark
+nimf_nim_ic_focused_quark (void)
+{
+  static GQuark quark = 0;
+
+  if (G_UNLIKELY (quark == 0))
+    quark = g_quark_from_static_string ("nimf-nim-ic-focused");
+
+  return quark;
+}
+
+static gboolean
+is_ic_focused (NimfServiceIC *ic)
+{
+  return g_object_get_qdata (G_OBJECT (ic), nimf_nim_ic_focused_quark ()) != NULL;
+}
+
+static void
+set_ic_focused (NimfServiceIC *ic,
+                gboolean       focused)
+{
+  g_object_set_qdata (G_OBJECT (ic), nimf_nim_ic_focused_quark (),
+                      GINT_TO_POINTER (focused));
+}
+
 static gboolean
 on_incoming (GSocket        *socket,
              GIOCondition    condition,
@@ -60,8 +85,6 @@ on_incoming (GSocket        *socket,
   g_autoptr(NimfMessage) message = NULL;
   g_autoptr(GObject) context = NULL;
   gboolean     retval;
-  g_clear_pointer (&connection->result->reply, nimf_message_unref);
-  connection->result->is_dispatched = TRUE;
 
   if (!(condition & (G_IO_HUP | G_IO_ERR)))
     message = nimf_recv_message (socket);
@@ -69,6 +92,8 @@ on_incoming (GSocket        *socket,
   if (message == NULL)
   {
     connection->result->cancelled = TRUE;
+    g_clear_pointer (&connection->result->reply, nimf_message_unref);
+    connection->result->is_dispatched = TRUE;
     g_debug (G_STRLOC ": condition & (G_IO_HUP | G_IO_ERR)");
 
     g_source_destroy (connection->source);
@@ -80,17 +105,43 @@ on_incoming (GSocket        *socket,
     g_hash_table_iter_init (&iter, connection->ics);
 
     while (g_hash_table_iter_next (&iter, NULL, &ic))
+    {
+      if (is_ic_focused (ic))
+      {
+        set_ic_focused (ic, FALSE);
+        nimf_service_ic_focus_out (ic);
+      }
       nimf_service_ic_reset (ic);
+    }
 
-    connection->result->reply = NULL;
     if (connection->nim)
+    {
+      if (connection->nim->last_focused_conn_id == connection->id)
+      {
+        connection->nim->last_focused_conn_id = 0;
+        connection->nim->last_focused_icid = 0;
+      }
       g_hash_table_remove (connection->nim->connections,
                          GUINT_TO_POINTER (nimf_connection_get_id (connection)));
+    }
 
     return G_SOURCE_REMOVE;
   }
 
-  connection->result->reply = nimf_message_ref (message);
+  switch (message->header.type)
+  {
+    case NIMF_MESSAGE_PREEDIT_START_REPLY:
+    case NIMF_MESSAGE_PREEDIT_CHANGED_REPLY:
+    case NIMF_MESSAGE_PREEDIT_END_REPLY:
+    case NIMF_MESSAGE_COMMIT_REPLY:
+    case NIMF_MESSAGE_RETRIEVE_SURROUNDING_REPLY:
+    case NIMF_MESSAGE_DELETE_SURROUNDING_REPLY:
+    case NIMF_MESSAGE_BEEP_REPLY:
+      nimf_result_push_reply (connection->result, message);
+      return G_SOURCE_CONTINUE;
+    default:
+      break;
+  }
 
   NimfNimIC *nic;
   guint16    icid = message->header.icid;
@@ -137,16 +188,19 @@ on_incoming (GSocket        *socket,
                          NULL, 0, NULL);
       break;
     case NIMF_MESSAGE_FOCUS_IN:
-      nimf_service_ic_focus_in (NIMF_SERVICE_IC (nic));
-      nimf_send_message (socket, icid, NIMF_MESSAGE_FOCUS_IN_REPLY,
-                         NULL, 0, NULL);
+      /* Record focus before calling focus_in() so re-entrant focus changes win. */
       if (connection->nim)
       {
         connection->nim->last_focused_conn_id = connection->id;
         connection->nim->last_focused_icid = icid;
       }
+      set_ic_focused (NIMF_SERVICE_IC (nic), TRUE);
+      nimf_service_ic_focus_in (NIMF_SERVICE_IC (nic));
+      nimf_send_message (socket, icid, NIMF_MESSAGE_FOCUS_IN_REPLY,
+                         NULL, 0, NULL);
       break;
     case NIMF_MESSAGE_FOCUS_OUT:
+      set_ic_focused (NIMF_SERVICE_IC (nic), FALSE);
       nimf_service_ic_focus_out (NIMF_SERVICE_IC (nic));
       nimf_send_message (socket, icid, NIMF_MESSAGE_FOCUS_OUT_REPLY,
                          NULL, 0, NULL);
@@ -347,6 +401,8 @@ static void nimf_nim_stop (NimfService *service)
     g_socket_close (connection->socket, NULL);
   }
   g_hash_table_remove_all (nim->connections);
+  nim->last_focused_conn_id = 0;
+  nim->last_focused_icid = 0;
 
   nim->active = FALSE;
 }

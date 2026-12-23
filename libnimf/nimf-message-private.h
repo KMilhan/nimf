@@ -93,6 +93,7 @@ struct _NimfResult
   gboolean     is_dispatched;
   gboolean     cancelled;
   NimfMessage *reply;
+  GQueue       pending_replies;
   gint         ref_count;
 };
 
@@ -119,6 +120,12 @@ const gchar  *nimf_message_get_name_by_type (NimfMessageType  type);
 NimfResult  *nimf_result_new             (void);
 NimfResult  *nimf_result_ref             (NimfResult *result);
 void         nimf_result_unref           (NimfResult *result);
+void         nimf_result_push_reply      (NimfResult      *result,
+                                          NimfMessage     *reply);
+NimfMessage *nimf_result_wait_reply      (NimfResult      *result,
+                                          GMainContext    *main_context,
+                                          guint16          icid,
+                                          NimfMessageType  type);
 void         nimf_result_iteration_until (NimfResult      *result,
                                           GMainContext    *main_context,
                                           guint16          icid,

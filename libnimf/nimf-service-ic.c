@@ -105,25 +105,29 @@ nimf_service_ic_emit_preedit_changed (NimfServiceIC    *ic,
   ic->priv->preedit_cursor_pos = cursor_pos;
 
   NimfServiceICClass *class  = NIMF_SERVICE_IC_GET_CLASS (ic);
-  NimfServer         *server = nimf_server_get_default ();
 
   if (class->emit_preedit_changed && ic->priv->use_preedit)
     class->emit_preedit_changed (ic, text, attributes, cursor_pos);
 
-  if (!ic->priv->use_preedit &&
-      !nimf_candidatable_is_visible (server->priv->candidatable) &&
-      text[0] != '\0')
+  NimfServer *server = nimf_server_get_default ();
+  if (server && server->priv->preeditable)
   {
-    /* Other contexts can move the shared window; position it for this one. */
-    nimf_preeditable_set_cursor_location (server->priv->preeditable,
-                                          &ic->priv->cursor_area);
-    nimf_preeditable_set_text (server->priv->preeditable,
-                               text, cursor_pos);
-    nimf_preeditable_show (server->priv->preeditable);
-  }
-  else
-  {
-    nimf_preeditable_hide (server->priv->preeditable);
+    gboolean candidate_visible = server->priv->candidatable &&
+      nimf_candidatable_is_visible (server->priv->candidatable);
+
+    if (!ic->priv->use_preedit && !candidate_visible && text[0] != '\0')
+    {
+      /* Other contexts can move the shared window; position it for this one. */
+      nimf_preeditable_set_cursor_location (server->priv->preeditable,
+                                            &ic->priv->cursor_area);
+      nimf_preeditable_set_text (server->priv->preeditable,
+                                 text, cursor_pos);
+      nimf_preeditable_show (server->priv->preeditable);
+    }
+    else
+    {
+      nimf_preeditable_hide (server->priv->preeditable);
+    }
   }
   nimf_preedit_attr_freev (attributes);
 }
@@ -147,12 +151,12 @@ nimf_service_ic_emit_preedit_end (NimfServiceIC *ic)
   ic->priv->preedit_state = NIMF_PREEDIT_STATE_END;
 
   NimfServiceICClass *class  = NIMF_SERVICE_IC_GET_CLASS (ic);
-  NimfServer         *server = nimf_server_get_default ();
 
   if (class->emit_preedit_end && ic->priv->use_preedit)
     class->emit_preedit_end (ic);
 
-  if (!ic->priv->use_preedit)
+  NimfServer *server = nimf_server_get_default ();
+  if (!ic->priv->use_preedit && server && server->priv->preeditable)
     nimf_preeditable_hide (server->priv->preeditable);
 }
 
@@ -253,7 +257,8 @@ nimf_service_ic_engine_changed (NimfServiceIC *ic,
 
   NimfServer *server = nimf_server_get_default ();
 
-  g_signal_emit_by_name (server, "engine-changed", engine_id, name);
+  if (server)
+    g_signal_emit_by_name (server, "engine-changed", engine_id, name);
 }
 
 /**
@@ -294,13 +299,16 @@ nimf_service_ic_focus_in (NimfServiceIC *ic)
   if (G_UNLIKELY (ic->priv->engine == NULL))
     return;
 
-  NimfServer *server = nimf_server_get_default ();
-
   nimf_engine_focus_in (ic->priv->engine, ic);
-  nimf_server_set_last_focused_im (server, ic);
-  server->priv->last_focused_service = nimf_service_ic_get_service_id (ic);
-  nimf_service_ic_engine_changed (ic, nimf_engine_get_id (ic->priv->engine),
-                                  nimf_engine_get_icon_name (ic->priv->engine));
+  NimfServer *server = nimf_server_get_default ();
+  if (server)
+  {
+    nimf_server_set_last_focused_im (server, ic);
+    server->priv->last_focused_service = nimf_service_ic_get_service_id (ic);
+  }
+  if (ic->priv->engine)
+    nimf_service_ic_engine_changed (ic, nimf_engine_get_id (ic->priv->engine),
+                                    nimf_engine_get_icon_name (ic->priv->engine));
 }
 
 /**
@@ -319,14 +327,17 @@ nimf_service_ic_focus_out (NimfServiceIC *ic)
   if (G_UNLIKELY (ic->priv->engine == NULL))
     return;
 
+  nimf_engine_focus_out (ic->priv->engine, ic);
   NimfServer *server = nimf_server_get_default ();
 
-  nimf_engine_focus_out (ic->priv->engine, ic);
+  if (server)
+  {
+    if (server->priv->last_focused_im == ic)
+      nimf_service_ic_engine_changed (ic, NULL, "nimf-focus-out");
 
-  if (server->priv->last_focused_im == ic)
-    nimf_service_ic_engine_changed (ic, NULL, "nimf-focus-out");
-
-  nimf_preeditable_hide (server->priv->preeditable);
+    if (server->priv->preeditable)
+      nimf_preeditable_hide (server->priv->preeditable);
+  }
 }
 
 static gint
@@ -347,6 +358,8 @@ nimf_service_ic_load_engines (G_GNUC_UNUSED NimfServiceIC *ic)
   GList *l;
 
   server = nimf_server_get_default ();
+  if (server == NULL)
+    return NULL;
 
   for (l = server->priv->engines; l != NULL; l = l->next)
   {
@@ -355,7 +368,10 @@ nimf_service_ic_load_engines (G_GNUC_UNUSED NimfServiceIC *ic)
 
     engine_id = nimf_engine_get_id (NIMF_ENGINE (l->data));
     module = g_hash_table_lookup (server->priv->modules, engine_id);
+    if (module == NULL || !g_type_module_use (G_TYPE_MODULE (module)))
+      continue;
     engines = g_list_prepend (engines, g_object_new (module->type, NULL));
+    g_type_module_unuse (G_TYPE_MODULE (module));
   }
 
   return engines;
@@ -389,9 +405,12 @@ nimf_service_ic_get_next_engine (NimfServiceIC *ic, NimfEngine *engine)
   if (ic->priv->engines == NULL)
     ic->priv->engines = nimf_service_ic_load_engines (ic);
 
+  if (ic->priv->engines == NULL)
+    return NULL;
+
   list = g_list_find (ic->priv->engines, engine);
 
-  if (list == NULL)
+  if (list == NULL && engine != NULL)
     list = g_list_find_custom (ic->priv->engines, nimf_engine_get_id (engine),
                                (GCompareFunc) on_comparing_engine_with_id);
 
@@ -429,6 +448,9 @@ nimf_service_ic_filter_event (NimfServiceIC *ic,
   gpointer       engine_id;
   g_autofree gchar *engine_id0 = g_strdup (nimf_engine_get_id (ic->priv->engine));
   NimfServer    *server = nimf_server_get_default ();
+
+  if (server == NULL)
+    return nimf_engine_filter_event (ic->priv->engine, ic, event);
 
   g_hash_table_iter_init (&iter, server->priv->shortcuts);
 
@@ -474,13 +496,15 @@ nimf_service_ic_filter_event (NimfServiceIC *ic,
     {
       nimf_service_ic_reset (ic);
 
-      if (server->priv->use_singleton)
-        g_set_object (&ic->priv->engine, nimf_server_get_next_engine (server, ic->priv->engine));
-      else
-        g_set_object (&ic->priv->engine, nimf_service_ic_get_next_engine (ic, ic->priv->engine));
-
-      nimf_service_ic_engine_changed (ic, nimf_engine_get_id (ic->priv->engine),
-                                      nimf_engine_get_icon_name (ic->priv->engine));
+      NimfEngine *next_engine = server->priv->use_singleton ?
+        nimf_server_get_next_engine (server, ic->priv->engine) :
+        nimf_service_ic_get_next_engine (ic, ic->priv->engine);
+      if (next_engine)
+      {
+        g_set_object (&ic->priv->engine, next_engine);
+        nimf_service_ic_engine_changed (ic, nimf_engine_get_id (ic->priv->engine),
+                                        nimf_engine_get_icon_name (ic->priv->engine));
+      }
     }
 
     return TRUE;
@@ -585,6 +609,7 @@ nimf_service_ic_set_cursor_location (NimfServiceIC       *ic,
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
   g_return_if_fail (ic != NULL);
+  g_return_if_fail (area != NULL);
 
   /* Clients send unchanged locations once, so keep them even without an engine. */
   ic->priv->cursor_area = *area;
@@ -594,7 +619,7 @@ nimf_service_ic_set_cursor_location (NimfServiceIC       *ic,
 
   NimfServer *server = nimf_server_get_default ();
 
-  if (!ic->priv->use_preedit)
+  if (!ic->priv->use_preedit && server && server->priv->preeditable)
     nimf_preeditable_set_cursor_location (server->priv->preeditable, area);
 }
 
@@ -648,6 +673,9 @@ nimf_service_ic_change_engine_by_id (NimfServiceIC *ic,
   NimfEngine *engine;
   NimfServer *server = nimf_server_get_default ();
 
+  if (server == NULL)
+    return;
+
   if (server->priv->use_singleton)
     engine = nimf_server_get_engine_by_id (server, engine_id);
   else
@@ -680,6 +708,9 @@ nimf_service_ic_change_engine (NimfServiceIC *ic,
 
   NimfEngine *engine;
   NimfServer *server = nimf_server_get_default ();
+
+  if (server == NULL)
+    return;
 
   if (server->priv->use_singleton)
     engine = nimf_server_get_engine_by_id (server, engine_id);
@@ -781,9 +812,8 @@ nimf_service_ic_load_engine (NimfServiceIC *ic,
   {
     if (server->priv->use_singleton)
     {
-      NimfServer *server = nimf_server_get_default ();
-
-      if (g_list_find (server->priv->engines, ic->priv->engine) == NULL)
+      if (ic->priv->engine &&
+          g_list_find (server->priv->engines, ic->priv->engine) == NULL)
       {
         const gchar *id = nimf_engine_get_id (ic->priv->engine);
         g_set_object (&ic->priv->engine, nimf_server_get_engine_by_id (server, id));
@@ -798,7 +828,10 @@ nimf_service_ic_load_engine (NimfServiceIC *ic,
       NimfEngine *engine;
 
       module = g_hash_table_lookup (server->priv->modules, engine_id);
+      if (module == NULL || !g_type_module_use (G_TYPE_MODULE (module)))
+        return;
       engine = g_object_new (module->type, NULL);
+      g_type_module_unuse (G_TYPE_MODULE (module));
       ic->priv->engines = g_list_prepend (ic->priv->engines, engine);
     }
   }
@@ -810,10 +843,27 @@ nimf_service_ic_unload_engine (NimfServiceIC *ic,
                                G_GNUC_UNUSED NimfEngine    *singleton_engine,
                                NimfServer    *server)
 {
+  g_return_if_fail (ic != NULL);
+  g_return_if_fail (server != NULL);
+  g_autoptr(GObject) retained_context = g_object_ref (G_OBJECT (ic));
+
   gboolean active = ic->priv->engine &&
     g_strcmp0 (nimf_engine_get_id (ic->priv->engine), engine_id) == 0;
+
+  if (active)
+  {
+    nimf_engine_reset (ic->priv->engine, ic);
+    if (ic->priv->preedit_state == NIMF_PREEDIT_STATE_START)
+      nimf_service_ic_emit_preedit_end (ic);
+    g_free (ic->priv->preedit_string);
+    nimf_preedit_attr_freev (ic->priv->preedit_attrs);
+    ic->priv->preedit_string = g_strdup ("");
+    ic->priv->preedit_attrs = g_malloc0_n (1, sizeof (NimfPreeditAttr *));
+    ic->priv->preedit_cursor_pos = 0;
+  }
+
   GList *link = g_list_find_custom (ic->priv->engines, engine_id,
-                                   (GCompareFunc) on_comparing_engine_with_id);
+                                    (GCompareFunc) on_comparing_engine_with_id);
   if (link)
   {
     NimfEngine *removed = link->data;
@@ -821,11 +871,15 @@ nimf_service_ic_unload_engine (NimfServiceIC *ic,
     g_object_unref (removed);
   }
 
-  if (active)
+  if (active && ic->priv->engine &&
+      g_strcmp0 (nimf_engine_get_id (ic->priv->engine), engine_id) == 0)
   {
     NimfEngine *replacement = server->priv->use_singleton ?
       nimf_server_get_default_engine (server) : nimf_service_ic_get_default_engine (ic);
     g_set_object (&ic->priv->engine, replacement);
+    if (replacement)
+      nimf_service_ic_engine_changed (ic, nimf_engine_get_id (replacement),
+                                      nimf_engine_get_icon_name (replacement));
   }
 }
 

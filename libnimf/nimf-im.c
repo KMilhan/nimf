@@ -152,8 +152,6 @@ dispatch_incoming_message (GSocket     *socket,
 
   g_autoptr(NimfMessage) message = NULL;
   g_autoptr(GObject) context = NULL;
-  g_clear_pointer (&nimf_im_result->reply, nimf_message_unref);
-  nimf_im_result->is_dispatched = TRUE;
 
   if (!(condition & (G_IO_HUP | G_IO_ERR)))
     message = nimf_recv_message (socket);
@@ -161,6 +159,8 @@ dispatch_incoming_message (GSocket     *socket,
   if (message == NULL)
   {
     nimf_im_result->cancelled = TRUE;
+    g_clear_pointer (&nimf_im_result->reply, nimf_message_unref);
+    nimf_im_result->is_dispatched = TRUE;
     g_debug (G_STRLOC ": %s: G_IO_HUP | G_IO_ERR", G_STRFUNC);
     /* Because two GSource is created over one socket,
      * when G_IO_HUP | G_IO_ERR, callback can run two times.
@@ -175,8 +175,6 @@ dispatch_incoming_message (GSocket     *socket,
     if (!g_socket_is_closed (socket))
       g_socket_close (socket, NULL);
 
-    nimf_im_result->reply = NULL;
-
     gpointer       im;
     GHashTableIter iter;
 
@@ -189,7 +187,6 @@ dispatch_incoming_message (GSocket     *socket,
   }
 
   NIMF_PROFILE_SCOPE (NIMF_PROFILE_CLIENT_DISPATCH, message->header.type);
-  nimf_im_result->reply = nimf_message_ref (message);
   gboolean retval;
 
   NimfIM *im;
@@ -274,6 +271,7 @@ dispatch_incoming_message (GSocket     *socket,
     case NIMF_MESSAGE_SET_SURROUNDING_REPLY:
     case NIMF_MESSAGE_SET_CURSOR_LOCATION_REPLY:
     case NIMF_MESSAGE_SET_USE_PREEDIT_REPLY:
+      nimf_result_push_reply (nimf_im_result, message);
       break;
     default:
       g_debug (G_STRLOC ": %s: Unknown message type: %d",
@@ -342,7 +340,15 @@ nimf_im_connect (NimfIM *im)
     }
 
     nimf_im_socket = g_socket_new (G_SOCKET_FAMILY_UNIX, G_SOCKET_TYPE_STREAM,
-                                   G_SOCKET_PROTOCOL_DEFAULT, NULL);
+                                   G_SOCKET_PROTOCOL_DEFAULT, &error);
+    if (nimf_im_socket == NULL)
+    {
+      g_warning (G_STRLOC ": %s: %s", G_STRFUNC,
+                 error ? error->message : "Failed to create socket");
+      g_clear_error (&error);
+      g_rec_mutex_unlock (&nimf_im_mutex);
+      return;
+    }
     address = g_unix_socket_address_new_with_type (nimf_im_socket_path, -1,
                                                    G_UNIX_SOCKET_ADDRESS_PATH);
 
@@ -425,13 +431,14 @@ nimf_im_request (NimfIM *im, NimfMessageType type, gpointer data,
     result->cancelled = TRUE;
     return FALSE;
   }
-  nimf_result_iteration_until (result, nimf_im_context, im->priv->id, type + 1);
-  if (result->cancelled || result->reply == NULL)
+  g_autoptr(NimfMessage) reply =
+    nimf_result_wait_reply (result, nimf_im_context, im->priv->id, type + 1);
+  if (result->cancelled || reply == NULL)
     return FALSE;
   if (type == NIMF_MESSAGE_FILTER_EVENT)
   {
     gboolean handled;
-    memcpy (&handled, result->reply->data, sizeof handled);
+    memcpy (&handled, reply->data, sizeof handled);
     return handled;
   }
   return TRUE;
@@ -771,14 +778,21 @@ nimf_im_init (NimfIM *im)
 
     file = g_file_new_for_path (nimf_im_socket_path);
     im->priv->monitor = g_file_monitor_file (file, G_FILE_MONITOR_NONE, NULL, NULL);
-    g_file_monitor_set_rate_limit (im->priv->monitor, G_PRIORITY_LOW);
-    GWeakRef *target = g_new0 (GWeakRef, 1);
-    g_weak_ref_init (target, im);
-    im->priv->monitor_handler = g_signal_connect_data (im->priv->monitor, "changed",
-                              G_CALLBACK (on_changed), target, monitor_target_free, 0);
+    if (im->priv->monitor)
+    {
+      /* Set an explicit millisecond debounce limit rather than G_PRIORITY_LOW. */
+      g_file_monitor_set_rate_limit (im->priv->monitor, 250);
+      GWeakRef *target = g_new0 (GWeakRef, 1);
+      g_weak_ref_init (target, im);
+      im->priv->monitor_handler = g_signal_connect_data (im->priv->monitor, "changed",
+                                G_CALLBACK (on_changed), target, monitor_target_free, 0);
+    }
 
     g_object_unref (file);
   }
+
+  im->priv->preedit_string = g_strdup ("");
+  im->priv->preedit_attrs  = g_malloc0_n (1, sizeof (NimfPreeditAttr *));
 
   do {
     id = next_id++;
@@ -794,9 +808,6 @@ nimf_im_init (NimfIM *im)
 
   if (nimf_im_is_connected () && !im->priv->created)
     nimf_im_create_context (im);
-
-  im->priv->preedit_string = g_strdup ("");
-  im->priv->preedit_attrs  = g_malloc0_n (1, sizeof (NimfPreeditAttr *));
 
   g_rec_mutex_unlock (&nimf_im_mutex);
 }
