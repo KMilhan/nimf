@@ -12,7 +12,7 @@ debian|ubuntu)
         libglib2.0-bin libwayland-dev libwayland-bin qt6-wayland qt6-qpa-plugins \
         rime-data-luna-pinyin binutils
     # Ubuntu 22.04 has the headless backend of KWin in a separate package.
-    if apt-cache policy kwin-wayland-backend-virtual | grep -q 'Candidate: [0-9]'; then
+    if [[ ${VERSION_ID:-} == 22.04 ]]; then
         apt-get install -y --no-install-recommends kwin-wayland-backend-virtual
     fi
     localedef -i ko_KR -f UTF-8 ko_KR.UTF-8
