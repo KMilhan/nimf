@@ -59,7 +59,7 @@ Requires: gtk4
 Requires: anthy
 Requires: libhangul1
 Requires: libxkbcommon0
-Requires: qt6-base
+Requires: libQt6Gui6
 Requires: librime1
 %else
 Requires: anthy-unicode
