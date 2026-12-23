@@ -71,8 +71,27 @@ test-*.log
 test-*.trs
 test-suite.log
 test-nimf-m17n
+test-nimf-mozc
+test-nimf-libhangul
+test-nimf-anthy
+test-nimf-rime
+test-nimf-system-keyboard
+test-gtk-preedit
+test-gtk4-im
+test-ibus-preedit
+test-qt5-text
+test-qt6-text
+test-wayland-ic
+test-xim-feedback
+test-xim-imdkit
+test-indicator-menu
+test-candidate-position
+test-preedit-position
+test-nim-ic
+test-nimf-settings
 /libnimf/test-memory
 /libnimf/test-im
+/libnimf/test-engine
 # vscode
 .vscode/
 *.stamp

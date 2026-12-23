@@ -11,7 +11,7 @@ if [[ ${NIMF_BUILD_PROFILING:-0} == 1 ]]; then profile_option=--enable-profiling
 ./configure --prefix=/usr --enable-gtk4 --disable-gtk2 "$profile_option"
 make -j8
 if ! make check; then
-    cat libnimf/test-suite.log modules/engines/nimf-mozc/test-suite.log 2>/dev/null || true
+    cat libnimf/test-suite.log modules/*/*/test-suite.log 2>/dev/null || true
     exit 1
 fi
 if [[ ${NIMF_BUILD_PROFILING:-0} == 1 ]]; then

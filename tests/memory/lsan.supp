@@ -6,3 +6,6 @@ leak:libfontconfig.so
 # Restrict this exception to the status-icon constructor's call tree.
 # https://github.com/GNOME/gtk/blob/3.24.41/gtk/deprecated/gtkstatusicon.c#L1628
 leak:nimf_indicator_create_status_icon
+# libanthy 9100h leaks split_context memory in anthy_init_split_context when
+# anthy_set_string receives converted text, even after anthy_reset_context.
+leak:anthy_do_context_set_str

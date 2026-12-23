@@ -84,11 +84,14 @@ matrix entry fails the workflow; logs are uploaded even after failure.
 
 ## Exceptions and limits
 
-`tests/memory/lsan.supp` records two leak exceptions: Fontconfig caches and the
-GTK3 status-icon constructor call tree. GTK 3.24.41 incorrectly retrieves boxed
-color properties in `gtk_status_icon_color_changed`; the observed three 32-byte
-allocations originate there. The constructor exception also excludes leaks in
-its call tree, so it is a limitation, not proof that this path cannot leak.
+`tests/memory/lsan.supp` records three leak exceptions: Fontconfig caches, the
+GTK3 status-icon constructor call tree, and `anthy_do_context_set_str` in
+libanthy 9100h. GTK 3.24.41 incorrectly retrieves boxed color properties in
+`gtk_status_icon_color_changed`; the observed three 32-byte allocations
+originate there. libanthy 9100h leaks `split_context` allocations when
+`anthy_set_string` receives converted text, even after `anthy_reset_context`.
+The constructor exception also excludes leaks in its call tree, so it is a
+limitation, not proof that this path cannot leak.
 There are no blanket GLib, GTK, allocator, or Nimf suppressions. Accessibility
 bridge startup is disabled only in the isolated sanitizer environment.
 GTK4 uses Cairo with GL/Vulkan disabled to avoid initializing unused Mesa
