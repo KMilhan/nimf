@@ -225,9 +225,9 @@ gsettings set org.gnome.desktop.input-sources sources "[('ibus', 'nimf')]"
 
 ## 🔧 소스에서 빌드
 
-### Docker 기반 패키지 빌드 (권장)
+### Podman 기반 패키지 빌드 (권장)
 
-모든 지원 플랫폼에 대한 Docker 기반 빌드를 제공합니다:
+모든 지원 플랫폼에 대한 Podman 기반 빌드를 제공합니다:
 
 ```bash
 git clone --recurse-submodules https://github.com/hamonikr/nimf
@@ -246,7 +246,7 @@ cd nimf
 find dist/ -name "*.deb" -o -name "*.rpm" -o -name "*.pkg.tar.*"
 ```
 
-자세한 Docker 빌드 방법은 [DOCKER-BUILD.md](DOCKER-BUILD.md)를 참고하세요.
+자세한 Podman 빌드 방법은 [DOCKER-BUILD.md](DOCKER-BUILD.md)를 참고하세요.
 
 ### 소스 빌드
 
@@ -366,7 +366,7 @@ You should have received a copy of the GNU Lesser General Public License along w
 
 ### 추가 자료
 
-- Docker Build Guide: [DOCKER-BUILD.md](DOCKER-BUILD.md)
+- Podman Build Guide: [DOCKER-BUILD.md](DOCKER-BUILD.md)
 - 전체 빌드 가이드: [BUILD.md](BUILD.md)
 - Manjaro: <https://github.com/hamonikr/nimf/wiki/Manjaro-build>
 - CentOS 8: <https://blog.naver.com/dfnk5516/222074913406>

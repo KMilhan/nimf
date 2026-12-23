@@ -11,6 +11,10 @@ wget https://github.com/nektos/act/releases/latest/download/act_Linux_x86_64.tar
 tar xzf act_Linux_x86_64.tar.gz
 sudo mv act /usr/local/bin/
 
+# act는 Docker API를 사용하므로 Podman 소켓에 연결
+systemctl --user enable --now podman.socket
+export DOCKER_HOST=unix://$XDG_RUNTIME_DIR/podman/podman.sock
+
 # workflow 로컬 테스트 실행
 act -j build-packages  # 특정 job만 테스트
 act                     # 전체 workflow 테스트
@@ -23,7 +27,7 @@ act                     # 전체 workflow 테스트
 gh auth login
 
 # workflow 수동 실행
-gh workflow run "Test Multi-Platform Release with Docker Build"
+gh workflow run "Multi-Platform Release with Podman Build"
 
 # 실행 상태 확인
 gh run list

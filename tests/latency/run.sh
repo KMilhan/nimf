@@ -27,7 +27,10 @@ image="$nimf_image"
 if [[ $framework == upstream ]]; then image="nimf-latency-$distro:upstream"; fi
 if [[ $framework == ibus || $framework == fcitx5 ]]; then image="nimf-latency-$distro:frameworks-$framework"; fi
 upstream_revision=${UPSTREAM_REVISION:-b4a141aec1c833541f163da8b1beb9ab1e0c0615}
-network=${BUILD_NETWORK:-default}
+# Some hosts cannot reach the mirrors from a container network. This affects
+# builds only.
+network=()
+if [[ -n ${BUILD_NETWORK:-} ]]; then network=(--network "$BUILD_NETWORK"); fi
 cpuset=${CPUSET:-}
 case "$cpuset" in
     *[!0-9,-]*) echo "CPUSET must list CPU numbers, for example 0-3 or 2,5" >&2; exit 2 ;;
@@ -48,15 +51,15 @@ cleanup() {
     local status=$?
     trap - EXIT INT TERM
     if [[ -n $container ]]; then
-        docker stop --timeout 5 "$container" >/dev/null || true
+        podman stop --time 5 "$container" >/dev/null || true
     fi
     if [[ -n $command_pid ]]; then
         kill "$command_pid" 2>/dev/null || true
         wait "$command_pid" 2>/dev/null || true
     fi
     if [[ -n $container ]]; then
-        if docker cp "$container:/results/." "$results/"; then
-            docker rm "$container" >/dev/null
+        if podman cp "$container:/results/." "$results/"; then
+            podman rm "$container" >/dev/null
         else
             echo "Results unavailable; container retained: $container" >&2
             status=1
@@ -77,32 +80,32 @@ git ls-files --cached --others --exclude-standard -z |
     done | sort -z | xargs -0 sha256sum > "$results/source.sha256"
 if [[ ${REUSE_BASE:-0} != 1 ]]; then
     if [[ $distro == ubuntu ]]; then
-        run_command docker build --network "$network" --pull -f .docker/ubuntu.2404.Dockerfile \
+        run_command podman build "${network[@]}" --pull -f .docker/ubuntu.2404.Dockerfile \
             -t nimf-mozc-ubuntu:build . > "$results/base-build.log" 2>&1
     fi
     pull=()
     if [[ $distro == arch ]]; then pull=(--pull); fi
-    run_command docker build --network "$network" "${pull[@]}" -f "tests/mozc/Dockerfile.$distro" \
+    run_command podman build "${network[@]}" "${pull[@]}" -f "tests/mozc/Dockerfile.$distro" \
         -t "$base" . > "$results/toolkits-build.log" 2>&1
 fi
-run_command docker build --network none -f tests/latency/Dockerfile --build-arg "BASE_IMAGE=$base" \
+run_command podman build --network none -f tests/latency/Dockerfile --build-arg "BASE_IMAGE=$base" \
     --build-arg "NIMF_BUILD_PROFILING=$profile" \
     -t "$nimf_image" . > "$results/build.log" 2>&1
 if [[ $framework == upstream ]]; then
-    run_command docker build --network "$network" -f tests/latency/Dockerfile.upstream \
+    run_command podman build "${network[@]}" -f tests/latency/Dockerfile.upstream \
         --build-arg "BASE_IMAGE=$nimf_image" --build-arg "UPSTREAM_REVISION=$upstream_revision" \
         -t "$image" . > "$results/upstream-build.log" 2>&1
 elif [[ $framework != nimf ]]; then
-    run_command docker build --network "$network" \
+    run_command podman build "${network[@]}" \
         -f "tests/latency/Dockerfile.frameworks.$distro" --build-arg "BASE_IMAGE=$nimf_image" \
         --build-arg "IM_FRAMEWORK=$framework" --build-arg "INPUT_LANGUAGE=$language" \
         -t "$image" . > "$results/frameworks-build.log" 2>&1
 fi
-docker image inspect "$image" > "$results/image.json"
+podman image inspect "$image" > "$results/image.json"
 cpuset_args=()
 if [[ -n $cpuset ]]; then cpuset_args=(--cpuset-cpus "$cpuset"); fi
 printf "cpuset=%s\n" "${CPUSET:-none}" > "$results/cpuset.txt"
-container=$(docker create --init --network none --cap-drop ALL \
+container=$(podman create --init --network none --cap-drop ALL \
     --security-opt no-new-privileges --shm-size 256m \
     ${cpuset_args[@]+"${cpuset_args[@]}"} \
     -e "ITERATIONS=${ITERATIONS:-100}" -e "WARMUP=${WARMUP:-10}" \
@@ -115,6 +118,6 @@ container=$(docker create --init --network none --cap-drop ALL \
 printf '%s\n' "$container" > "$results/container.txt"
 status=0
 run_command timeout --foreground --kill-after=10 "${RUN_TIMEOUT:-600}" \
-    docker start --attach "$container" > "$results/runtime.log" 2>&1 || status=$?
+    podman start --attach "$container" > "$results/runtime.log" 2>&1 || status=$?
 cat "$results/runtime.log"
 exit "$status"

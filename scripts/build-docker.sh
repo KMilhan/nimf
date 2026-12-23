@@ -14,7 +14,7 @@ PROJECT_ROOT="$( cd "$SCRIPT_DIR/.." && pwd )"
 # 프로젝트 루트 디렉토리로 이동
 cd "$PROJECT_ROOT"
 
-echo -e "${YELLOW}NIMF Docker 빌드 테스트 스크립트${NC}"
+echo -e "${YELLOW}NIMF Podman 빌드 테스트 스크립트${NC}"
 echo -e "${YELLOW}프로젝트 디렉토리: ${NC}$PROJECT_ROOT"
 
 # 사용 가능한 Dockerfile 목록
@@ -56,7 +56,7 @@ show_usage() {
     echo -e "  $0 --all --build-only      # 모든 환경에서 빌드만 테스트"
 }
 
-# 함수: Docker 빌드 및 테스트
+# 함수: 컨테이너 이미지 빌드 및 테스트
 test_dockerfile() {
     local dockerfile_name=$1
     local build_only=${2:-false}
@@ -77,13 +77,13 @@ test_dockerfile() {
     # 기존 이미지 삭제
     if [ "$clean" = true ]; then
         echo -e "${YELLOW}기존 이미지 삭제 중...${NC}"
-        docker rmi "$image_name" 2>/dev/null || true
+        podman rmi "$image_name" 2>/dev/null || true
     fi
     
-    # Docker 이미지 빌드
-    echo -e "${YELLOW}Docker 이미지 빌드 중...${NC}"
-    if ! docker build -t "$image_name" -f "$dockerfile_path" .; then
-        echo -e "${RED}Error: Docker 빌드 실패 - $dockerfile_name${NC}"
+    # 컨테이너 이미지 빌드
+    echo -e "${YELLOW}컨테이너 이미지 빌드 중...${NC}"
+    if ! podman build -t "$image_name" -f "$dockerfile_path" .; then
+        echo -e "${RED}Error: 이미지 빌드 실패 - $dockerfile_name${NC}"
         return 1
     fi
     
@@ -107,7 +107,7 @@ test_dockerfile() {
             echo -e "${YELLOW}ARM64 아키텍처로 빌드합니다...${NC}"
         fi
 
-        if ! docker run --rm -v "$PROJECT_ROOT:/packages" --entrypoint="/bin/bash" "$image_name" -c "
+        if ! podman run --rm --security-opt label=disable -v "$PROJECT_ROOT:/packages" --entrypoint="/bin/bash" "$image_name" -c "
             cd /src &&
             # ARM64 빌드인 경우 명시적으로 아키텍처 설정
             if [[ \"$dockerfile_name\" == *\"arm64\"* ]]; then
@@ -119,7 +119,7 @@ test_dockerfile() {
                 debuild -us -uc
             fi &&
             mkdir -p /packages/dist/$dockerfile_name &&
-            find .. -name '*.deb' -exec cp {} /packages/dist/$dockerfile_name/ \; &&
+            find .. -maxdepth 1 -name '*.deb' -exec cp {} /packages/dist/$dockerfile_name/ \; &&
             echo -e '${GREEN}DEB 패키지 생성 완료:${NC}' &&
             ls -la /packages/dist/$dockerfile_name/*.deb 2>/dev/null || echo 'No .deb files created'
         "; then
@@ -132,7 +132,7 @@ test_dockerfile() {
     # RPM 패키지 생성 (Fedora/OpenSUSE의 경우)
     if [[ "$dockerfile_name" == *"fedora"* ]] || [[ "$dockerfile_name" == *"opensuse"* ]]; then
         echo -e "${YELLOW}RPM 패키지 생성 중...${NC}"
-        if ! docker run --rm -v "$PROJECT_ROOT:/packages" --entrypoint="/bin/bash" "$image_name" -c "
+        if ! podman run --rm --security-opt label=disable -v "$PROJECT_ROOT:/packages" --entrypoint="/bin/bash" "$image_name" -c "
             set -e
             cd /src && 
             # 환경 변수 설정
@@ -188,7 +188,7 @@ test_dockerfile() {
     # Arch 패키지 생성
     if [[ "$dockerfile_name" == *"arch"* ]]; then
         echo -e "${YELLOW}Arch 패키지 생성 중...${NC}"
-        if ! docker run --rm -v "$PROJECT_ROOT:/packages" --entrypoint="/bin/bash" "$image_name" -c "
+        if ! podman run --rm --security-opt label=disable -v "$PROJECT_ROOT:/packages" --entrypoint="/bin/bash" "$image_name" -c "
             cd /home/builduser/src && 
             # builduser로 패키지 빌드 (makepkg는 root로 실행할 수 없음)
             su - builduser -c 'cd /home/builduser/src && makepkg -sf --noconfirm' &&
@@ -207,7 +207,7 @@ test_dockerfile() {
     # 대화형 셸 실행
     if [ "$interactive" = true ]; then
         echo -e "${YELLOW}대화형 셸을 실행합니다. 'exit'로 종료하세요.${NC}"
-        docker run --rm -it "$image_name"
+        podman run --rm -it "$image_name"
     fi
     
     # 생성된 패키지 파일 목록 표시
@@ -265,15 +265,15 @@ for arg in "$@"; do
     esac
 done
 
-# Docker 설치 확인
-if ! command -v docker &> /dev/null; then
-    echo -e "${RED}Error: Docker가 설치되지 않았습니다.${NC}"
+# Podman 설치 확인
+if ! command -v podman &> /dev/null; then
+    echo -e "${RED}Error: Podman이 설치되지 않았습니다.${NC}"
     exit 1
 fi
 
-# Docker 실행 권한 확인
-if ! docker ps &> /dev/null; then
-    echo -e "${RED}Error: Docker를 실행할 권한이 없습니다. sudo를 사용하거나 docker 그룹에 사용자를 추가하세요.${NC}"
+# Podman 실행 가능 여부 확인
+if ! podman info &> /dev/null; then
+    echo -e "${RED}Error: Podman을 실행할 수 없습니다. 'podman info'의 오류를 확인하세요.${NC}"
     exit 1
 fi
 

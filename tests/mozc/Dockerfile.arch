@@ -1,4 +1,4 @@
-FROM archlinux:latest
+FROM docker.io/library/archlinux:latest
 
 RUN pacman -Syu --noconfirm --needed \
     base-devel git curl python glib2-devel gettext gtk3 gtk4 qt6-base \

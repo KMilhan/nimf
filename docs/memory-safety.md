@@ -44,7 +44,7 @@ lists owned by their widgets and must not be freed by settings code.
 
 ## Checks
 
-Run from the repository root with Docker available:
+Run from the repository root with Podman available:
 
 ```sh
 bash tests/memory/run.sh ubuntu sanitize

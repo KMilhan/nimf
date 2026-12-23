@@ -1,4 +1,4 @@
-FROM archlinux:latest AS builder
+FROM docker.io/library/archlinux:latest AS builder
 
 RUN pacman -Syu --noconfirm \
     base-devel \

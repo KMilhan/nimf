@@ -16,7 +16,7 @@ packages. To reuse the existing isolated Mozc build dependencies:
 REUSE_BASE=1 bash tests/latency/run.sh arch
 ```
 
-Docker is required. Set `BUILD_NETWORK=host` if Docker's build network cannot
+Podman is required. Set `BUILD_NETWORK=host` if its build network cannot
 reach package mirrors. Runtime containers have no network, host mounts, desktop
 sockets, or session bus access. Each toolkit receives a fresh home, Nimf/Mozc
 profile, D-Bus session, and Xvfb display. Host input settings remain untouched.
@@ -146,6 +146,8 @@ Set `TOOLKIT=gtk3` or `TOOLKIT=gtk4` to run one toolkit; the default runs both.
 `CPUSET=2,5`. The default leaves placement to the host scheduler, and `cpuset.txt`
 records what a run used. Host core type moves these numbers by more than any
 measured code change, so keep pinned and unpinned rows apart and label them.
+Rootless Podman can pin CPUs only if systemd delegates the `cpuset` controller to
+users, with `Delegate=cpu cpuset io memory pids` in a drop-in for `user@.service`.
 
 ## Comparing frameworks
 

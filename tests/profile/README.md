@@ -125,5 +125,5 @@ cache/scheduling impact. Also compare the same instrumented image with
 small differences. Do not subtract calibration numbers from measured latency.
 
 For that runtime comparison, use a retained profiling image directly with
-`docker create -e PROFILE=0 ...` and `docker create -e PROFILE=1 ...`.
+`podman create -e PROFILE=0 ...` and `podman create -e PROFILE=1 ...`.
 The normal runner rebuilds the image when its build options change.

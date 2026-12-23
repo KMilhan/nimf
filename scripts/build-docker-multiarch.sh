@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# 멀티 아키텍처 빌드를 위한 개선된 Docker 빌드 스크립트
+# 멀티 아키텍처 빌드를 위한 개선된 Podman 빌드 스크립트
 
 # 색상 정의
 RED='\033[0;31m'
@@ -16,7 +16,7 @@ PROJECT_ROOT="$( cd "$SCRIPT_DIR/.." && pwd )"
 # 프로젝트 루트 디렉토리로 이동
 cd "$PROJECT_ROOT"
 
-echo -e "${YELLOW}NIMF 멀티 아키텍처 Docker 빌드 스크립트${NC}"
+echo -e "${YELLOW}NIMF 멀티 아키텍처 Podman 빌드 스크립트${NC}"
 echo -e "${YELLOW}프로젝트 디렉토리: ${NC}$PROJECT_ROOT"
 
 # 함수: 사용법 출력
@@ -47,13 +47,6 @@ if [ ! -f "$DOCKERFILE_PATH" ]; then
     exit 1
 fi
 
-# Docker Buildx 확인
-if ! docker buildx ls | grep -q multiarch; then
-    echo -e "${RED}Error: multiarch builder가 설정되지 않았습니다.${NC}"
-    echo -e "${YELLOW}먼저 ./scripts/setup-multiarch.sh를 실행하세요.${NC}"
-    exit 1
-fi
-
 # 아키텍처 감지
 if [[ "$DOCKERFILE_NAME" == *"arm64"* ]]; then
     PLATFORM="linux/arm64"
@@ -63,20 +56,27 @@ else
     ARCH="amd64"
 fi
 
+# x86_64에서 ARM64 이미지를 실행하려면 QEMU가 등록되어 있어야 함
+if [ "$ARCH" = "arm64" ] && [ "$(uname -m)" != "aarch64" ] &&
+   ! compgen -G '/proc/sys/fs/binfmt_misc/qemu-aarch64*' > /dev/null; then
+    echo -e "${RED}Error: ARM64용 QEMU가 등록되지 않았습니다.${NC}"
+    echo -e "${YELLOW}먼저 ./scripts/setup-multiarch.sh를 실행하세요.${NC}"
+    exit 1
+fi
+
 IMAGE_NAME="nimf-test-${DOCKERFILE_NAME}"
 
 echo -e "\n${BLUE}=== $DOCKERFILE_NAME 환경 테스트 시작 ===${NC}"
 echo -e "${YELLOW}플랫폼: $PLATFORM${NC}"
 
-# Docker 이미지 빌드
-echo -e "${YELLOW}Docker 이미지 빌드 중...${NC}"
-if ! docker buildx build \
+# 컨테이너 이미지 빌드
+echo -e "${YELLOW}컨테이너 이미지 빌드 중...${NC}"
+if ! podman build \
     --platform "$PLATFORM" \
     --tag "$IMAGE_NAME" \
     --file "$DOCKERFILE_PATH" \
-    --load \
     .; then
-    echo -e "${RED}Error: Docker 빌드 실패 - $DOCKERFILE_NAME${NC}"
+    echo -e "${RED}Error: 이미지 빌드 실패 - $DOCKERFILE_NAME${NC}"
     exit 1
 fi
 
@@ -85,15 +85,16 @@ echo -e "${GREEN}빌드 완료 - $DOCKERFILE_NAME${NC}"
 # 패키지 생성 (Debian/Ubuntu의 경우)
 if [[ "$DOCKERFILE_NAME" == *"ubuntu"* ]] || [[ "$DOCKERFILE_NAME" == *"debian"* ]]; then
     echo -e "${YELLOW}DEB 패키지 생성 중...${NC}"
-    docker run --rm \
+    podman run --rm \
         --platform "$PLATFORM" \
+        --security-opt label=disable \
         -v "$PROJECT_ROOT:/packages" \
         --entrypoint="/bin/bash" \
         "$IMAGE_NAME" -c "
         cd /src && 
         debuild -us -uc &&
         mkdir -p /packages/dist/$DOCKERFILE_NAME &&
-        find .. -name '*.deb' -exec cp {} /packages/dist/$DOCKERFILE_NAME/ \; && 
+        find .. -maxdepth 1 -name '*.deb' -exec cp {} /packages/dist/$DOCKERFILE_NAME/ \; && 
         echo 'DEB 패키지 생성 완료:' && 
         ls -la /packages/dist/$DOCKERFILE_NAME/*.deb 2>/dev/null || echo 'No .deb files created'
     "
@@ -102,8 +103,9 @@ fi
 # Arch 패키지 생성
 if [[ "$DOCKERFILE_NAME" == *"arch"* ]]; then
     echo -e "${YELLOW}Arch 패키지 생성 중...${NC}"
-    docker run --rm \
+    podman run --rm \
         --platform "$PLATFORM" \
+        --security-opt label=disable \
         -v "$PROJECT_ROOT:/packages" \
         --entrypoint="/bin/bash" \
         "$IMAGE_NAME" -c "

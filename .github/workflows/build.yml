@@ -42,7 +42,7 @@ jobs:
         with:
           submodules: recursive
           
-      - name: Build docker test image
+      - name: Build container test image
         if: steps.skip_check.outputs.skip_build != 'true'
-        run: docker build . --file .docker/${{ matrix.dockerfile }}
+        run: podman build . --file .docker/${{ matrix.dockerfile }}
         continue-on-error: ${{ matrix.dockerfile == 'arch.Dockerfile' }}

@@ -7,8 +7,9 @@ bash tests/mozc/run.sh ubuntu
 bash tests/mozc/run.sh arch
 ```
 
-Docker must be available. The first build downloads development packages and
-Mozc. If Docker's bridge cannot reach package mirrors, set `BUILD_NETWORK=host`.
+Podman must be available. The first build downloads development packages and
+Mozc. If its container network cannot reach package mirrors, set
+`BUILD_NETWORK=host`.
 This changes build networking only.
 
 Each run writes logs, package/toolkit versions, image metadata, entry contents,
@@ -17,7 +18,7 @@ installation or input-method configuration is required. The runtime container
 has no network, host mounts, display sockets, or session bus access. It runs as
 an ordinary container user with a private home, runtime directory, D-Bus session,
 and Xvfb display. Each toolkit also gets a separate Mozc profile and session bus.
-Docker's `--init` reaps children and lets Xvfb's readiness handshake work.
+Podman's `--init` reaps children and lets Xvfb's readiness handshake work.
 
 The image build runs the default `make check`, including the fake-helper unit
 tests and both Mozc candidate field formats. m17n is disabled by default and is
