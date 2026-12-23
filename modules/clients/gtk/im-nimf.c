@@ -25,6 +25,7 @@
 #include <gtk/gtkimmodule.h>
 #include <glib/gi18n.h>
 #include <nimf.h>
+#include "nimf-gtk-preedit.h"
 #include <X11/XKBlib.h>
 #if GTK_CHECK_VERSION (3, 6, 0)
   #include <gdk/gdkx.h>
@@ -55,8 +56,9 @@ struct _NimfGtkIMContext
    * or a resize changes it, so the cached origin stops being usable. GDK keeps
    * these values in its own cache, so checking them costs no round trip. */
   GdkWindow    *cursor_toplevel;
-  gint          cursor_window_x;
-  gint          cursor_window_y;
+  gint          cursor_rel_x;
+  gint          cursor_rel_y;
+  gint          cursor_ancestor_depth;
   gint          cursor_window_width;
   gint          cursor_window_height;
   gint          cursor_toplevel_x;
@@ -103,7 +105,6 @@ translate_xkey_event (XEvent *xevent)
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
   GdkKeymap *keymap = gdk_keymap_get_for_display (gdk_display_get_default ());
-  GdkModifierType consumed, state;
 
   NimfEvent *nimf_event = nimf_event_new (NIMF_EVENT_NOTHING);
 
@@ -123,15 +124,14 @@ translate_xkey_event (XEvent *xevent)
   nimf_event->key.hardware_keycode = xevent->xkey.keycode;
   nimf_event->key.keyval = NIMF_KEY_VoidSymbol;
 
+  /* Keep consumed modifiers in event->key.state: engines such as libhangul
+   * and anthy read NIMF_SHIFT_MASK from state, matching translate_gdk_event_key. */
   gdk_keymap_translate_keyboard_state (keymap,
                                        nimf_event->key.hardware_keycode,
                                        nimf_event->key.state,
                                        group,
                                        &nimf_event->key.keyval,
-                                       NULL, NULL, &consumed);
-
-  state = nimf_event->key.state & ~consumed;
-  nimf_event->key.state |= (NimfModifierType) state;
+                                       NULL, NULL, NULL);
 
   return nimf_event;
 }
@@ -210,23 +210,60 @@ nimf_gtk_im_context_clear_cursor_origin (NimfGtkIMContext *context)
   context->cursor_toplevel = NULL;
 }
 
+/* Walk GDK's cached parent chain up to toplevel so moves or reparenting of
+ * intermediate ancestor windows invalidate the cached root origin. */
+static gboolean
+nimf_gtk_im_context_get_relative_origin (GdkWindow *window,
+                                         GdkWindow *toplevel,
+                                         gint      *rel_x,
+                                         gint      *rel_y,
+                                         gint      *depth)
+{
+  gint sum_x = 0;
+  gint sum_y = 0;
+  gint steps = 0;
+  GdkWindow *w = window;
+
+  while (w != NULL && w != toplevel)
+  {
+    gint x = 0, y = 0;
+    gdk_window_get_position (w, &x, &y);
+    sum_x += x;
+    sum_y += y;
+    steps++;
+    w = gdk_window_get_parent (w);
+  }
+
+  if (w != toplevel)
+    return FALSE;
+
+  *rel_x = sum_x;
+  *rel_y = sum_y;
+  *depth = steps;
+  return TRUE;
+}
+
 /* The cached origin belongs to the window it was taken from. It stays usable
- * while the client window and its toplevel keep the position and size that GDK
- * already tracks, so a move or a resize forces a fresh coordinate lookup. */
+ * while the client window, its intermediate ancestors, and its toplevel keep
+ * the geometry that GDK already tracks, so a move or resize forces a fresh
+ * coordinate lookup. */
 static gboolean
 nimf_gtk_im_context_cursor_origin_is_usable (NimfGtkIMContext *context)
 {
   GdkWindow *window = context->client_window;
   GdkWindow *toplevel = window ? gdk_window_get_toplevel (window) : NULL;
-  gint x, y;
+  gint rel_x, rel_y, depth, x, y;
 
   if (!context->has_cursor_origin || context->cursor_window != window ||
-      context->cursor_toplevel != toplevel)
+      context->cursor_toplevel != toplevel || !toplevel)
     return FALSE;
 
-  gdk_window_get_position (window, &x, &y);
+  if (!nimf_gtk_im_context_get_relative_origin (window, toplevel,
+                                                &rel_x, &rel_y, &depth))
+    return FALSE;
 
-  if (context->cursor_window_x != x || context->cursor_window_y != y ||
+  if (context->cursor_rel_x != rel_x || context->cursor_rel_y != rel_y ||
+      context->cursor_ancestor_depth != depth ||
       context->cursor_window_width  != gdk_window_get_width (window) ||
       context->cursor_window_height != gdk_window_get_height (window))
     return FALSE;
@@ -248,23 +285,29 @@ nimf_gtk_im_context_set_cursor_origin (NimfGtkIMContext *context,
 {
   GdkWindow *window = context->client_window;
   GdkWindow *toplevel = window ? gdk_window_get_toplevel (window) : NULL;
-  gint x, y;
+  gint rel_x, rel_y, depth, x, y;
+
+  if (!window || !toplevel ||
+      !nimf_gtk_im_context_get_relative_origin (window, toplevel,
+                                                &rel_x, &rel_y, &depth))
+  {
+    nimf_gtk_im_context_clear_cursor_origin (context);
+    return;
+  }
 
   if (context->cursor_window != context->client_window)
   {
     g_clear_object (&context->cursor_window);
-    if (context->client_window)
-      context->cursor_window = g_object_ref (context->client_window);
+    context->cursor_window = g_object_ref (context->client_window);
   }
 
   context->has_cursor_origin = TRUE;
   context->cursor_origin_x = origin_x;
   context->cursor_origin_y = origin_y;
   context->cursor_toplevel = toplevel;
-
-  gdk_window_get_position (window, &x, &y);
-  context->cursor_window_x = x;
-  context->cursor_window_y = y;
+  context->cursor_rel_x = rel_x;
+  context->cursor_rel_y = rel_y;
+  context->cursor_ancestor_depth = depth;
   context->cursor_window_width = gdk_window_get_width (window);
   context->cursor_window_height = gdk_window_get_height (window);
 
@@ -304,54 +347,8 @@ nimf_gtk_im_context_get_preedit_string (GtkIMContext   *context,
   NIMF_PROFILE_SCOPE (NIMF_PROFILE_GTK_PREEDIT, 0);
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
-  NimfPreeditAttr **preedit_attrs;
-  gchar *preedit_str;
-
-  nimf_im_get_preedit_string (NIMF_GTK_IM_CONTEXT (context)->im,
-                              &preedit_str, &preedit_attrs, cursor_pos);
-
-  if (str)
-    *str = preedit_str;
-
-  if (attrs)
-  {
-    PangoAttribute *attr;
-    gchar          *ptr1;
-    gchar          *ptr2;
-    gint            i;
-
-    *attrs = pango_attr_list_new ();
-
-    for (i = 0; preedit_attrs[i] != NULL; i++)
-    {
-      ptr1 = g_utf8_offset_to_pointer (preedit_str, preedit_attrs[i]->start_index);
-      ptr2 = g_utf8_offset_to_pointer (preedit_str, preedit_attrs[i]->end_index);
-
-      switch (preedit_attrs[i]->type)
-      {
-        case NIMF_PREEDIT_ATTR_UNDERLINE:
-          attr = pango_attr_underline_new (PANGO_UNDERLINE_SINGLE);
-          break;
-        case NIMF_PREEDIT_ATTR_HIGHLIGHT:
-          attr = pango_attr_background_new (0, 0xffff, 0);
-          attr->start_index = ptr1 - preedit_str;
-          attr->end_index   = ptr2 - preedit_str;
-          pango_attr_list_insert (*attrs, attr);
-
-          attr = pango_attr_foreground_new (0, 0, 0);
-          break;
-        default:
-          attr = pango_attr_underline_new (PANGO_UNDERLINE_SINGLE);
-          break;
-      }
-
-      attr->start_index = ptr1 - preedit_str;
-      attr->end_index   = ptr2 - preedit_str;
-      pango_attr_list_insert (*attrs, attr);
-    }
-  }
-
-  nimf_preedit_attr_freev (preedit_attrs);
+  nimf_gtk_get_preedit_string (NIMF_GTK_IM_CONTEXT (context)->im,
+                               str, attrs, cursor_pos);
 }
 
 static void
@@ -370,8 +367,8 @@ nimf_gtk_im_context_focus_out (GtkIMContext *context)
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
   NimfGtkIMContext *a_context = NIMF_GTK_IM_CONTEXT (context);
-  nimf_im_focus_out (a_context->im);
   a_context->has_focus = FALSE;
+  nimf_im_focus_out (a_context->im);
 }
 
 static void
@@ -426,8 +423,15 @@ nimf_gtk_im_context_set_surrounding (GtkIMContext *context,
 {
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
+  gint safe_len = 0;
+  gint cursor_chars = 0;
+
+  if (!nimf_gtk_normalize_surrounding (text, len, cursor_index,
+                                       &safe_len, &cursor_chars))
+    return;
+
   nimf_im_set_surrounding (NIMF_GTK_IM_CONTEXT (context)->im,
-                           text, len, g_utf8_strlen (text, cursor_index));
+                           text, safe_len, cursor_chars);
 }
 
 GtkIMContext *

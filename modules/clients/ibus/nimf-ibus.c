@@ -1,5 +1,6 @@
 #include <ibus.h>
 #include <nimf.h>
+#include "nimf-ibus-preedit.h"
 
 typedef struct
 {
@@ -24,16 +25,12 @@ preedit_changed (NimfIM *im, IBusEngine *engine)
   g_autofree gchar *text = NULL;
   NimfPreeditAttr **attrs = NULL;
   gint cursor = 0;
+  guint cursor_pos = 0;
   nimf_im_get_preedit_string (im, &text, &attrs, &cursor);
-  IBusText *preedit = ibus_text_new_from_string (text);
-  /* A double underline marks the highlighted segment without fixed colors. */
-  for (guint i = 0; attrs && attrs[i]; i++)
-    ibus_text_append_attribute (preedit, IBUS_ATTR_TYPE_UNDERLINE,
-                                attrs[i]->type == NIMF_PREEDIT_ATTR_HIGHLIGHT
-                                  ? IBUS_ATTR_UNDERLINE_DOUBLE
-                                  : IBUS_ATTR_UNDERLINE_SINGLE,
-                                attrs[i]->start_index, attrs[i]->end_index);
-  ibus_engine_update_preedit_text (engine, preedit, cursor, *text != '\0');
+  IBusText *preedit = nimf_ibus_build_preedit_text (text, attrs, cursor,
+                                                    &cursor_pos);
+  ibus_engine_update_preedit_text (engine, preedit, cursor_pos,
+                                   text != NULL && *text != '\0');
   nimf_preedit_attr_freev (attrs);
 }
 
@@ -132,7 +129,7 @@ static void
 dispose (GObject *object)
 {
   NimfIBusEngine *self = (NimfIBusEngine *) object;
-  g_clear_object (&self->im);
+  nimf_ibus_clear_im (&self->im, self);
   G_OBJECT_CLASS (nimf_ibus_engine_parent_class)->dispose (object);
 }
 

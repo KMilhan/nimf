@@ -24,6 +24,7 @@
 #include <glib/gi18n.h>
 #include <nimf.h>
 #include <gio/gio.h>
+#include "nimf-gtk-preedit.h"
 
 #ifdef GDK_WINDOWING_X11
 #include <gdk/x11/gdkx.h>
@@ -52,6 +53,9 @@ struct _NimfGtk4IMContext
   GtkIMContext *simple;
   GtkWidget    *client_widget;
   GdkSurface   *client_surface;
+  gulong        realize_handler;
+  gulong        unrealize_handler;
+  gulong        notify_root_handler;
   /* Root coordinates of a surface combined with its surface transform and the
    * time they were taken. Reusing them skips an X round trip while the same
    * surface keeps its scale factor and size, and while the entry is new. */
@@ -65,9 +69,8 @@ struct _NimfGtk4IMContext
   gint          cursor_surface_width;
   gint          cursor_surface_height;
   gint64        cursor_base_time;
-  GSettings    *settings;
   GtkEventController *key_controller;
-  gboolean      is_reset_on_button_press_event;
+  NimfGtkEventDedup   unhandled_event;
   gboolean      has_focus;
   gboolean      is_destroying;
 };
@@ -77,25 +80,7 @@ struct _NimfGtk4IMContextClass
   GtkIMContextClass parent_class;
 };
 
-/* Static declarations */
-static GType nimf_gtk4_im_context_get_type (void);
-static void nimf_gtk4_im_context_class_init (NimfGtk4IMContextClass *klass);
-static void nimf_gtk4_im_context_init (NimfGtk4IMContext *context);
-static void nimf_gtk4_im_context_dispose (GObject *object);
-
-/* IM Context method implementations */
-static void nimf_gtk4_im_context_set_client_widget (GtkIMContext *context, GtkWidget *widget);
-static void nimf_gtk4_im_context_get_preedit_string (GtkIMContext *context, gchar **str, PangoAttrList **attrs, gint *cursor_pos);
-static gboolean nimf_gtk4_im_context_filter_keypress (GtkIMContext *context, GdkEvent *event);
-static void nimf_gtk4_im_context_focus_in (GtkIMContext *context);
-static void nimf_gtk4_im_context_focus_out (GtkIMContext *context);
-static void nimf_gtk4_im_context_reset (GtkIMContext *context);
-static void nimf_gtk4_im_context_set_cursor_location (GtkIMContext *context, GdkRectangle *area);
-static void nimf_gtk4_im_context_set_use_preedit (GtkIMContext *context, gboolean use_preedit);
-static void nimf_gtk4_im_context_set_surrounding (GtkIMContext *context, const gchar *text, gint len, gint cursor_index);
-static gboolean nimf_gtk4_im_context_get_surrounding (GtkIMContext *context, gchar **text, gint *cursor_index);
-
-G_DEFINE_TYPE (NimfGtk4IMContext, nimf_gtk4_im_context, GTK_TYPE_IM_CONTEXT)
+G_DEFINE_DYNAMIC_TYPE (NimfGtk4IMContext, nimf_gtk4_im_context, GTK_TYPE_IM_CONTEXT)
 
 /* Signal handlers */
 static void
@@ -158,36 +143,32 @@ on_preedit_changed (G_GNUC_UNUSED NimfIM *im, NimfGtk4IMContext *context)
   g_signal_emit_by_name (context, "preedit-changed");
 }
 
-static void
+static gboolean
 on_retrieve_surrounding (G_GNUC_UNUSED NimfIM *im, NimfGtk4IMContext *context)
 {
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
-  /* Validate: Check if context is valid and not being destroyed */
-  if (context == NULL || context->is_destroying)
-    return;
+  if (!NIMF_GTK4_IS_IM_CONTEXT (context) || context->is_destroying)
+    return FALSE;
 
-  if (!NIMF_GTK4_IS_IM_CONTEXT (context))
-    return;
-
-  gboolean retval;
+  gboolean retval = FALSE;
   g_signal_emit_by_name (context, "retrieve-surrounding", &retval);
+
+  return retval;
 }
 
-static void
+static gboolean
 on_delete_surrounding (G_GNUC_UNUSED NimfIM *im, gint offset, gint n_chars, NimfGtk4IMContext *context)
 {
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
-  /* Validate: Check if context is valid and not being destroyed */
-  if (context == NULL || context->is_destroying)
-    return;
+  if (!NIMF_GTK4_IS_IM_CONTEXT (context) || context->is_destroying)
+    return FALSE;
 
-  if (!NIMF_GTK4_IS_IM_CONTEXT (context))
-    return;
-
-  gboolean retval;
+  gboolean retval = FALSE;
   g_signal_emit_by_name (context, "delete-surrounding", offset, n_chars, &retval);
+
+  return retval;
 }
 
 static void
@@ -225,37 +206,89 @@ translate_gdk_event_key (GdkEvent *event)
   return nimf_event;
 }
 
+static void
+nimf_gtk4_im_context_clear_unhandled_event (NimfGtk4IMContext *context)
+{
+  GdkEvent *prev = nimf_gtk_event_dedup_replace (&context->unhandled_event, NULL);
+  if (prev)
+    gdk_event_unref (prev);
+}
+
+static void
+nimf_gtk4_im_context_set_unhandled_event (NimfGtk4IMContext *context,
+                                          GdkEvent           *event)
+{
+  GdkEvent *prev = nimf_gtk_event_dedup_replace (&context->unhandled_event,
+                                                 gdk_event_ref (event));
+  if (prev)
+    gdk_event_unref (prev);
+}
+
+static gboolean
+nimf_gtk4_im_context_dispatch_event (NimfGtk4IMContext *context,
+                                     GdkEvent           *event,
+                                     gboolean            from_capture)
+{
+  if (!context->im || !event || context->is_destroying)
+    return FALSE;
+
+  GdkEventType event_type = gdk_event_get_event_type (event);
+  if (event_type != GDK_KEY_PRESS && event_type != GDK_KEY_RELEASE)
+    return FALSE;
+
+  g_debug ("GTK4 IM: type=%d, keyval=%u, keycode=%u, state=%u",
+           event_type,
+           gdk_key_event_get_keyval (event),
+           gdk_key_event_get_keycode (event),
+           gdk_event_get_modifier_state (event));
+
+  g_autoptr(GObject) self_ref = g_object_ref (G_OBJECT (context));
+  NimfEvent *nimf_event = translate_gdk_event_key (event);
+  gboolean retval = nimf_im_filter_event (context->im, nimf_event);
+  nimf_event_free (nimf_event);
+
+  g_debug ("GTK4 IM: nimf_im_filter_event returned %s", retval ? "TRUE" : "FALSE");
+
+  if (context->is_destroying)
+    return retval;
+
+  /* Delegate unhandled keys to GtkIMContextSimple for ASCII, dead keys,
+   * and compose sequences without bypassing modifier shortcuts. */
+  if (!retval && context->simple)
+  {
+    retval = gtk_im_context_filter_keypress (context->simple, event);
+    g_debug ("GTK4 IM: fallback simple->filter_keypress returned %s",
+             retval ? "TRUE" : "FALSE");
+  }
+
+  if (context->is_destroying)
+    return retval;
+
+  if (from_capture)
+  {
+    if (!retval && context->has_focus)
+      nimf_gtk4_im_context_set_unhandled_event (context, event);
+    else
+      nimf_gtk4_im_context_clear_unhandled_event (context);
+  }
+
+  return retval;
+}
+
 static gboolean
 on_key_pressed (GtkEventControllerKey *controller,
-                guint                  keyval,
-                guint                  keycode,
-                GdkModifierType        state,
+                G_GNUC_UNUSED guint                  keyval,
+                G_GNUC_UNUSED guint                  keycode,
+                G_GNUC_UNUSED GdkModifierType        state,
                 NimfGtk4IMContext     *context)
 {
   g_debug (G_STRLOC ": %s", G_STRFUNC);
-  g_debug ("GTK4 KEY PRESSED: keyval=%u, keycode=%u, state=%u", keyval, keycode, state);
 
-  if (!context->im) {
-    g_debug ("GTK4 KEY: context->im is NULL, returning FALSE");
+  if (!context->has_focus || !context->im || context->is_destroying)
     return FALSE;
-  }
 
   GdkEvent *event = gtk_event_controller_get_current_event (GTK_EVENT_CONTROLLER (controller));
-  if (!event) {
-    g_debug ("GTK4 KEY: event is NULL, returning FALSE");
-    return FALSE;
-  }
-
-  NimfEvent *nimf_event = translate_gdk_event_key (event);
-  gboolean retval = nimf_im_filter_event (context->im, nimf_event);
-  g_debug ("GTK4 KEY: nimf_im_filter_event returned %s", retval ? "TRUE" : "FALSE");
-  if (!retval && context->simple) {
-    retval = gtk_im_context_filter_keypress (context->simple, event);
-    g_debug ("GTK4 KEY: fallback simple->filter_keypress returned %s", retval ? "TRUE" : "FALSE");
-  }
-  nimf_event_free (nimf_event);
-
-  return retval;
+  return nimf_gtk4_im_context_dispatch_event (context, event, TRUE);
 }
 
 static gboolean
@@ -267,18 +300,11 @@ on_key_released (GtkEventControllerKey *controller,
 {
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
-  if (!context->im)
+  if (!context->has_focus || !context->im || context->is_destroying)
     return FALSE;
 
   GdkEvent *event = gtk_event_controller_get_current_event (GTK_EVENT_CONTROLLER (controller));
-  if (!event)
-    return FALSE;
-
-  NimfEvent *nimf_event = translate_gdk_event_key (event);
-  gboolean retval = nimf_im_filter_event (context->im, nimf_event);
-  nimf_event_free (nimf_event);
-
-  return retval;
+  return nimf_gtk4_im_context_dispatch_event (context, event, TRUE);
 }
 
 /* IM Context method implementations */
@@ -332,10 +358,80 @@ nimf_gtk4_im_context_set_cursor_base (NimfGtk4IMContext *context,
   context->cursor_transform_y = transform_y;
   context->cursor_surface_width = gdk_surface_get_width (surface);
   context->cursor_surface_height = gdk_surface_get_height (surface);
-  context->cursor_base_x = root_x / scale + transform_x;
-  context->cursor_base_y = root_y / scale + transform_y;
+  gdouble scale_factor = scale > 0 ? (gdouble) scale : 1.0;
+  context->cursor_base_x = (gdouble) root_x / scale_factor + transform_x;
+  context->cursor_base_y = (gdouble) root_y / scale_factor + transform_y;
 }
 #endif
+
+static void
+nimf_gtk4_im_context_update_surface (NimfGtk4IMContext *context)
+{
+  GtkNative *native = context->client_widget
+                        ? gtk_widget_get_native (context->client_widget)
+                        : NULL;
+  GdkSurface *surface = native ? gtk_native_get_surface (native) : NULL;
+
+  if (context->client_surface == surface)
+    return;
+
+  g_clear_object (&context->client_surface);
+  if (surface)
+    context->client_surface = g_object_ref (surface);
+
+#ifdef GDK_WINDOWING_X11
+  nimf_gtk4_im_context_clear_cursor_base (context);
+#endif
+}
+
+static void
+on_client_widget_realize (G_GNUC_UNUSED GtkWidget *widget,
+                          NimfGtk4IMContext       *context)
+{
+  nimf_gtk4_im_context_update_surface (context);
+}
+
+static void
+on_client_widget_unrealize (G_GNUC_UNUSED GtkWidget *widget,
+                            NimfGtk4IMContext       *context)
+{
+  g_clear_object (&context->client_surface);
+#ifdef GDK_WINDOWING_X11
+  nimf_gtk4_im_context_clear_cursor_base (context);
+#endif
+}
+
+static void
+on_client_widget_notify_root (G_GNUC_UNUSED GObject    *object,
+                              G_GNUC_UNUSED GParamSpec *pspec,
+                              NimfGtk4IMContext        *context)
+{
+  nimf_gtk4_im_context_update_surface (context);
+}
+
+static void
+nimf_gtk4_im_context_disconnect_client_widget (NimfGtk4IMContext *context)
+{
+  if (context->client_widget)
+  {
+    if (context->realize_handler)
+      g_signal_handler_disconnect (context->client_widget,
+                                   context->realize_handler);
+    if (context->unrealize_handler)
+      g_signal_handler_disconnect (context->client_widget,
+                                   context->unrealize_handler);
+    if (context->notify_root_handler)
+      g_signal_handler_disconnect (context->client_widget,
+                                   context->notify_root_handler);
+    g_object_remove_weak_pointer (G_OBJECT (context->client_widget),
+                                  (gpointer *) &context->client_widget);
+    context->client_widget = NULL;
+  }
+
+  context->realize_handler = 0;
+  context->unrealize_handler = 0;
+  context->notify_root_handler = 0;
+}
 
 static void
 nimf_gtk4_im_context_set_client_widget (GtkIMContext *context, GtkWidget *widget)
@@ -344,21 +440,15 @@ nimf_gtk4_im_context_set_client_widget (GtkIMContext *context, GtkWidget *widget
 
   NimfGtk4IMContext *nimf_context = NIMF_GTK4_IM_CONTEXT (context);
 
-  /* GTK can attach the client before it has a native surface. */
-  if (nimf_context->client_widget)
-    g_object_remove_weak_pointer (G_OBJECT (nimf_context->client_widget),
-                                  (gpointer *) &nimf_context->client_widget);
+  nimf_gtk4_im_context_clear_unhandled_event (nimf_context);
+  nimf_gtk4_im_context_disconnect_client_widget (nimf_context);
   nimf_context->client_widget = widget;
   if (widget)
     g_object_add_weak_pointer (G_OBJECT (widget),
                                (gpointer *) &nimf_context->client_widget);
 
   /* Clean up previous resources */
-  if (nimf_context->client_surface)
-  {
-    g_object_unref (nimf_context->client_surface);
-    nimf_context->client_surface = NULL;
-  }
+  g_clear_object (&nimf_context->client_surface);
 
 #ifdef GDK_WINDOWING_X11
   nimf_gtk4_im_context_clear_cursor_base (nimf_context);
@@ -372,34 +462,36 @@ nimf_gtk4_im_context_set_client_widget (GtkIMContext *context, GtkWidget *widget
     g_clear_weak_pointer (&nimf_context->key_controller);
   }
 
+  /* Always forward client widget updates, including NULL cleanup and
+   * widgets attached before realization. */
+  if (nimf_context->simple)
+    gtk_im_context_set_client_widget (nimf_context->simple, widget);
+
   if (widget)
   {
-    GtkNative *native = gtk_widget_get_native (widget);
-    if (native)
-    {
-      GdkSurface *surface = gtk_native_get_surface (native);
-      if (surface)
-      {
-        nimf_context->client_surface = g_object_ref (surface);
-        
-        /* Create key event controller */
-        nimf_context->key_controller = gtk_event_controller_key_new ();
-        /* Ensure IM gets key events before app-level handlers that may capture Enter */
-        gtk_event_controller_set_propagation_phase (nimf_context->key_controller, GTK_PHASE_CAPTURE);
-        gtk_widget_add_controller (widget, nimf_context->key_controller);
-        g_object_add_weak_pointer (G_OBJECT (nimf_context->key_controller),
-                                  (gpointer *) &nimf_context->key_controller);
-        
-        g_signal_connect (nimf_context->key_controller, "key-pressed",
-                         G_CALLBACK (on_key_pressed), nimf_context);
-        g_signal_connect (nimf_context->key_controller, "key-released",
-                         G_CALLBACK (on_key_released), nimf_context);
+    nimf_context->realize_handler =
+      g_signal_connect (widget, "realize",
+                        G_CALLBACK (on_client_widget_realize), nimf_context);
+    nimf_context->unrealize_handler =
+      g_signal_connect (widget, "unrealize",
+                        G_CALLBACK (on_client_widget_unrealize), nimf_context);
+    nimf_context->notify_root_handler =
+      g_signal_connect (widget, "notify::root",
+                        G_CALLBACK (on_client_widget_notify_root), nimf_context);
 
-        /* Propagate client widget to simple context for fallback path */
-        if (nimf_context->simple)
-          gtk_im_context_set_client_widget (nimf_context->simple, widget);
-      }
-    }
+    nimf_context->key_controller = gtk_event_controller_key_new ();
+    /* Ensure IM gets key events before app-level handlers that may capture Enter */
+    gtk_event_controller_set_propagation_phase (nimf_context->key_controller, GTK_PHASE_CAPTURE);
+    gtk_widget_add_controller (widget, nimf_context->key_controller);
+    g_object_add_weak_pointer (G_OBJECT (nimf_context->key_controller),
+                               (gpointer *) &nimf_context->key_controller);
+
+    g_signal_connect (nimf_context->key_controller, "key-pressed",
+                      G_CALLBACK (on_key_pressed), nimf_context);
+    g_signal_connect (nimf_context->key_controller, "key-released",
+                      G_CALLBACK (on_key_released), nimf_context);
+
+    nimf_gtk4_im_context_update_surface (nimf_context);
   }
 
   /* Chain up to parent */
@@ -418,59 +510,7 @@ nimf_gtk4_im_context_get_preedit_string (GtkIMContext   *context,
 
   NimfGtk4IMContext *nimf_context = NIMF_GTK4_IM_CONTEXT (context);
 
-  if (!nimf_context->im)
-  {
-    if (str) *str = g_strdup ("");
-    if (attrs) *attrs = pango_attr_list_new ();
-    if (cursor_pos) *cursor_pos = 0;
-    return;
-  }
-
-  gchar *preedit_str = NULL;
-  NimfPreeditAttr **nimf_attrs = NULL;
-  nimf_im_get_preedit_string (nimf_context->im, &preedit_str, &nimf_attrs, cursor_pos);
-
-  if (attrs)
-  {
-    *attrs = pango_attr_list_new ();
-    glong n_chars = g_utf8_strlen (preedit_str, -1);
-    if (nimf_attrs)
-    {
-      for (int i = 0; nimf_attrs[i]; i++)
-      {
-        PangoAttribute *attr = NULL;
-        
-        switch (nimf_attrs[i]->type)
-        {
-          case NIMF_PREEDIT_ATTR_UNDERLINE:
-            attr = pango_attr_underline_new (PANGO_UNDERLINE_SINGLE);
-            break;
-          case NIMF_PREEDIT_ATTR_HIGHLIGHT:
-            attr = pango_attr_background_new (0, 0, 65535);
-            break;
-          default:
-            break;
-        }
-        
-        if (attr)
-        {
-          guint start_index = MIN (nimf_attrs[i]->start_index, (guint) n_chars);
-          guint end_index = MIN (nimf_attrs[i]->end_index, (guint) n_chars);
-          attr->start_index = g_utf8_offset_to_pointer (preedit_str,
-                                                        start_index) - preedit_str;
-          attr->end_index = g_utf8_offset_to_pointer (preedit_str,
-                                                     end_index) - preedit_str;
-          pango_attr_list_insert (*attrs, attr);
-        }
-      }
-    }
-  }
-
-  nimf_preedit_attr_freev (nimf_attrs);
-  if (str)
-    *str = preedit_str;
-  else
-    g_free (preedit_str);
+  nimf_gtk_get_preedit_string (nimf_context->im, str, attrs, cursor_pos);
 }
 
 static gboolean
@@ -479,60 +519,20 @@ nimf_gtk4_im_context_filter_keypress (GtkIMContext *context, GdkEvent *event)
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
   NimfGtk4IMContext *nimf_context = NIMF_GTK4_IM_CONTEXT (context);
-  
-  g_debug ("GTK4 IM: keyval=%u, state=%u", gdk_key_event_get_keyval (event), gdk_event_get_modifier_state (event));
 
-  if (!nimf_context->im || !event) {
-    g_debug ("GTK4 IM: nimf_context->im is NULL or event is NULL, returning FALSE");
+  if (!nimf_context->im || !event || nimf_context->is_destroying)
+    return FALSE;
+
+  GdkEvent *matched =
+    nimf_gtk_event_dedup_take_match (&nimf_context->unhandled_event, event);
+  if (matched)
+  {
+    gdk_event_unref (matched);
     return FALSE;
   }
 
-  NimfEvent *nimf_event = translate_gdk_event_key (event);
-  if (!nimf_event) {
-    g_debug ("GTK4 IM: translate_gdk_event_key returned NULL, returning FALSE");
-    return FALSE;
-  }
-
-  g_debug ("GTK4 IM: calling nimf_im_filter_event");
-  gboolean retval = nimf_im_filter_event (nimf_context->im, nimf_event);
-  g_debug ("GTK4 IM: nimf_im_filter_event returned %s", retval ? "TRUE" : "FALSE");
-  
-  /* System Keyboard 엔진이 활성화된 상태에서 nimf가 FALSE를 반환하는 경우
-   * 영어 문자를 직접 처리하여 입력되도록 함 */
-  if (!retval && nimf_event->key.type == NIMF_EVENT_KEY_PRESS) {
-    g_debug ("GTK4 IM: Checking for direct character input");
-    guint keyval = gdk_key_event_get_keyval (event);
-    GdkModifierType state = gdk_event_get_modifier_state (event);
-    
-    g_debug ("GTK4 IM: keyval=0x%x, state=0x%x", keyval, state);
-    
-    /* 일반적인 영어 문자 (a-z, A-Z, 0-9, 특수문자 등) 처리 */
-    if (keyval >= 0x20 && keyval <= 0x7E && !(state & (GDK_CONTROL_MASK | GDK_ALT_MASK))) {
-      g_debug ("GTK4 IM: Processing direct character input for keyval=0x%x", keyval);
-      gchar text[7];
-      gint len;
-      gunichar uc = gdk_keyval_to_unicode (keyval);
-      
-      g_debug ("GTK4 IM: Unicode character: U+%04X", uc);
-      
-      if (uc != 0 && g_unichar_validate (uc)) {
-        len = g_unichar_to_utf8 (uc, text);
-        text[len] = '\0';
-        
-        g_debug ("GTK4 IM: Directly committing text: '%s'", text);
-        g_signal_emit_by_name (nimf_context, "commit", text);
-        retval = TRUE;
-      } else {
-        g_debug ("GTK4 IM: Invalid unicode character, skipping");
-      }
-    } else {
-      g_debug ("GTK4 IM: Keyval 0x%x out of range or has modifiers, skipping", keyval);
-    }
-  }
-  
-  nimf_event_free (nimf_event);
-
-  return retval;
+  nimf_gtk4_im_context_clear_unhandled_event (nimf_context);
+  return nimf_gtk4_im_context_dispatch_event (nimf_context, event, FALSE);
 }
 
 static void
@@ -557,6 +557,7 @@ nimf_gtk4_im_context_focus_out (GtkIMContext *context)
   NimfGtk4IMContext *nimf_context = NIMF_GTK4_IM_CONTEXT (context);
 
   nimf_context->has_focus = FALSE;
+  nimf_gtk4_im_context_clear_unhandled_event (nimf_context);
   if (nimf_context->im)
     nimf_im_focus_out (nimf_context->im);
   if (nimf_context->simple)
@@ -576,9 +577,9 @@ nimf_gtk4_im_context_reset (GtkIMContext *context)
     gtk_im_context_reset (nimf_context->simple);
 }
 
-static void
+static gboolean
 nimf_gtk4_im_context_get_root_cursor (NimfGtk4IMContext *context,
-                                     NimfRectangle     *area)
+                                      NimfRectangle     *area)
 {
 #ifdef GDK_WINDOWING_X11
   int scale, root_x, root_y;
@@ -593,7 +594,7 @@ nimf_gtk4_im_context_get_root_cursor (NimfGtk4IMContext *context,
   if (!surface || !GDK_IS_X11_SURFACE (surface) ||
       gdk_surface_is_destroyed (surface) ||
       !gtk_widget_compute_point (widget, GTK_WIDGET (native), &point, &native_point))
-    return;
+    return FALSE;
 
   scale = gdk_surface_get_scale_factor (surface);
   gtk_native_get_surface_transform (native, &surface_x, &surface_y);
@@ -603,7 +604,7 @@ nimf_gtk4_im_context_get_root_cursor (NimfGtk4IMContext *context,
   {
     area->x = context->cursor_base_x + native_point.x;
     area->y = context->cursor_base_y + native_point.y;
-    return;
+    return TRUE;
   }
 
   GdkDisplay *display = gdk_surface_get_display (surface);
@@ -613,7 +614,7 @@ nimf_gtk4_im_context_get_root_cursor (NimfGtk4IMContext *context,
   if (!XTranslateCoordinates (xdisplay, gdk_x11_surface_get_xid (surface),
                               DefaultRootWindow (xdisplay), 0, 0,
                               &root_x, &root_y, &child))
-    return;
+    return FALSE;
   G_GNUC_END_IGNORE_DEPRECATIONS
 
   /* The candidate service uses logical screen coordinates, as GTK3 does. */
@@ -621,6 +622,11 @@ nimf_gtk4_im_context_get_root_cursor (NimfGtk4IMContext *context,
                                         surface_y, root_x, root_y);
   area->x = context->cursor_base_x + native_point.x;
   area->y = context->cursor_base_y + native_point.y;
+  return TRUE;
+#else
+  (void) context;
+  (void) area;
+  return FALSE;
 #endif
 }
 
@@ -634,11 +640,13 @@ nimf_gtk4_im_context_set_cursor_location (GtkIMContext *context, GdkRectangle *a
   if (nimf_context->im && area)
   {
     NimfRectangle nimf_area = {area->x, area->y, area->width, area->height};
+    gboolean has_root_cursor;
     {
       NIMF_PROFILE_SCOPE (NIMF_PROFILE_GTK_CURSOR, 0);
-      nimf_gtk4_im_context_get_root_cursor (nimf_context, &nimf_area);
+      has_root_cursor = nimf_gtk4_im_context_get_root_cursor (nimf_context, &nimf_area);
     }
-    nimf_im_set_cursor_location (nimf_context->im, &nimf_area);
+    if (has_root_cursor)
+      nimf_im_set_cursor_location (nimf_context->im, &nimf_area);
   }
 
   if (nimf_context->simple && area)
@@ -658,6 +666,57 @@ nimf_gtk4_im_context_set_use_preedit (GtkIMContext *context, gboolean use_preedi
     gtk_im_context_set_use_preedit (nimf_context->simple, use_preedit);
 }
 
+#if GTK_CHECK_VERSION (4, 2, 0)
+static void
+nimf_gtk4_im_context_set_surrounding_with_selection (GtkIMContext *context,
+                                                     const gchar  *text,
+                                                     gint          len,
+                                                     gint          cursor_index,
+                                                     gint          anchor_index)
+{
+  g_debug (G_STRLOC ": %s", G_STRFUNC);
+
+  NimfGtk4IMContext *nimf_context = NIMF_GTK4_IM_CONTEXT (context);
+  gint safe_len = 0;
+  gint cursor_chars = 0;
+
+  if (!nimf_gtk_normalize_surrounding (text, len, cursor_index,
+                                       &safe_len, &cursor_chars))
+    return;
+
+  if (nimf_context->im)
+    nimf_im_set_surrounding (nimf_context->im, text, safe_len, cursor_chars);
+  if (nimf_context->simple)
+  {
+    gint byte_len = safe_len < 0 ? (gint) MIN (strlen (text), (gsize) G_MAXINT) : safe_len;
+    gint safe_cursor = CLAMP (cursor_index, 0, byte_len);
+    gint safe_anchor = CLAMP (anchor_index, 0, byte_len);
+    gtk_im_context_set_surrounding_with_selection (nimf_context->simple,
+                                                   text, byte_len,
+                                                   safe_cursor, safe_anchor);
+  }
+}
+
+static gboolean
+nimf_gtk4_im_context_get_surrounding_with_selection (GtkIMContext *context,
+                                                     gchar       **text,
+                                                     gint         *cursor_index,
+                                                     gint         *anchor_index)
+{
+  g_debug (G_STRLOC ": %s", G_STRFUNC);
+
+  NimfGtk4IMContext *nimf_context = NIMF_GTK4_IM_CONTEXT (context);
+
+  if (nimf_context->simple)
+    return gtk_im_context_get_surrounding_with_selection (nimf_context->simple,
+                                                          text,
+                                                          cursor_index,
+                                                          anchor_index);
+
+  return FALSE;
+}
+#endif
+
 static void
 nimf_gtk4_im_context_set_surrounding (GtkIMContext *context,
                                       const gchar  *text,
@@ -666,12 +725,25 @@ nimf_gtk4_im_context_set_surrounding (GtkIMContext *context,
 {
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
+#if GTK_CHECK_VERSION (4, 2, 0)
+  nimf_gtk4_im_context_set_surrounding_with_selection (context, text, len,
+                                                       cursor_index,
+                                                       cursor_index);
+#else
   NimfGtk4IMContext *nimf_context = NIMF_GTK4_IM_CONTEXT (context);
+  gint safe_len = 0;
+  gint cursor_chars = 0;
+
+  if (!nimf_gtk_normalize_surrounding (text, len, cursor_index,
+                                       &safe_len, &cursor_chars))
+    return;
 
   if (nimf_context->im)
-    nimf_im_set_surrounding (nimf_context->im, text, len, cursor_index);
+    nimf_im_set_surrounding (nimf_context->im, text, safe_len, cursor_chars);
   if (nimf_context->simple)
-    gtk_im_context_set_surrounding_with_selection (nimf_context->simple, text, len, cursor_index, cursor_index);
+    gtk_im_context_set_surrounding (nimf_context->simple, text, safe_len,
+                                    cursor_index);
+#endif
 }
 
 static gboolean
@@ -681,22 +753,19 @@ nimf_gtk4_im_context_get_surrounding (GtkIMContext *context,
 {
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
+#if GTK_CHECK_VERSION (4, 2, 0)
+  return nimf_gtk4_im_context_get_surrounding_with_selection (context, text,
+                                                              cursor_index,
+                                                              NULL);
+#else
   NimfGtk4IMContext *nimf_context = NIMF_GTK4_IM_CONTEXT (context);
 
   if (nimf_context->simple)
-    return gtk_im_context_get_surrounding_with_selection (nimf_context->simple, text, cursor_index, NULL);
+    return gtk_im_context_get_surrounding (nimf_context->simple, text,
+                                           cursor_index);
 
   return FALSE;
-}
-
-/* Settings callback */
-static void
-on_reset_on_button_press_event_changed (GSettings *settings,
-                                        gchar     *key,
-                                        NimfGtk4IMContext *context)
-{
-  g_debug (G_STRLOC ": %s", G_STRFUNC);
-  context->is_reset_on_button_press_event = g_settings_get_boolean (settings, key);
+#endif
 }
 
 /* Object lifecycle */
@@ -710,8 +779,6 @@ nimf_gtk4_im_context_init (NimfGtk4IMContext *context)
   context->simple = NULL;
   context->client_surface = NULL;
   context->key_controller = NULL;
-  context->settings = NULL;
-  context->is_reset_on_button_press_event = FALSE;
   context->has_focus = FALSE;
   context->is_destroying = FALSE;
 
@@ -748,14 +815,6 @@ nimf_gtk4_im_context_init (NimfGtk4IMContext *context)
   g_signal_connect (context->simple, "preedit-changed", G_CALLBACK (on_preedit_changed), context);
   g_signal_connect (context->simple, "retrieve-surrounding", G_CALLBACK (on_retrieve_surrounding), context);
   g_signal_connect (context->simple, "delete-surrounding", G_CALLBACK (on_delete_surrounding), context);
-
-  /* Setup settings */
-  context->settings = g_settings_new ("org.nimf.clients.gtk");
-  context->is_reset_on_button_press_event = 
-    g_settings_get_boolean (context->settings, "reset-on-gdk-button-press-event");
-
-  g_signal_connect (context->settings, "changed::reset-on-gdk-button-press-event",
-                   G_CALLBACK (on_reset_on_button_press_event_changed), context);
 }
 
 static void
@@ -775,10 +834,10 @@ nimf_gtk4_im_context_dispose (GObject *object)
   if (context->simple)
     g_signal_handlers_disconnect_by_data (context->simple, context);
 
-  if (context->settings)
-    g_signal_handlers_disconnect_by_data (context->settings, context);
+  nimf_gtk4_im_context_clear_unhandled_event (context);
+  nimf_gtk4_im_context_disconnect_client_widget (context);
 
-  /* STEP 4: Clean up key controller */
+  /* STEP 3: Clean up key controller */
   if (context->key_controller)
   {
     GtkWidget *widget = gtk_event_controller_get_widget (context->key_controller);
@@ -787,13 +846,15 @@ nimf_gtk4_im_context_dispose (GObject *object)
     g_clear_weak_pointer (&context->key_controller);
   }
 
+  /* STEP 4: Detach fallback context from client widget before clearing */
+  if (context->simple)
+    gtk_im_context_set_client_widget (context->simple, NULL);
+
   /* STEP 5: Clean up resources */
-  g_clear_weak_pointer (&context->client_widget);
   g_clear_object (&context->client_surface);
   g_clear_object (&context->cursor_surface);
   g_clear_object (&context->im);
   g_clear_object (&context->simple);
-  g_clear_object (&context->settings);
 
   /* STEP 6: Chain up to parent */
   G_OBJECT_CLASS (nimf_gtk4_im_context_parent_class)->dispose (object);
@@ -821,6 +882,18 @@ nimf_gtk4_im_context_class_init (NimfGtk4IMContextClass *klass)
   im_context_class->set_use_preedit     = nimf_gtk4_im_context_set_use_preedit;
   im_context_class->set_surrounding     = nimf_gtk4_im_context_set_surrounding;
   im_context_class->get_surrounding     = nimf_gtk4_im_context_get_surrounding;
+#if GTK_CHECK_VERSION (4, 2, 0)
+  im_context_class->set_surrounding_with_selection =
+    nimf_gtk4_im_context_set_surrounding_with_selection;
+  im_context_class->get_surrounding_with_selection =
+    nimf_gtk4_im_context_get_surrounding_with_selection;
+#endif
+}
+
+static void
+nimf_gtk4_im_context_class_finalize (G_GNUC_UNUSED NimfGtk4IMContextClass *klass)
+{
+  g_debug (G_STRLOC ": %s", G_STRFUNC);
 }
 
 /* Module entry points */
@@ -829,8 +902,8 @@ g_io_module_load (GIOModule *module)
 {
   g_debug (G_STRLOC ": %s - Loading nimf GTK4 IM module", G_STRFUNC);
 
-  /* Register our type */
   g_type_module_use (G_TYPE_MODULE (module));
+  nimf_gtk4_im_context_register_type (G_TYPE_MODULE (module));
 
   /* Implement GTK IM extension point */
   g_io_extension_point_implement ("gtk-im-module",

@@ -4,7 +4,10 @@ gsettings_SCHEMAS = org.nimf.clients.gtk.gschema.xml
 AM_CFLAGS = \
 	$(EXTRA_CFLAGS) \
 	-I$(top_srcdir)/libnimf \
+	-I$(top_builddir)/libnimf \
 	-DG_LOG_DOMAIN=\"nimf\"
+
+noinst_HEADERS = nimf-gtk-preedit.h
 
 # for gtk3
 
@@ -39,6 +42,19 @@ im_nimf_gtk2_la_CFLAGS   = $(IM_NIMF_GTK2_DEPS_CFLAGS) $(AM_CFLAGS) \
                            -Wno-error=deprecated-declarations
 im_nimf_gtk2_la_LDFLAGS  = $(IM_NIMF_GTK2_DEPS_LIBS) -avoid-version -module
 im_nimf_gtk2_la_LIBADD   = $(top_builddir)/libnimf/libnimf.la
+endif
+
+check_PROGRAMS = test-gtk-preedit
+TESTS = $(check_PROGRAMS)
+test_gtk_preedit_SOURCES = test-gtk-preedit.c nimf-gtk-preedit.h
+test_gtk_preedit_CFLAGS  = $(IM_NIMF_GTK3_DEPS_CFLAGS) $(AM_CFLAGS)
+test_gtk_preedit_LDADD   = $(top_builddir)/libnimf/libnimf.la $(IM_NIMF_GTK3_DEPS_LIBS)
+
+if HAVE_GTK4
+check_PROGRAMS += test-gtk4-im
+test_gtk4_im_SOURCES = test-gtk4-im.c nimf-gtk-preedit.h
+test_gtk4_im_CFLAGS  = $(IM_NIMF_GTK4_DEPS_CFLAGS) $(IM_NIMF_GTK4_X11_DEPS_CFLAGS) $(AM_CFLAGS)
+test_gtk4_im_LDADD   = $(top_builddir)/libnimf/libnimf.la $(IM_NIMF_GTK4_DEPS_LIBS) $(IM_NIMF_GTK4_X11_DEPS_LIBS)
 endif
 
 DISTCLEANFILES = Makefile.in

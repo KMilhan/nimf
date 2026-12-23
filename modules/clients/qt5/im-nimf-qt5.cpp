@@ -19,17 +19,23 @@
  * along with this program;  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include <QTextFormat>
+#include <QGuiApplication>
 #include <QInputMethodEvent>
+#include <QKeyEvent>
+#include <QPointer>
+#include <QTextFormat>
+#include <QWindow>
 #include <QtGui/qpa/qplatforminputcontext.h>
 #include <QtGui/qpa/qplatforminputcontextplugin_p.h>
 #include <QtWidgets/QApplication>
-#include <QtWidgets/QWidget>
 #include "nimf-im.h"
+#include "nimf-qt-text.h"
 #include <gio/gio.h>
 
 #ifdef USE_DLFCN
 
+#include <QMutex>
+#include <QMutexLocker>
 #include <dlfcn.h>
 
 typedef struct
@@ -80,29 +86,175 @@ typedef struct
 
 typedef struct
 {
-  GSettings * (* settings_new)         (const gchar   *schema_id);
-  gboolean    (* settings_get_boolean) (GSettings     *settings,
-                                        const gchar   *key);
+  GSettings * (* settings_new_full)    (GSettingsSchema       *schema,
+                                        GSettingsBackend      *backend,
+                                        const gchar           *path);
+  gboolean    (* settings_get_boolean) (GSettings             *settings,
+                                        const gchar           *key);
   GSettingsSchemaSource *
               (* settings_schema_source_get_default) (void);
   GSettingsSchema *
               (* settings_schema_source_lookup)
-                                        (GSettingsSchemaSource *source,
-                                         const gchar           *schema_id,
-                                         gboolean               recursive);
-  void        (* settings_schema_unref) (GSettingsSchema       *schema);
+                                       (GSettingsSchemaSource *source,
+                                        const gchar           *schema_id,
+                                        gboolean               recursive);
+  void        (* settings_schema_unref)(GSettingsSchema       *schema);
 } GIOAPI;
 
-void *libnimf    = NULL;
-void *libglib    = NULL;
-void *libgobject = NULL;
-void *libgio     = NULL;
-NimfAPI    *nimf_api    = NULL;
-GLibAPI    *glib_api    = NULL;
-GObjectAPI *gobject_api = NULL;
-GIOAPI     *gio_api     = NULL;
+static QMutex      g_dl_mutex;
+static int         g_dl_refcount = 0;
+static void       *libnimf       = NULL;
+static void       *libglib       = NULL;
+static void       *libgobject    = NULL;
+static void       *libgio        = NULL;
+static NimfAPI    *nimf_api      = NULL;
+static GLibAPI    *glib_api      = NULL;
+static GObjectAPI *gobject_api   = NULL;
+static GIOAPI     *gio_api       = NULL;
+
+template <typename T>
+static bool
+load_symbol (void *handle, const char *name, T *out)
+{
+  void *symbol = dlsym (handle, name);
+
+  if (!symbol)
+    return false;
+
+  *out = reinterpret_cast<T> (symbol);
+  return true;
+}
+
+static bool
+acquire_nimf_apis ()
+{
+  QMutexLocker locker (&g_dl_mutex);
+
+  if (g_dl_refcount > 0)
+  {
+    g_dl_refcount++;
+    return true;
+  }
+
+  void *new_libnimf    = dlopen ("libnimf.so.1",        RTLD_LAZY);
+  void *new_libglib    = dlopen ("libglib-2.0.so.0",    RTLD_LAZY);
+  void *new_libgobject = dlopen ("libgobject-2.0.so.0", RTLD_LAZY);
+  void *new_libgio     = dlopen ("libgio-2.0.so.0",     RTLD_LAZY);
+
+  NimfAPI    *new_nimf_api    = new_libnimf    ? new NimfAPI    () : NULL;
+  GLibAPI    *new_glib_api    = new_libglib    ? new GLibAPI    () : NULL;
+  GObjectAPI *new_gobject_api = new_libgobject ? new GObjectAPI () : NULL;
+  GIOAPI     *new_gio_api     = new_libgio     ? new GIOAPI     () : NULL;
+
+  bool ok = new_nimf_api && new_glib_api && new_gobject_api && new_gio_api;
+
+  if (ok)
+  {
+    ok = load_symbol (new_libnimf, "nimf_im_new",                 &new_nimf_api->im_new) &&
+         load_symbol (new_libnimf, "nimf_im_focus_in",            &new_nimf_api->im_focus_in) &&
+         load_symbol (new_libnimf, "nimf_im_focus_out",           &new_nimf_api->im_focus_out) &&
+         load_symbol (new_libnimf, "nimf_im_reset",               &new_nimf_api->im_reset) &&
+         load_symbol (new_libnimf, "nimf_im_filter_event",        &new_nimf_api->im_filter_event) &&
+         load_symbol (new_libnimf, "nimf_im_get_preedit_string",  &new_nimf_api->im_get_preedit_string) &&
+         load_symbol (new_libnimf, "nimf_im_set_cursor_location", &new_nimf_api->im_set_cursor_location) &&
+         load_symbol (new_libnimf, "nimf_im_set_use_preedit",     &new_nimf_api->im_set_use_preedit) &&
+         load_symbol (new_libnimf, "nimf_im_set_surrounding",     &new_nimf_api->im_set_surrounding) &&
+         load_symbol (new_libnimf, "nimf_event_new",              &new_nimf_api->event_new) &&
+         load_symbol (new_libnimf, "nimf_event_free",             &new_nimf_api->event_free) &&
+         load_symbol (new_libnimf, "nimf_preedit_attr_freev",     &new_nimf_api->preedit_attr_freev) &&
+         load_symbol (new_libglib, "g_free",                      &new_glib_api->free) &&
+         load_symbol (new_libgobject, "g_signal_connect_data",                &new_gobject_api->signal_connect_data) &&
+         load_symbol (new_libgobject, "g_signal_emit_by_name",                &new_gobject_api->signal_emit_by_name) &&
+         load_symbol (new_libgobject, "g_signal_handlers_disconnect_matched", &new_gobject_api->signal_handlers_disconnect_matched) &&
+         load_symbol (new_libgobject, "g_object_unref",                       &new_gobject_api->object_unref) &&
+         load_symbol (new_libgio, "g_settings_new_full",                  &new_gio_api->settings_new_full) &&
+         load_symbol (new_libgio, "g_settings_get_boolean",               &new_gio_api->settings_get_boolean) &&
+         load_symbol (new_libgio, "g_settings_schema_source_get_default", &new_gio_api->settings_schema_source_get_default) &&
+         load_symbol (new_libgio, "g_settings_schema_source_lookup",      &new_gio_api->settings_schema_source_lookup) &&
+         load_symbol (new_libgio, "g_settings_schema_unref",              &new_gio_api->settings_schema_unref);
+  }
+
+  if (!ok)
+  {
+    delete new_nimf_api;
+    delete new_glib_api;
+    delete new_gobject_api;
+    delete new_gio_api;
+
+    if (new_libnimf)
+      dlclose (new_libnimf);
+    if (new_libglib)
+      dlclose (new_libglib);
+    if (new_libgobject)
+      dlclose (new_libgobject);
+    if (new_libgio)
+      dlclose (new_libgio);
+
+    return false;
+  }
+
+  libnimf       = new_libnimf;
+  libglib       = new_libglib;
+  libgobject    = new_libgobject;
+  libgio        = new_libgio;
+  nimf_api      = new_nimf_api;
+  glib_api      = new_glib_api;
+  gobject_api   = new_gobject_api;
+  gio_api       = new_gio_api;
+  g_dl_refcount = 1;
+  return true;
+}
+
+static void
+release_nimf_apis ()
+{
+  QMutexLocker locker (&g_dl_mutex);
+
+  if (g_dl_refcount <= 0)
+    return;
+
+  g_dl_refcount--;
+  if (g_dl_refcount > 0)
+    return;
+
+  delete nimf_api;
+  delete glib_api;
+  delete gobject_api;
+  delete gio_api;
+
+  nimf_api    = NULL;
+  glib_api    = NULL;
+  gobject_api = NULL;
+  gio_api     = NULL;
+
+  if (libnimf)
+  {
+    dlclose (libnimf);
+    libnimf = NULL;
+  }
+
+  if (libglib)
+  {
+    dlclose (libglib);
+    libglib = NULL;
+  }
+
+  if (libgobject)
+  {
+    dlclose (libgobject);
+    libgobject = NULL;
+  }
+
+  if (libgio)
+  {
+    dlclose (libgio);
+    libgio = NULL;
+  }
+}
 
 #endif
+
+static const char *NIMF_QT5_SCHEMA_ID = "org.nimf.clients.qt5";
 
 class NimfEventHandler : public QObject
 {
@@ -126,12 +278,15 @@ private:
 
 bool NimfEventHandler::eventFilter(QObject *obj, QEvent *event)
 {
-  if (event->type() == QEvent::MouseButtonPress)
+  if (event->type() == QEvent::MouseButtonPress && m_im)
+  {
 #ifndef USE_DLFCN
     nimf_im_reset (m_im);
 #else
-    nimf_api->im_reset (m_im);
+    if (nimf_api)
+      nimf_api->im_reset (m_im);
 #endif
+  }
 
   return QObject::eventFilter(obj, event);
 }
@@ -184,7 +339,12 @@ private:
   NimfIM           *m_im;
   GSettings        *m_settings;
   NimfEventHandler *m_handler;
-  NimfRectangle     m_cursor_area;
+  QPointer<QObject> m_focus_object;
+  bool              m_has_focus;
+  quint64           m_focus_generation;
+#ifdef USE_DLFCN
+  bool              m_apis_acquired;
+#endif
 };
 
 /* nimf signal callbacks */
@@ -205,17 +365,29 @@ NimfInputContext::on_preedit_end (G_GNUC_UNUSED NimfIM *im, G_GNUC_UNUSED gpoint
 }
 
 void
-NimfInputContext::on_preedit_changed (NimfIM *im, G_GNUC_UNUSED gpointer user_data)
+NimfInputContext::on_preedit_changed (NimfIM *im, gpointer user_data)
 {
 #ifndef USE_DLFCN
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 #endif
 
-  NimfPreeditAttr **preedit_attrs;
-  gchar            *str;
-  gint              cursor_pos;
-  gint              offset = 0;
-  guint             i, j, len;
+  NimfInputContext *context = static_cast<NimfInputContext *> (user_data);
+
+  if (!context || !im)
+    return;
+#ifdef USE_DLFCN
+  if (!nimf_api || !glib_api)
+    return;
+#endif
+
+  QObject *object = context->m_focus_object.data ();
+
+  if (!object)
+    return;
+
+  NimfPreeditAttr **preedit_attrs = NULL;
+  gchar            *str           = NULL;
+  gint              cursor_pos    = 0;
 
 #ifndef USE_DLFCN
   nimf_im_get_preedit_string (im, &str, &preedit_attrs, &cursor_pos);
@@ -223,50 +395,53 @@ NimfInputContext::on_preedit_changed (NimfIM *im, G_GNUC_UNUSED gpointer user_da
   nimf_api->im_get_preedit_string (im, &str, &preedit_attrs, &cursor_pos);
 #endif
 
-  QString preeditText = QString::fromUtf8 (str);
+  QString preeditText = str ? QString::fromUtf8 (str) : QString ();
 #ifndef USE_DLFCN
   g_free (str);
 #else
   glib_api->free (str);
 #endif
-  QList <QInputMethodEvent::Attribute> attrs;
 
-  for (i = 0; i < (guint) preeditText.size(); i++)
+  QList<QInputMethodEvent::Attribute> attrs;
+  const int    text_len  = nimf_qt_clamped_length (preeditText);
+  const QChar *data      = preeditText.constData ();
+  int          utf16_pos = 0;
+  int          cp_pos    = 0;
+
+  while (utf16_pos < text_len)
   {
-    if (preeditText.at(i).isLowSurrogate())
-    {
-      offset++;
-      continue;
-    }
-
+    const int       attr_len = nimf_qt_is_surrogate_pair (data, text_len, utf16_pos) ? 2 : 1;
     QTextCharFormat format;
 
-    for (j = 0; preedit_attrs[j]; j++)
+    if (preedit_attrs)
     {
-      switch (preedit_attrs[j]->type)
+      for (int j = 0; preedit_attrs[j]; j++)
       {
-        case NIMF_PREEDIT_ATTR_HIGHLIGHT:
-          if (preedit_attrs[j]->start_index <= i - offset &&
-              preedit_attrs[j]->end_index   >  i - offset)
+        const NimfPreeditAttr *preedit_attr = preedit_attrs[j];
+
+        if (preedit_attr->start_index <= static_cast<guint> (cp_pos) &&
+            preedit_attr->end_index   >  static_cast<guint> (cp_pos))
+        {
+          switch (preedit_attr->type)
           {
-            format.setBackground(Qt::green);
-            format.setForeground(Qt::black);
+            case NIMF_PREEDIT_ATTR_HIGHLIGHT:
+              format.setBackground (Qt::green);
+              format.setForeground (Qt::black);
+              break;
+            case NIMF_PREEDIT_ATTR_UNDERLINE:
+              format.setUnderlineStyle (QTextCharFormat::DashUnderline);
+              break;
+            default:
+              break;
           }
-          break;
-        case NIMF_PREEDIT_ATTR_UNDERLINE:
-          if (preedit_attrs[j]->start_index <= i - offset &&
-              preedit_attrs[j]->end_index   >  i - offset)
-            format.setUnderlineStyle(QTextCharFormat::DashUnderline);
-          break;
-        default:
-          break;
+        }
       }
     }
 
-    preeditText.at(i).isHighSurrogate() ? len = 2 : len = 1;
-    QInputMethodEvent::Attribute attr (QInputMethodEvent::TextFormat,
-                                       i, len, format);
-    attrs << attr;
+    attrs << QInputMethodEvent::Attribute (QInputMethodEvent::TextFormat,
+                                           utf16_pos, attr_len, format);
+    utf16_pos += attr_len;
+    cp_pos++;
   }
 
 #ifndef USE_DLFCN
@@ -275,37 +450,36 @@ NimfInputContext::on_preedit_changed (NimfIM *im, G_GNUC_UNUSED gpointer user_da
   nimf_api->preedit_attr_freev (preedit_attrs);
 #endif
 
-  // cursor attribute
+  const int cursor_utf16 = nimf_qt_codepoint_to_utf16_offset (preeditText, cursor_pos);
   attrs << QInputMethodEvent::Attribute (QInputMethodEvent::Cursor,
-                                         cursor_pos + offset, true, 0);
+                                         cursor_utf16, true, 0);
 
   QInputMethodEvent event (preeditText, attrs);
-  QObject *object = qApp->focusObject ();
-
-  if (!object)
-    return;
-
   QCoreApplication::sendEvent (object, &event);
 }
 
 void
-NimfInputContext::on_commit (G_GNUC_UNUSED NimfIM      *im,
-                             const gchar *text,
-                             G_GNUC_UNUSED gpointer     user_data)
+NimfInputContext::on_commit (G_GNUC_UNUSED NimfIM *im,
+                             const gchar          *text,
+                             gpointer              user_data)
 {
 #ifndef USE_DLFCN
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 #endif
 
-  QString str = QString::fromUtf8 (text);
-  QInputMethodEvent event;
-  event.setCommitString (str);
+  NimfInputContext *context = static_cast<NimfInputContext *> (user_data);
 
-  QObject *obj = qApp->focusObject();
+  if (!context || !text)
+    return;
+
+  QObject *obj = context->m_focus_object.data ();
 
   if (!obj)
     return;
 
+  QString str = QString::fromUtf8 (text);
+  QInputMethodEvent event;
+  event.setCommitString (str);
   QCoreApplication::sendEvent (obj, &event);
 }
 
@@ -316,12 +490,19 @@ NimfInputContext::on_retrieve_surrounding (G_GNUC_UNUSED NimfIM *im, gpointer us
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 #endif
 
-  QObject *object = qApp->focusObject();
+  NimfInputContext *context = static_cast<NimfInputContext *> (user_data);
+
+  if (!context || !context->m_im)
+    return FALSE;
+#ifdef USE_DLFCN
+  if (!nimf_api)
+    return FALSE;
+#endif
+
+  QObject *object = context->m_focus_object.data ();
 
   if (!object)
     return FALSE;
-
-  NimfInputContext *context = static_cast<NimfInputContext *>(user_data);
 
   QInputMethodQueryEvent surrounding_query (Qt::ImSurroundingText);
   QInputMethodQueryEvent position_query    (Qt::ImCursorPosition);
@@ -329,37 +510,89 @@ NimfInputContext::on_retrieve_surrounding (G_GNUC_UNUSED NimfIM *im, gpointer us
   QCoreApplication::sendEvent (object, &surrounding_query);
   QCoreApplication::sendEvent (object, &position_query);
 
-  QString string = surrounding_query.value (Qt::ImSurroundingText).toString();
-  uint pos = position_query.value (Qt::ImCursorPosition).toUInt();
+  const QVariant surrounding_value = surrounding_query.value (Qt::ImSurroundingText);
+  const QVariant position_value    = position_query.value (Qt::ImCursorPosition);
+
+  if (!surrounding_value.isValid () || !position_value.isValid ())
+    return FALSE;
+
+  bool ok = false;
+  const int pos = position_value.toInt (&ok);
+
+  if (!ok)
+    return FALSE;
+
+  const QString    string    = surrounding_value.toString ();
+  const int        cursor_cp = nimf_qt_utf16_to_codepoint_offset (string, pos);
+  const QByteArray utf8      = string.toUtf8 ();
+
+  if (static_cast<gsize> (utf8.size ()) > G_MAXUINT16 - 1 - 2 * sizeof (gint))
+    return FALSE;
 
 #ifndef USE_DLFCN
   nimf_im_set_surrounding (context->m_im,
-                           string.toUtf8().constData(), -1, pos);
+                           utf8.constData (),
+                           static_cast<gint> (utf8.size ()),
+                           cursor_cp);
 #else
   nimf_api->im_set_surrounding (context->m_im,
-                                string.toUtf8().constData(), -1, pos);
+                                utf8.constData (),
+                                static_cast<gint> (utf8.size ()),
+                                cursor_cp);
 #endif
 
   return TRUE;
 }
 
 gboolean
-NimfInputContext::on_delete_surrounding (G_GNUC_UNUSED NimfIM   *im,
-                                         gint      offset,
-                                         gint      n_chars,
-                                         G_GNUC_UNUSED gpointer  user_data)
+NimfInputContext::on_delete_surrounding (G_GNUC_UNUSED NimfIM *im,
+                                         gint                  offset,
+                                         gint                  n_chars,
+                                         gpointer              user_data)
 {
 #ifndef USE_DLFCN
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 #endif
 
-  QObject *object = qApp->focusObject();
+  if (n_chars <= 0)
+    return FALSE;
+
+  NimfInputContext *context = static_cast<NimfInputContext *> (user_data);
+
+  if (!context)
+    return FALSE;
+
+  QObject *object = context->m_focus_object.data ();
 
   if (!object)
     return FALSE;
 
+  QInputMethodQueryEvent surrounding_query (Qt::ImSurroundingText);
+  QInputMethodQueryEvent position_query    (Qt::ImCursorPosition);
+
+  QCoreApplication::sendEvent (object, &surrounding_query);
+  QCoreApplication::sendEvent (object, &position_query);
+
+  const QVariant surrounding_value = surrounding_query.value (Qt::ImSurroundingText);
+  const QVariant position_value    = position_query.value (Qt::ImCursorPosition);
+
+  if (!surrounding_value.isValid () || !position_value.isValid ())
+    return FALSE;
+
+  bool ok = false;
+  const int pos = position_value.toInt (&ok);
+
+  if (!ok)
+    return FALSE;
+
+  const QString    string = surrounding_value.toString ();
+  NimfQtUtf16Range range  = { 0, 0 };
+
+  if (!nimf_qt_surrounding_delete_range (string, pos, offset, n_chars, &range))
+    return FALSE;
+
   QInputMethodEvent event;
-  event.setCommitString ("", offset, n_chars);
+  event.setCommitString (QString (), range.replace_from, range.replace_length);
   QCoreApplication::sendEvent (object, &event);
 
   return TRUE;
@@ -372,7 +605,8 @@ NimfInputContext::on_beep (G_GNUC_UNUSED NimfIM *im, G_GNUC_UNUSED gpointer user
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 #endif
 
-  QApplication::beep();
+  if (qobject_cast<QApplication *> (QCoreApplication::instance ()))
+    QApplication::beep ();
 }
 
 void
@@ -384,25 +618,37 @@ NimfInputContext::on_changed_reset_on_mouse_button_press (GSettings *settings,
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 #endif
 
-  NimfInputContext *context = static_cast<NimfInputContext *>(user_data);
+  NimfInputContext *context = static_cast<NimfInputContext *> (user_data);
+
+  if (!settings || !key || !context)
+    return;
+#ifdef USE_DLFCN
+  if (!gio_api)
+    return;
+#endif
+
+  QCoreApplication *app = QCoreApplication::instance ();
 
 #ifndef USE_DLFCN
-  if (g_settings_get_boolean (settings, key))
+  const gboolean enabled = g_settings_get_boolean (settings, key);
 #else
-  if (gio_api->settings_get_boolean (settings, key))
+  const gboolean enabled = gio_api->settings_get_boolean (settings, key);
 #endif
+
+  if (enabled)
   {
-    if (context->m_handler == NULL)
+    if (context->m_im && context->m_handler == NULL && app)
     {
-      context->m_handler = new NimfEventHandler(context->m_im);
-      qApp->installEventFilter(context->m_handler);
+      context->m_handler = new NimfEventHandler (context->m_im);
+      app->installEventFilter (context->m_handler);
     }
   }
   else
   {
     if (context->m_handler)
     {
-      qApp->removeEventFilter(context->m_handler);
+      if (app)
+        app->removeEventFilter (context->m_handler);
       delete context->m_handler;
       context->m_handler = NULL;
     }
@@ -415,17 +661,21 @@ NimfInputContext::NimfInputContext ()
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 #endif
 
-  m_im                 = NULL;
-  m_settings           = NULL;
-  m_handler            = NULL;
-  m_cursor_area.x      = 0;
-  m_cursor_area.y      = 0;
-  m_cursor_area.width  = 0;
-  m_cursor_area.height = 0;
+  m_im               = NULL;
+  m_settings         = NULL;
+  m_handler          = NULL;
+  m_has_focus        = false;
+  m_focus_generation = 0;
+#ifdef USE_DLFCN
+  m_apis_acquired    = false;
+#endif
 
 #ifndef USE_DLFCN
   m_im = nimf_im_new ();
-  m_settings = g_settings_new ("org.nimf.clients.qt5");
+
+  if (!m_im)
+    return;
+
   g_signal_connect (m_im, "preedit-start",
                     G_CALLBACK (NimfInputContext::on_preedit_start), this);
   g_signal_connect (m_im, "preedit-end",
@@ -443,33 +693,42 @@ NimfInputContext::NimfInputContext ()
   g_signal_connect (m_im, "beep",
                     G_CALLBACK (NimfInputContext::on_beep), this);
 
-  g_signal_connect (m_settings, "changed::reset-on-mouse-button-press",
-                    G_CALLBACK (NimfInputContext::on_changed_reset_on_mouse_button_press), this);
-  g_signal_emit_by_name (m_settings, "changed::reset-on-mouse-button-press",
-                                     "reset-on-mouse-button-press");
+  GSettingsSchemaSource *source = g_settings_schema_source_get_default ();
+  GSettingsSchema       *schema = source
+      ? g_settings_schema_source_lookup (source, NIMF_QT5_SCHEMA_ID, TRUE)
+      : NULL;
+
+  if (schema)
+  {
+    m_settings = g_settings_new_full (schema, NULL, NULL);
+    g_settings_schema_unref (schema);
+  }
+  else
+  {
+    qWarning ("org.nimf.clients.qt5 schema is not found.");
+  }
+
+  if (m_settings)
+  {
+    g_signal_connect (m_settings, "changed::reset-on-mouse-button-press",
+                      G_CALLBACK (NimfInputContext::on_changed_reset_on_mouse_button_press), this);
+    g_signal_emit_by_name (m_settings, "changed::reset-on-mouse-button-press",
+                           "reset-on-mouse-button-press");
+  }
 #else
-  if (!nimf_api || !glib_api || !gobject_api || !gio_api)
+  m_apis_acquired = acquire_nimf_apis ();
+
+  if (!m_apis_acquired)
   {
-    qWarning("The libraries for nimf are not ready.");
+    qWarning ("The libraries for nimf are not ready.");
     return;
   }
-
-  GSettingsSchemaSource *source;
-  GSettingsSchema       *schema;
-
-  source = gio_api->settings_schema_source_get_default ();
-  schema = gio_api->settings_schema_source_lookup (source, "org.nimf.clients.qt5", TRUE);
-
-  if (schema == NULL)
-  {
-    qWarning("org.nimf.clients.qt5 schema is not found.");
-    return;
-  }
-
-  gio_api->settings_schema_unref (schema);
 
   m_im = nimf_api->im_new ();
-  m_settings = gio_api->settings_new ("org.nimf.clients.qt5");
+
+  if (!m_im)
+    return;
+
   gobject_api->signal_connect_data (m_im, "preedit-start",
                                     G_CALLBACK (NimfInputContext::on_preedit_start), this, NULL, (GConnectFlags) 0);
   gobject_api->signal_connect_data (m_im, "preedit-end",
@@ -486,10 +745,29 @@ NimfInputContext::NimfInputContext ()
                                     this, NULL, (GConnectFlags) 0);
   gobject_api->signal_connect_data (m_im, "beep",
                                     G_CALLBACK (NimfInputContext::on_beep), this, NULL, (GConnectFlags) 0);
-  gobject_api->signal_connect_data (m_settings, "changed::reset-on-mouse-button-press",
-                                    G_CALLBACK (NimfInputContext::on_changed_reset_on_mouse_button_press), this, NULL, (GConnectFlags) 0);
-  gobject_api->signal_emit_by_name (m_settings, "changed::reset-on-mouse-button-press",
-                                    "reset-on-mouse-button-press");
+
+  GSettingsSchemaSource *source = gio_api->settings_schema_source_get_default ();
+  GSettingsSchema       *schema = source
+      ? gio_api->settings_schema_source_lookup (source, NIMF_QT5_SCHEMA_ID, TRUE)
+      : NULL;
+
+  if (schema)
+  {
+    m_settings = gio_api->settings_new_full (schema, NULL, NULL);
+    gio_api->settings_schema_unref (schema);
+  }
+  else
+  {
+    qWarning ("org.nimf.clients.qt5 schema is not found.");
+  }
+
+  if (m_settings)
+  {
+    gobject_api->signal_connect_data (m_settings, "changed::reset-on-mouse-button-press",
+                                      G_CALLBACK (NimfInputContext::on_changed_reset_on_mouse_button_press), this, NULL, (GConnectFlags) 0);
+    gobject_api->signal_emit_by_name (m_settings, "changed::reset-on-mouse-button-press",
+                                      "reset-on-mouse-button-press");
+  }
 #endif
 }
 
@@ -500,7 +778,12 @@ NimfInputContext::~NimfInputContext ()
 #endif
 
   if (m_handler)
+  {
+    if (QCoreApplication *app = QCoreApplication::instance ())
+      app->removeEventFilter (m_handler);
     delete m_handler;
+    m_handler = NULL;
+  }
 
   if (m_im)
   {
@@ -508,9 +791,13 @@ NimfInputContext::~NimfInputContext ()
     g_signal_handlers_disconnect_by_data (m_im, this);
     g_object_unref (m_im);
 #else
-    gobject_api->signal_handlers_disconnect_matched (m_im, G_SIGNAL_MATCH_DATA, 0, 0, nullptr, nullptr, this);
-    gobject_api->object_unref (m_im);
+    if (gobject_api)
+    {
+      gobject_api->signal_handlers_disconnect_matched (m_im, G_SIGNAL_MATCH_DATA, 0, 0, nullptr, nullptr, this);
+      gobject_api->object_unref (m_im);
+    }
 #endif
+    m_im = NULL;
   }
 
   if (m_settings)
@@ -519,10 +806,22 @@ NimfInputContext::~NimfInputContext ()
     g_signal_handlers_disconnect_by_data (m_settings, this);
     g_object_unref (m_settings);
 #else
-    gobject_api->signal_handlers_disconnect_matched (m_settings, G_SIGNAL_MATCH_DATA, 0, 0, nullptr, nullptr, this);
-    gobject_api->object_unref (m_settings);
+    if (gobject_api)
+    {
+      gobject_api->signal_handlers_disconnect_matched (m_settings, G_SIGNAL_MATCH_DATA, 0, 0, nullptr, nullptr, this);
+      gobject_api->object_unref (m_settings);
+    }
 #endif
+    m_settings = NULL;
   }
+
+#ifdef USE_DLFCN
+  if (m_apis_acquired)
+  {
+    release_nimf_apis ();
+    m_apis_acquired = false;
+  }
+#endif
 }
 
 bool
@@ -532,10 +831,7 @@ NimfInputContext::isValid () const
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 #endif
 
-  if (m_im == NULL)
-    return false;
-
-  return true;
+  return m_im != NULL;
 }
 
 void
@@ -543,10 +839,16 @@ NimfInputContext::reset ()
 {
 #ifndef USE_DLFCN
   g_debug (G_STRLOC ": %s", G_STRFUNC);
+#endif
 
+  if (!m_im)
+    return;
+
+#ifndef USE_DLFCN
   nimf_im_reset (m_im);
 #else
-  nimf_api->im_reset (m_im);
+  if (nimf_api)
+    nimf_api->im_reset (m_im);
 #endif
 }
 
@@ -555,10 +857,16 @@ NimfInputContext::commit ()
 {
 #ifndef USE_DLFCN
   g_debug (G_STRLOC ": %s", G_STRFUNC);
+#endif
 
+  if (!m_im)
+    return;
+
+#ifndef USE_DLFCN
   nimf_im_reset (m_im);
 #else
-  nimf_api->im_reset (m_im);
+  if (nimf_api)
+    nimf_api->im_reset (m_im);
 #endif
 }
 
@@ -569,34 +877,39 @@ NimfInputContext::update (Qt::InputMethodQueries queries)
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 #endif
 
-  if (queries & Qt::ImCursorRectangle)
-  {
-    QWidget *widget = qApp->focusWidget ();
+  if (!(queries & Qt::ImCursorRectangle) || !m_im)
+    return;
+#ifdef USE_DLFCN
+  if (!nimf_api)
+    return;
+#endif
 
-    if (widget == NULL)
-      return;
+  QWindow *window = QGuiApplication::focusWindow ();
 
-    QRect  rect  = widget->inputMethodQuery(Qt::ImCursorRectangle).toRect();
-    QPoint point = widget->mapToGlobal (QPoint (0, 0));
-    rect.translate (point);
+  if (!window)
+    return;
 
-    if (m_cursor_area.x      != rect.x ()     ||
-        m_cursor_area.y      != rect.y ()     ||
-        m_cursor_area.width  != rect.width () ||
-        m_cursor_area.height != rect.height ())
-    {
-      m_cursor_area.x      = rect.x ();
-      m_cursor_area.y      = rect.y ();
-      m_cursor_area.width  = rect.width ();
-      m_cursor_area.height = rect.height ();
+  QInputMethod *input_method = QGuiApplication::inputMethod ();
+
+  if (!input_method)
+    return;
+
+  /* QInputMethod::cursorRectangle() is in logical window coordinates, and
+   * nimf expects logical global coordinates (matching GTK3/GTK4). */
+  const QRect  rect  = input_method->cursorRectangle ().toRect ();
+  const QPoint point = window->mapToGlobal (rect.topLeft ());
+
+  NimfRectangle cursor_area;
+  cursor_area.x      = point.x ();
+  cursor_area.y      = point.y ();
+  cursor_area.width  = rect.width ();
+  cursor_area.height = rect.height ();
 
 #ifndef USE_DLFCN
-      nimf_im_set_cursor_location (m_im, &m_cursor_area);
+  nimf_im_set_cursor_location (m_im, &cursor_area);
 #else
-      nimf_api->im_set_cursor_location (m_im, &m_cursor_area);
+  nimf_api->im_set_cursor_location (m_im, &cursor_area);
 #endif
-    }
-  }
 }
 
 void
@@ -614,8 +927,12 @@ NimfInputContext::filterEvent (const QEvent *event)
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 #endif
 
-  if (G_UNLIKELY (!qApp->focusObject() || !inputMethodAccepted()))
+  if (G_UNLIKELY (!m_im || !m_focus_object || !inputMethodAccepted ()))
     return false;
+#ifdef USE_DLFCN
+  if (G_UNLIKELY (!nimf_api))
+    return false;
+#endif
 
   gboolean         retval;
   const QKeyEvent *key_event = static_cast<const QKeyEvent *>( event );
@@ -641,6 +958,9 @@ NimfInputContext::filterEvent (const QEvent *event)
 #else
   nimf_event = nimf_api->event_new (type);
 #endif
+
+  if (!nimf_event)
+    return false;
 
   nimf_event->key.state            = key_event->nativeModifiers  ();
   nimf_event->key.keyval           = key_event->nativeVirtualKey ();
@@ -725,23 +1045,51 @@ NimfInputContext::setFocusObject (QObject *object)
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 #endif
 
-  if (!object || !inputMethodAccepted())
+  QObject          *prev_focus = m_focus_object.data ();
+  QPointer<QObject> guarded_object (object);
+  const bool        accepted   = object && inputMethodAccepted ();
+  QPointer<QObject> next_focus (accepted ? object : nullptr);
+
+  /* Keep m_focus_object pointing to the previous object during focus_out so
+   * flushed preedit/commit/surrounding callbacks deliver to it. */
+  if (m_has_focus && (!accepted || prev_focus != next_focus.data ()))
+  {
+    const quint64 generation = ++m_focus_generation;
+    m_has_focus = false;
+
+    if (m_im)
+    {
 #ifndef USE_DLFCN
-    nimf_im_focus_out (m_im);
+      nimf_im_focus_out (m_im);
 #else
-    nimf_api->im_focus_out (m_im);
+      if (nimf_api)
+        nimf_api->im_focus_out (m_im);
 #endif
+    }
 
-  QPlatformInputContext::setFocusObject (object);
+    if (m_focus_generation != generation)
+      return;
+  }
 
-  if (object && inputMethodAccepted())
-#ifndef USE_DLFCN
+  m_focus_object = next_focus;
+  QPlatformInputContext::setFocusObject (guarded_object.data ());
+
+  if (next_focus && !m_has_focus && m_im)
+  {
+#ifdef USE_DLFCN
+    if (nimf_api)
+    {
+      m_has_focus = true;
+      nimf_api->im_focus_in (m_im);
+    }
+#else
+    m_has_focus = true;
     nimf_im_focus_in (m_im);
-#else
-    nimf_api->im_focus_in (m_im);
 #endif
+  }
 
-  update (Qt::ImCursorRectangle);
+  if (next_focus)
+    update (Qt::ImCursorRectangle);
 }
 
 /*
@@ -762,54 +1110,7 @@ public:
 #endif
 
 #ifdef USE_DLFCN
-    libnimf    = dlopen ("libnimf.so.1",        RTLD_LAZY);
-    libglib    = dlopen ("libglib-2.0.so.0",    RTLD_LAZY);
-    libgobject = dlopen ("libgobject-2.0.so.0", RTLD_LAZY);
-    libgio     = dlopen ("libgio-2.0.so.0",     RTLD_LAZY);
-
-    if (libnimf)
-    {
-      nimf_api = new NimfAPI;
-      nimf_api->im_new                 = reinterpret_cast<NimfIM* (*) ()> (dlsym (libnimf, "nimf_im_new"));
-      nimf_api->im_focus_in            = reinterpret_cast<void (*) (NimfIM*)> (dlsym (libnimf, "nimf_im_focus_in"));
-      nimf_api->im_focus_out           = reinterpret_cast<void (*) (NimfIM*)> (dlsym (libnimf, "nimf_im_focus_out"));
-      nimf_api->im_reset               = reinterpret_cast<void (*) (NimfIM*)> (dlsym (libnimf, "nimf_im_reset"));
-      nimf_api->im_filter_event        = reinterpret_cast<gboolean (*) (NimfIM*, NimfEvent*)> (dlsym (libnimf, "nimf_im_filter_event"));
-      nimf_api->im_get_preedit_string  = reinterpret_cast<void (*) (NimfIM*, gchar**, NimfPreeditAttr***, gint*)> (dlsym (libnimf, "nimf_im_get_preedit_string"));
-      nimf_api->im_set_cursor_location = reinterpret_cast<void (*) (NimfIM*, const NimfRectangle*)> (dlsym (libnimf, "nimf_im_set_cursor_location"));
-      nimf_api->im_set_use_preedit     = reinterpret_cast<void (*) (NimfIM*, gboolean)> (dlsym (libnimf, "nimf_im_set_use_preedit"));
-      nimf_api->im_set_surrounding     = reinterpret_cast<void (*) (NimfIM*, const char*, gint, gint)> (dlsym (libnimf, "nimf_im_set_surrounding"));
-      nimf_api->event_new              = reinterpret_cast<NimfEvent * (*) (NimfEventType)> (dlsym (libnimf, "nimf_event_new"));
-      nimf_api->event_free             = reinterpret_cast<void (*) (NimfEvent*)> (dlsym (libnimf, "nimf_event_free"));
-      nimf_api->preedit_attr_freev     = reinterpret_cast<void (*) (NimfPreeditAttr**)> (dlsym (libnimf, "nimf_preedit_attr_freev"));
-    }
-
-    if (libglib)
-    {
-      glib_api = new GLibAPI;
-      glib_api->free = reinterpret_cast<void (*) (gpointer)> (dlsym (libglib, "g_free"));
-    }
-
-    if (libgobject)
-    {
-      gobject_api = new GObjectAPI;
-      gobject_api->signal_connect_data = reinterpret_cast<gulong (*) (gpointer, const gchar*, GCallback, gpointer, GClosureNotify, GConnectFlags)> (dlsym (libgobject, "g_signal_connect_data"));
-      gobject_api->signal_emit_by_name = reinterpret_cast<void (*) (gpointer, const gchar*, ...)> (dlsym (libgobject, "g_signal_emit_by_name"));
-      gobject_api->signal_handlers_disconnect_matched = reinterpret_cast<guint (*) (gpointer, GSignalMatchType, guint, GQuark, GClosure *, gpointer, gpointer)> (dlsym (libgobject, "g_signal_handlers_disconnect_matched"));
-      gobject_api->object_unref        = reinterpret_cast<void (*) (gpointer)> (dlsym (libgobject, "g_object_unref"));
-    }
-
-    if (libgio)
-    {
-      gio_api = new GIOAPI;
-      gio_api->settings_new          = reinterpret_cast<GSettings* (*) (const gchar*)> (dlsym (libgio, "g_settings_new"));
-      gio_api->settings_get_boolean  = reinterpret_cast<gboolean (*) (GSettings*, const gchar*)> (dlsym (libgio, "g_settings_get_boolean"));
-      gio_api->settings_schema_source_get_default
-                                     = reinterpret_cast<GSettingsSchemaSource* (*) ()> (dlsym (libgio, "g_settings_schema_source_get_default"));
-      gio_api->settings_schema_source_lookup
-                                     = reinterpret_cast<GSettingsSchema* (*) (GSettingsSchemaSource *, const gchar*, gboolean)> (dlsym (libgio, "g_settings_schema_source_lookup"));
-      gio_api->settings_schema_unref = reinterpret_cast<void (*) (GSettingsSchema*)> (dlsym (libgio, "g_settings_schema_unref"));
-    }
+    m_apis_acquired = acquire_nimf_apis ();
 #endif
   }
 
@@ -820,38 +1121,10 @@ public:
 #endif
 
 #ifdef USE_DLFCN
-    delete nimf_api;
-    delete glib_api;
-    delete gobject_api;
-    delete gio_api;
-
-    nimf_api    = NULL;
-    glib_api    = NULL;
-    gobject_api = NULL;
-    gio_api     = NULL;
-
-    if (libnimf)
+    if (m_apis_acquired)
     {
-      dlclose (libnimf);
-      libnimf = NULL;
-    }
-
-    if (libglib)
-    {
-      dlclose (libglib);
-      libglib = NULL;
-    }
-
-    if (libgobject)
-    {
-      dlclose (libgobject);
-      libgobject = NULL;
-    }
-
-    if (libgio)
-    {
-      dlclose (libgio);
-      libgio = NULL;
+      release_nimf_apis ();
+      m_apis_acquired = false;
     }
 #endif
   }
@@ -874,6 +1147,11 @@ public:
 
     return new NimfInputContext ();
   }
+
+#ifdef USE_DLFCN
+private:
+  bool m_apis_acquired;
+#endif
 };
 
 #include "im-nimf-qt5.moc"

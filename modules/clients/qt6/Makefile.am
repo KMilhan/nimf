@@ -15,6 +15,7 @@ libqt6im_nimf_la_CXXFLAGS = \
 	$(EXTRA_CFLAGS) \
 	$(LIBNIMF_DEPS_CFLAGS) \
 	-I$(top_srcdir)/libnimf \
+	-I$(top_srcdir)/modules/clients \
 	-DG_LOG_DOMAIN=\"nimf\" \
 	-DNIMF_COMPILATION \
 	$(IM_NIMF_QT6_DEPS_CFLAGS) \
@@ -41,5 +42,21 @@ install-data-hook:
 uninstall-hook:
 	 rm    -f $(DESTDIR)$(qt6_im_moduledir)/libqt6im-nimf.so
 	-rmdir -p $(DESTDIR)$(qt6_im_moduledir)
+
+check_PROGRAMS = test-qt6-text
+TESTS = $(check_PROGRAMS)
+
+test_qt6_text_SOURCES = test-qt6-text.cpp
+test_qt6_text_CXXFLAGS = \
+	$(EXTRA_CFLAGS) \
+	$(LIBNIMF_DEPS_CFLAGS) \
+	-I$(top_srcdir)/libnimf \
+	-I$(top_builddir)/libnimf \
+	-I$(top_srcdir)/modules/clients \
+	$(IM_NIMF_QT6_DEPS_CFLAGS) \
+	-DQT_NO_KEYWORDS \
+	-fPIC \
+	-std=c++17
+test_qt6_text_LDADD = $(IM_NIMF_QT6_DEPS_LIBS) $(LIBNIMF_DEPS_LIBS)
 
 DISTCLEANFILES = Makefile.in $(BUILT_SOURCES)
