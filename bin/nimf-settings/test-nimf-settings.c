@@ -21,6 +21,7 @@
 #include "nimf-xkb-private.h"
 #include <errno.h>
 #include <glib/gstdio.h>
+#include <locale.h>
 #include <string.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -632,6 +633,60 @@ test_xkb_join_options (void)
   g_free (joined);
 }
 
+static void
+test_xkb_label (void)
+{
+  const gchar *po =
+    "msgid \"\"\n"
+    "msgstr \"Content-Type: text/plain; charset=UTF-8\\n\"\n"
+    "msgid \"Ctrl position\"\n"
+    "msgstr \"Ctrl 위치\"\n";
+
+  g_assert_cmpstr (nimf_settings_xkb_label (NULL, "ctrl"), ==, "ctrl");
+  g_assert_cmpstr (nimf_settings_xkb_label ("", "ctrl"), ==, "ctrl");
+  g_assert_cmpstr (nimf_settings_xkb_label ("Unknown group", "ctrl"), ==, "Unknown group");
+
+  /* gettext ignores LANGUAGE in the C locales. */
+  if (setlocale (LC_ALL, "ko_KR.UTF-8") == NULL &&
+      setlocale (LC_ALL, "en_US.UTF-8") == NULL)
+  {
+    g_test_skip ("needs the ko_KR.UTF-8 or en_US.UTF-8 locale");
+    return;
+  }
+
+  gchar *dir = g_dir_make_tmp ("nimf-xkb-label-XXXXXX", NULL);
+  gchar *messages = g_build_filename (dir, "ko", "LC_MESSAGES", NULL);
+  gchar *po_path = g_build_filename (dir, "ko.po", NULL);
+  gchar *mo_path = g_build_filename (messages, NIMF_SETTINGS_XKB_DOMAIN ".mo", NULL);
+  gchar *argv[] = { "msgfmt", "-o", mo_path, po_path, NULL };
+  gint   status = 0;
+
+  g_assert_cmpint (g_mkdir_with_parents (messages, 0700), ==, 0);
+  g_assert_true (g_file_set_contents (po_path, po, -1, NULL));
+  g_assert_true (g_spawn_sync (NULL, argv, NULL, G_SPAWN_SEARCH_PATH, NULL,
+                               NULL, NULL, NULL, &status, NULL));
+  g_assert_true (check_wait_status (status, NULL));
+
+  g_setenv ("LANGUAGE", "ko", TRUE);
+  bindtextdomain (NIMF_SETTINGS_XKB_DOMAIN, dir);
+  bind_textdomain_codeset (NIMF_SETTINGS_XKB_DOMAIN, "UTF-8");
+  g_assert_cmpstr (nimf_settings_xkb_label ("Ctrl position", "ctrl"), ==, "Ctrl 위치");
+  g_unsetenv ("LANGUAGE");
+  setlocale (LC_ALL, "C");
+
+  g_unlink (mo_path);
+  g_unlink (po_path);
+  g_rmdir (messages);
+  gchar *language = g_build_filename (dir, "ko", NULL);
+  g_rmdir (language);
+  g_rmdir (dir);
+  g_free (language);
+  g_free (mo_path);
+  g_free (po_path);
+  g_free (messages);
+  g_free (dir);
+}
+
 int
 main (int argc, char **argv)
 {
@@ -649,6 +704,7 @@ main (int argc, char **argv)
   g_test_add_func ("/nimf-settings/group-title-markup", test_group_title_markup);
   g_test_add_func ("/nimf-settings/wrapper", test_wrapper);
   g_test_add_func ("/nimf-settings/xkb-join-options", test_xkb_join_options);
+  g_test_add_func ("/nimf-settings/xkb-label", test_xkb_label);
 
   return g_test_run ();
 }

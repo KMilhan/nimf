@@ -1202,7 +1202,7 @@ nimf_settings_build_xkb_options_ui (void)
     return NULL;
   }
 
-  ctx = rxkb_context_new (RXKB_CONTEXT_NO_FLAGS);
+  ctx = rxkb_context_new (RXKB_CONTEXT_LOAD_EXOTIC_RULES);
   if (ctx == NULL || !rxkb_context_parse_default_ruleset (ctx))
   {
     g_clear_pointer (&ctx, rxkb_context_unref);
@@ -1236,7 +1236,8 @@ nimf_settings_build_xkb_options_ui (void)
       continue;
 
     xkb->radio_group = NULL;
-    GtkWidget *expander = gtk_expander_new (group_desc ? group_desc : group_name);
+    GtkWidget *expander = gtk_expander_new (nimf_settings_xkb_label (group_desc,
+                                                                     group_name));
     xkb->vbox = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
     gtk_widget_set_margin_start (xkb->vbox, 15);
     gtk_expander_set_child (GTK_EXPANDER (expander), xkb->vbox);
@@ -1267,7 +1268,8 @@ nimf_settings_build_xkb_options_ui (void)
       if (opt_name == NULL)
         continue;
 
-      btn = gtk_check_button_new_with_label (opt_desc ? opt_desc : opt_name);
+      btn = gtk_check_button_new_with_label (nimf_settings_xkb_label (opt_desc,
+                                                                      opt_name));
       if (!allows_multi)
       {
         g_object_set_data (G_OBJECT (btn), "is-radio", GINT_TO_POINTER (TRUE));
@@ -1861,6 +1863,7 @@ main (int argc, char **argv)
   bindtextdomain (GETTEXT_PACKAGE, NIMF_LOCALE_DIR);
   bind_textdomain_codeset (GETTEXT_PACKAGE, "UTF-8");
   textdomain (GETTEXT_PACKAGE);
+  bind_textdomain_codeset (NIMF_SETTINGS_XKB_DOMAIN, "UTF-8");
 #endif
 
   gtk_init ();
