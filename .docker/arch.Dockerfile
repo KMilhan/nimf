@@ -10,6 +10,7 @@ RUN pacman -Syu --noconfirm \
     gtk3 \
     gtk4 \
     qt6-base \
+    libibus \
     librsvg \
     noto-fonts-cjk \
     libhangul \

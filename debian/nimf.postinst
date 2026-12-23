@@ -8,6 +8,18 @@ case "$1" in
             glib-compile-schemas /usr/share/glib-2.0/schemas || true
         fi
         
+        # Earlier packages also installed nimf.service as a system unit, which ran
+        # the daemon as root. Stop it and drop its links.
+        if [ ! -e /usr/lib/systemd/system/nimf.service ] &&
+           [ ! -e /lib/systemd/system/nimf.service ] &&
+           [ -e /var/lib/systemd/deb-systemd-helper-enabled/nimf.service.dsh-also ]; then
+            if [ -d /run/systemd/system ]; then
+                systemctl --system stop nimf.service >/dev/null 2>&1 || true
+            fi
+            deb-systemd-helper purge nimf.service >/dev/null || true
+            deb-systemd-helper unmask nimf.service >/dev/null || true
+        fi
+
         # Ensure only one startup method is active
         # Use XDG autostart as default (works on all desktop environments)
         # Disable systemd service if it was previously enabled to prevent duplicate startup

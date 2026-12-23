@@ -23,7 +23,7 @@ AC_ARG_ENABLE([hardening],
 
 EXTRA_CFLAGS="-Wall -Wextra"
 AS_IF([test "x$enable_hardening" != "xno"],
-      [AS_IF([echo "$EXTRA_CFLAGS $CFLAGS" | grep -vq '\-D_FORTIFY_SOURCE'],
+      [AS_IF([echo "$EXTRA_CFLAGS $CPPFLAGS $CFLAGS" | grep -vq '\-D_FORTIFY_SOURCE'],
              [EXTRA_CFLAGS="$EXTRA_CFLAGS -D_FORTIFY_SOURCE=2"])])
 
 AC_SUBST([EXTRA_CFLAGS])
@@ -145,20 +145,43 @@ dnl im-nimf-qt6
 dnl ***************************************************************************
 
 AC_ARG_ENABLE([qt6],
-  [AS_HELP_STRING([--disable-qt6], [Disable Qt6 support])])
+  [AS_HELP_STRING([--disable-qt6], [Disable Qt6 support (default: auto)])],
+  [enable_qt6=$enableval],
+  [enable_qt6=auto])
 
-AS_IF([test "x$enable_qt6" != "xno"],
-      [PKG_CHECK_MODULES([IM_NIMF_QT6_DEPS], [Qt6Core Qt6Gui Qt6Widgets], [has_qt6=yes], [has_qt6=no])],
-      [has_qt6=no])
+has_qt6=no
+AS_IF([test "x$enable_qt6" != "xno"], [
+  PKG_CHECK_MODULES([IM_NIMF_QT6_DEPS], [Qt6Core Qt6Gui Qt6Widgets], [
+    has_qt6=yes
+    QT6_VERSION=`$PKG_CONFIG --modversion Qt6Core`
+    QT6_INCLUDE_DIR=`$PKG_CONFIG --variable=includedir Qt6Core`
+    QT6_LIB_DIR=`$PKG_CONFIG --variable=libdir Qt6Core`
+    QT6_HOST_BINS=`$PKG_CONFIG --variable=host_bins Qt6Core`
+  ], [
+    dnl Qt 6.2 on Ubuntu 22.04 has no pkg-config files, so ask qmake instead.
+    AC_PATH_PROGS([QMAKE6], [qmake6 qmake-qt6], [no], [$PATH:/usr/lib/qt6/bin])
+    AS_IF([test "x$QMAKE6" != "xno"], [
+      QT6_VERSION=`$QMAKE6 -query QT_VERSION`
+      QT6_INCLUDE_DIR=`$QMAKE6 -query QT_INSTALL_HEADERS`
+      QT6_LIB_DIR=`$QMAKE6 -query QT_INSTALL_LIBS`
+      QT6_HOST_BINS=`$QMAKE6 -query QT_HOST_LIBEXECS`
+      AC_CHECK_FILE([$QT6_INCLUDE_DIR/QtWidgets/qwidget.h], [
+        has_qt6=yes
+        IM_NIMF_QT6_DEPS_CFLAGS="-DQT_WIDGETS_LIB -DQT_GUI_LIB -DQT_CORE_LIB -I$QT6_INCLUDE_DIR -I$QT6_INCLUDE_DIR/QtWidgets -I$QT6_INCLUDE_DIR/QtGui -I$QT6_INCLUDE_DIR/QtCore"
+        IM_NIMF_QT6_DEPS_LIBS="-L$QT6_LIB_DIR -lQt6Widgets -lQt6Gui -lQt6Core"
+      ])
+    ])
+  ])
+  AS_IF([test "x$enable_qt6" = "xyes" -a "x$has_qt6" = "xno"],
+        [AC_MSG_ERROR([Qt6 support requested but not found])])
+])
 
 AM_CONDITIONAL([HAVE_QT6], [test "x$has_qt6" = "xyes"])
 AS_IF([test "x$has_qt6" = "xyes"], [
-  QT6_VERSION=`$PKG_CONFIG --modversion Qt6Core`
-  QT6_INCLUDE_DIR=`$PKG_CONFIG --variable=includedir Qt6Core`
   QT6_CORE_PRIVATE_INCLUDE_PATH=$QT6_INCLUDE_DIR/QtCore/$QT6_VERSION
   QT6_GUI_PRIVATE_INCLUDE_PATH=$QT6_INCLUDE_DIR/QtGui/$QT6_VERSION
-  QT6_CFLAGS=`$PKG_CONFIG --cflags Qt6Core Qt6Gui Qt6Widgets`
-  QT6_LIBS=`$PKG_CONFIG --libs Qt6Core Qt6Gui Qt6Widgets`
+  QT6_CFLAGS=$IM_NIMF_QT6_DEPS_CFLAGS
+  QT6_LIBS=$IM_NIMF_QT6_DEPS_LIBS
 
   AC_CHECK_FILES(
      [$QT6_GUI_PRIVATE_INCLUDE_PATH/QtGui/qpa/qplatforminputcontext.h
@@ -171,7 +194,7 @@ AS_IF([test "x$has_qt6" = "xyes"], [
   AC_SUBST([QT6_LIBS])
 
   AC_PATH_PROGS([QT6_MOC], [moc-qt6 moc], [no],
-                [`$PKG_CONFIG --variable=host_bins Qt6Core`:/usr/lib/qt6/libexec:/usr/libexec/qt6])
+                [$QT6_HOST_BINS:/usr/lib/qt6/libexec:/usr/libexec/qt6])
   AS_IF([test "x$QT6_MOC" = "xno"], [
     AC_MSG_CHECKING([for moc-qt6 using find])
     QT6_MOC=`find /usr/ -name moc -type f 2>/dev/null | grep qt6 | head -n1`
@@ -180,8 +203,7 @@ AS_IF([test "x$has_qt6" = "xyes"], [
           [AC_MSG_RESULT([$QT6_MOC])])
   ])
 
-  QT6_LIB_DIR=`$PKG_CONFIG --variable=libdir Qt6Core`
-  case `$PKG_CONFIG --variable=includedir Qt6Core` in
+  case $QT6_INCLUDE_DIR in
     */qt6)
       QT6_IM_MODULE_DIR=$QT6_LIB_DIR/qt6/plugins/platforminputcontexts
       ;;
@@ -200,8 +222,18 @@ dnl ***************************************************************************
 dnl im-nimf-ibus / im-nimf-gtk3 / im-nimf-gtk4
 dnl ***************************************************************************
 
-PKG_CHECK_MODULES([IM_NIMF_IBUS_DEPS], [ibus-1.0],
-                  [have_ibus=yes], [have_ibus=no])
+AC_ARG_ENABLE([ibus],
+  [AS_HELP_STRING([--disable-ibus], [Disable the IBus engine (default: auto)])],
+  [enable_ibus=$enableval],
+  [enable_ibus=auto])
+
+have_ibus=no
+AS_IF([test "x$enable_ibus" != "xno"], [
+  PKG_CHECK_MODULES([IM_NIMF_IBUS_DEPS], [ibus-1.0],
+                    [have_ibus=yes], [have_ibus=no])
+  AS_IF([test "x$enable_ibus" = "xyes" -a "x$have_ibus" = "xno"],
+        [AC_MSG_ERROR([IBus support requested but not found])])
+])
 AM_CONDITIONAL([HAVE_IBUS], [test "x$have_ibus" = "xyes"])
 
 AC_ARG_ENABLE([gtk3],

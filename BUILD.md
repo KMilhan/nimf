@@ -9,7 +9,7 @@ To build a Debian package for Nimf, follow these steps:
 sudo apt-get update
 sudo apt-get install build-essential devscripts debhelper autoconf automake libtool \
     gettext autopoint pkg-config gtk-doc-tools \
-    libglib2.0-dev libgtk-3-dev libgtk-3-bin libgtk-4-dev libgtk-4-bin \
+    libglib2.0-dev libgtk-3-dev libgtk-3-bin libgtk-4-dev libgtk-4-bin libibus-1.0-dev \
     qt6-base-dev qt6-base-private-dev qt6-tools-dev qt6-tools-dev-tools \
     librsvg2-bin fonts-noto-cjk libhangul-dev libanthy-dev anthy librime-dev \
     libxkbcommon-dev libxkbregistry-dev libx11-dev libxkbfile-dev \
@@ -40,7 +40,7 @@ To build an RPM package for Nimf, follow these steps:
 ```bash
 # Fedora
 sudo dnf install autoconf automake libtool pkgconf-pkg-config gcc gcc-c++ make \
-    gettext-devel glib2-devel gtk-doc gtk3-devel gtk4-devel \
+    gettext-devel glib2-devel gtk-doc gtk3-devel gtk4-devel ibus-devel \
     libhangul-devel anthy-unicode anthy-unicode-devel librime-devel \
     librsvg2-tools google-noto-cjk-fonts expat-devel im-chooser \
     libxkbcommon-devel libX11-devel libxkbfile-devel \
@@ -51,7 +51,7 @@ sudo dnf install autoconf automake libtool pkgconf-pkg-config gcc gcc-c++ make \
 # openSUSE Leap 16.1
 sudo zypper install -y rpm-build rpmdevtools autoconf automake libtool make \
     pkgconf-pkg-config gettext-tools gcc gcc-c++ glib2-devel gtk-doc \
-    gtk3-devel gtk4-devel libhangul-devel anthy anthy-devel librime-devel \
+    gtk3-devel gtk4-devel ibus-devel libhangul-devel anthy anthy-devel librime-devel \
     libexpat-devel libxkbcommon-devel libxkbregistry-devel libX11-devel \
     libxkbfile-devel wayland-devel wayland-protocols-devel \
     google-noto-sans-cjk-fonts librsvg-devel rsvg-convert \
@@ -74,7 +74,7 @@ To build an Arch Linux package for Nimf, follow these steps:
 
 ```bash
 sudo pacman -S --needed base-devel git glib2 glib2-devel gettext \
-    gtk3 gtk4 qt6-base librsvg noto-fonts-cjk libhangul anthy librime \
+    gtk3 gtk4 qt6-base libibus librsvg noto-fonts-cjk libhangul anthy librime \
     libxkbcommon libxkbfile wayland wayland-protocols gtk-doc
 ```
 
@@ -91,7 +91,7 @@ makepkg -si
 ```bash
 sudo zypper install -y rpm-build rpmdevtools autoconf automake libtool make \
     pkgconf-pkg-config gettext-tools gcc gcc-c++ glib2-devel gtk-doc \
-    gtk3-devel gtk4-devel libhangul-devel anthy anthy-devel librime-devel \
+    gtk3-devel gtk4-devel ibus-devel libhangul-devel anthy anthy-devel librime-devel \
     libexpat-devel libxkbcommon-devel libxkbregistry-devel libX11-devel \
     libxkbfile-devel wayland-devel wayland-protocols-devel \
     google-noto-sans-cjk-fonts librsvg-devel rsvg-convert \
@@ -122,7 +122,7 @@ Open a terminal and run the steps below for your distribution.
 # Debian, Ubuntu, Linux Mint
 sudo apt-get install build-essential devscripts debhelper autoconf automake libtool \
     gettext autopoint pkg-config gtk-doc-tools \
-    libglib2.0-dev libgtk-3-dev libgtk-3-bin libgtk-4-dev libgtk-4-bin \
+    libglib2.0-dev libgtk-3-dev libgtk-3-bin libgtk-4-dev libgtk-4-bin libibus-1.0-dev \
     qt6-base-dev qt6-base-private-dev qt6-tools-dev qt6-tools-dev-tools \
     librsvg2-bin fonts-noto-cjk libhangul-dev libanthy-dev anthy librime-dev \
     libxkbcommon-dev libxkbregistry-dev libx11-dev libxkbfile-dev \
@@ -130,7 +130,7 @@ sudo apt-get install build-essential devscripts debhelper autoconf automake libt
 
 # Fedora
 sudo dnf install autoconf automake libtool pkgconf-pkg-config gcc gcc-c++ make \
-    gettext-devel glib2-devel gtk-doc gtk3-devel gtk4-devel \
+    gettext-devel glib2-devel gtk-doc gtk3-devel gtk4-devel ibus-devel \
     libhangul-devel anthy-unicode anthy-unicode-devel librime-devel \
     librsvg2-tools google-noto-cjk-fonts expat-devel im-chooser \
     libxkbcommon-devel libX11-devel libxkbfile-devel \
@@ -139,7 +139,7 @@ sudo dnf install autoconf automake libtool pkgconf-pkg-config gcc gcc-c++ make \
 
 # openSUSE Leap 16.1
 sudo zypper install autoconf automake libtool make pkgconf-pkg-config \
-    gettext-tools gcc gcc-c++ glib2-devel gtk-doc gtk3-devel gtk4-devel \
+    gettext-tools gcc gcc-c++ glib2-devel gtk-doc gtk3-devel gtk4-devel ibus-devel \
     libhangul-devel anthy anthy-devel librime-devel libexpat-devel \
     libxkbcommon-devel libxkbregistry-devel libX11-devel libxkbfile-devel \
     wayland-devel wayland-protocols-devel google-noto-sans-cjk-fonts \
@@ -173,7 +173,8 @@ Configure options:
 --disable-hardening      Disable hardening flags
 --disable-gtk3           Disable GTK3 client IM module (default: auto)
 --disable-gtk4           Disable GTK4 client IM module (default: enabled)
---disable-qt6            Disable Qt6 client IM module
+--disable-qt6            Disable Qt6 client IM module (default: auto)
+--disable-ibus           Disable the IBus engine (default: auto)
 --disable-x11            Disable X11 support (Wayland-only build)
 --disable-nimf-libhangul Disable nimf-libhangul
 --disable-nimf-anthy     Disable nimf-anthy

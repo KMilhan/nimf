@@ -14,6 +14,7 @@ RUN dnf install -y \
     glib2-devel \
     gtk3-devel \
     gtk4-devel \
+    ibus-devel \
     wayland-devel \
     wayland-protocols-devel \
     libxkbcommon-devel \

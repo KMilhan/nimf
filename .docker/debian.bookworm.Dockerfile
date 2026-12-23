@@ -22,6 +22,7 @@ RUN apt-get install --no-install-recommends -y \
         libglib2.0-dev \
         libgtk-3-dev \
         libgtk-4-dev \
+        libibus-1.0-dev \
         qt6-base-dev \
         qt6-base-dev-tools \
         libwayland-dev \

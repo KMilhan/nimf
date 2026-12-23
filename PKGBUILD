@@ -8,10 +8,10 @@ arch=('x86_64' 'aarch64')
 url="https://github.com/hamonikr/nimf"
 license=('LGPL-3.0-or-later')
 makedepends=('base-devel' 'git' 'glib2' 'glib2-devel' 'gettext'
-             'gtk3' 'gtk4' 'qt6-base' 'librsvg'
+             'gtk3' 'gtk4' 'qt6-base' 'libibus' 'librsvg'
              'noto-fonts-cjk' 'libhangul' 'anthy' 'librime'
              'libxkbcommon' 'libxkbfile' 'wayland' 'wayland-protocols' 'gtk-doc')
-depends=('glib2' 'gtk3' 'gtk4' 'qt6-base'
+depends=('glib2' 'gtk3' 'gtk4' 'qt6-base' 'libibus'
          'libhangul' 'anthy' 'librime' 'libxkbcommon' 'libxkbfile' 'wayland')
 provides=('nimf-git')
 conflicts=('nimf-git')         
@@ -22,7 +22,8 @@ md5sums=('SKIP')
 
 build() {
 	cd nimf
-	./autogen.sh --prefix=/usr --enable-gtk-doc --disable-nimf-m17n
+	./autogen.sh --prefix=/usr --libexecdir=/usr/lib/nimf --enable-gtk-doc \
+		--enable-gtk3 --enable-gtk4 --enable-qt6 --enable-ibus --disable-nimf-m17n
 	make -j $(nproc)
 }
 

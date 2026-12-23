@@ -18,6 +18,7 @@ RUN zypper --non-interactive install \
     gtk-doc \
     gtk3-devel \
     gtk4-devel \
+    ibus-devel \
     libhangul-devel \
     libxkbcommon-devel \
     libxkbregistry-devel \

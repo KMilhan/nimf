@@ -17,6 +17,7 @@ BuildRequires: pkgconfig
 BuildRequires: gettext-devel >= 0.21
 BuildRequires: gtk3-devel
 BuildRequires: gtk4-devel >= 4.6
+BuildRequires: ibus-devel
 BuildRequires: libX11-devel
 BuildRequires: libxkbfile-devel
 BuildRequires: git
@@ -94,7 +95,9 @@ find . -name '.libs' -type d -prune -exec rm -rf {} +
 NOCONFIGURE=1 ./autogen.sh
 
 %build
-./configure --prefix=/usr --libdir=%{_libdir} --with-imsettings-data --enable-gtk-doc --disable-nimf-m17n
+./configure --prefix=/usr --libdir=%{_libdir} --libexecdir=%{_libexecdir} \
+  --with-imsettings-data --enable-gtk-doc --enable-gtk3 --enable-gtk4 \
+  --enable-qt6 --enable-ibus --disable-nimf-m17n
 make %{?_smp_mflags}
 
 %install
@@ -161,6 +164,7 @@ done
 %config %{_xinputconf}
 %config %{_sysconfdir}/apparmor.d/abstractions/nimf
 %{_bindir}/*
+%{_libexecdir}/nimf-ibus
 %{_libdir}/gtk-3.0/*
 %{_libdir}/gtk-4.0/*
 %{_libdir}/libnimf.so.*
@@ -168,6 +172,7 @@ done
 %{_libdir}/qt6/*
 %{_datadir}/applications/*
 %{_datadir}/glib-2.0/*
+%{_datadir}/ibus/component/nimf.xml
 %{_datadir}/icons/*
 %{_datadir}/locale/*
 %{_datadir}/man/*
