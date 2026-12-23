@@ -84,6 +84,16 @@ else
     fail 'the settings schemas are not compiled'
 fi
 
+# Mozc is the Japanese engine, so it must work without further setup. Arch has
+# the helper only in the AUR.
+if [[ $(gsettings get org.nimf.engines.nimf-mozc active-engine 2>&1) != true ]]; then
+    fail 'Mozc is not enabled by default'
+elif [[ $format != arch ]] && ! command -v mozc_emacs_helper > /dev/null; then
+    fail "the $format package does not install mozc_emacs_helper"
+else
+    pass 'Mozc is enabled by default'
+fi
+
 qt_plugins=$( (qmake6 -query QT_INSTALL_PLUGINS || qmake-qt6 -query QT_INSTALL_PLUGINS) 2>/dev/null)
 if [[ -e $qt_plugins/platforminputcontexts/libqt6im-nimf.so ]]; then
     pass "the Qt6 plugin is in $qt_plugins"

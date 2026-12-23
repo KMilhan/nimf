@@ -15,7 +15,8 @@ depends=('glib2' 'gtk3' 'gtk4' 'qt6-base' 'libibus'
          'libhangul' 'librime' 'libxkbcommon' 'libxkbfile' 'wayland')
 provides=('nimf-git')
 conflicts=('nimf-git')         
-optdepends=('brise: Rime schema repository'
+optdepends=('emacs-mozc: Japanese input (AUR)'
+            'brise: Rime schema repository'
             'noto-fonts-cjk: Google Noto CJK fonts')
 source=("git+https://github.com/hamonikr/nimf.git#tag=v${pkgver}")
 md5sums=('SKIP')

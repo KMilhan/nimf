@@ -46,4 +46,24 @@ check 'GTK3 through XIM' nimf-entry-probe-gtk3 GTK_IM_MODULE=xim GDK_BACKEND=x11
 check 'Qt6 on X11' nimf-entry-probe-qt6 QT_IM_MODULE=nimf QT_QPA_PLATFORM=xcb
 check 'Qt6 on Wayland' nimf-entry-probe-qt6 QT_IM_MODULE=nimf QT_QPA_PLATFORM=wayland
 
+# The default shortcut selects Mozc. Each distribution has its own Mozc version.
+if ! command -v mozc_emacs_helper > /dev/null; then
+    echo "NOTE $suite: no Mozc case, since mozc_emacs_helper is not installed"
+elif ! start_probe nimf-entry-probe GTK_IM_MODULE=nimf GDK_BACKEND=wayland; then
+    fail 'Mozc: the window did not get the focus'
+else
+    sleep 0.5
+    inject down $KEY_LEFTCTRL
+    inject down $KEY_LEFTALT
+    inject tap $KEY_J
+    inject up $KEY_LEFTALT
+    inject up $KEY_LEFTCTRL
+    inject tap $KEY_A $KEY_I
+    if ! wait_for 10 logged 'preedit あい'; then fail 'Mozc: no preedit'; fi
+    inject tap $KEY_ENTER
+    expect_text 'あい' 'Mozc composes after Ctrl+Alt+J'
+    cp "$probe_log" "$results/mozc.log"
+fi
+kill "$probe_pid" 2>/dev/null
+
 if kill -0 "$nimf_pid" 2>/dev/null; then pass 'the daemon survives'; else fail 'the daemon died'; fi

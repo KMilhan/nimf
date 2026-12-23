@@ -1381,13 +1381,26 @@ msgstr "'일본어 (Mozc)'"
 msgid "Shortcuts to switch to Japanese (Mozc)"
 msgstr "일본어로 전환하기 위한 단축키 (Mozc)"
 
-#: ../modules/engines/nimf-mozc/org.nimf.engines.nimf-mozc.gschema.xml.h:12
-msgid "Input mode"
-msgstr "입력 모드"
+#: ../modules/engines/nimf-mozc/nimf-mozc.c:293
+#, c-format
+msgid ""
+"%s is not installed, so keys are entered as plain text. Install the emacs-"
+"mozc-bin, mozc or emacs-mozc package of your distribution."
+msgstr ""
+"%s 프로그램이 없어서 키가 일반 글자로 입력됩니다. 배포판에 따라 emacs-mozc-bin, "
+"mozc, emacs-mozc 패키지 중 하나를 설치하세요."
 
-#: ../modules/engines/nimf-mozc/org.nimf.engines.nimf-mozc.gschema.xml.h:13
-msgid "Default input mode (hiragana/katakana/latin)"
-msgstr "기본 입력 모드 (히라가나/가타카나/라틴)"
+#: ../modules/engines/nimf-mozc/nimf-mozc.c:298
+#, c-format
+msgid ""
+"Mozc stopped responding, so keys are entered as plain text. Nimf tries again "
+"after %d seconds."
+msgstr ""
+"Mozc가 응답하지 않아서 키가 일반 글자로 입력됩니다. %d초 뒤에 다시 시도합니다."
+
+#: ../modules/engines/nimf-mozc/nimf-mozc.c:307
+msgid "Mozc is unavailable"
+msgstr "Mozc를 사용할 수 없습니다"
 
 #: ../modules/engines/nimf-rime/org.nimf.engines.nimf-rime.gschema.xml.h:1
 msgid "'Chinese (rime)'"

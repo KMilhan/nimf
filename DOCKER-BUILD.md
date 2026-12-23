@@ -148,9 +148,9 @@ dist/
 
 ### Ubuntu/Debian
 ```bash
-sudo dpkg -i dist/ubuntu.2404/nimf_*.deb
+sudo apt install ./dist/ubuntu.2404/nimf_*.deb
 # 또는
-sudo dpkg -i dist/debian.bookworm/nimf_*.deb
+sudo apt install ./dist/debian.bookworm/nimf_*.deb
 sudo apt-get install -f  # 의존성 해결
 ```
 

@@ -291,8 +291,8 @@ nimf_mozc_notify_unavailable (const GError *error)
   if (g_error_matches (error, NIMF_MOZC_HELPER_ERROR,
                        NIMF_MOZC_HELPER_ERROR_NOT_FOUND))
     body = g_strdup_printf (_("%s is not installed, so keys are entered as plain "
-                              "text. Install the Mozc Emacs helper, for example "
-                              "the emacs-mozc package."),
+                              "text. Install the emacs-mozc-bin, mozc or "
+                              "emacs-mozc package of your distribution."),
                             NIMF_MOZC_HELPER_PROGRAM);
   else
     body = g_strdup_printf (_("Mozc stopped responding, so keys are entered as "

@@ -51,6 +51,7 @@ BuildRequires: librime-devel >= 1.7.0
 Requires: glib2
 Requires: gtk3
 Requires: gtk4
+Requires: mozc
 %if 0%{?suse_version}
 Requires: libhangul1
 Requires: libxkbcommon0

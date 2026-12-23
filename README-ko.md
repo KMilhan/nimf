@@ -27,7 +27,7 @@ Nimf는 리눅스에서 한국어, 일본어, 중국어를 입력하는 입력�
 | 언어 | 엔진 | 참고 |
 |---|---|---|
 | 한국어 | `libhangul` | 두벌식, 세벌식, 사용자 자판 |
-| 일본어 | Mozc | 기본으로 꺼져 있습니다. `mozc_emacs_helper`(Debian, Ubuntu 패키지는 `emacs-mozc-bin`)를 설치한 뒤 `nimf-settings`에서 켭니다. |
+| 일본어 | Mozc | `Ctrl+Alt+J`로 전환합니다. `mozc_emacs_helper`가 필요합니다. deb와 rpm 패키지는 함께 설치합니다. Arch에서는 AUR의 `emacs-mozc`를 설치하세요. |
 | 중국어 | `librime` | 번체, 간체 |
 
 X11과 Wayland에서 동작합니다. GTK3, GTK4, Qt6용 입력 모듈과 IBus 엔진이 있고, 그 밖의 X11 프로그램은 XIM 서버로 지원합니다.

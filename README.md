@@ -27,7 +27,7 @@ This repository is based on the work of the [HamoniKR Team](https://hamonikr.org
 | Language | Engine | Notes |
 |---|---|---|
 | Korean | `libhangul` | Dubeolsik, Sebeolsik and custom layouts |
-| Japanese | Mozc | Off by default. Install `mozc_emacs_helper` (`emacs-mozc-bin` on Debian and Ubuntu), then turn Mozc on in `nimf-settings`. |
+| Japanese | Mozc | `Ctrl+Alt+J` switches to it. Needs `mozc_emacs_helper`. The deb and rpm packages install it. On Arch, install `emacs-mozc` from the AUR. |
 | Chinese | `librime` | Traditional and simplified |
 
 Nimf works on X11 and Wayland. It has input modules for GTK3, GTK4 and Qt6, an IBus engine, and an XIM server for other X11 programs.

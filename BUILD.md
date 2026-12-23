@@ -29,7 +29,7 @@ debuild -us -uc
 ```
 Install the Package:
 ```bash
-sudo dpkg -i ../nimf_*.deb
+sudo apt install ../nimf_*.deb
 ```
 
 ## RPM Package
@@ -64,7 +64,10 @@ rpmdev-setuptree
 tar czf ~/rpmbuild/SOURCES/nimf-1.4.19.tar.gz --transform 'flags=r;s,^,nimf-1.4.19/,' --exclude=.git --exclude=dist .
 cp nimf.spec ~/rpmbuild/SPECS/
 rpmbuild -ba ~/rpmbuild/SPECS/nimf.spec
-sudo rpm -ivh ~/rpmbuild/RPMS/$(uname -m)/nimf-*.rpm
+# Fedora
+sudo dnf install ~/rpmbuild/RPMS/$(uname -m)/nimf-*.rpm
+# openSUSE
+sudo zypper install ~/rpmbuild/RPMS/$(uname -m)/nimf-*.rpm
 ```
 
 ## Arch Linux Package
@@ -158,6 +161,10 @@ sudo make install
 printf '\nexport GTK_IM_MODULE=nimf\nexport QT_IM_MODULE=nimf\nexport XMODIFIERS=@im=nimf\n' >> ~/.bashrc
 printf '\nexport GTK_IM_MODULE=nimf\nexport QT_IM_MODULE=nimf\nexport XMODIFIERS=@im=nimf\n' >> ~/.zshrc
 ```
+
+`make install` does not install Mozc. For Japanese input, install
+`mozc_emacs_helper`: `emacs-mozc-bin` on Debian and Ubuntu, `mozc` on Fedora and
+openSUSE, or `emacs-mozc` from the AUR on Arch.
 
 Builds use `-Wall -Wextra` and the tree is expected to stay warning free. The
 vendored Xi18n sources under `modules/services/xim/IMdkit` keep their own flags.
