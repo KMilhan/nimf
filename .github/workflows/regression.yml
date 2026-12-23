@@ -1,0 +1,46 @@
+name: Distribution regression
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: regression-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        distro:
+          - ubuntu.2204
+          - ubuntu.2404
+          - ubuntu.2604
+          - debian.bookworm
+          - debian.trixie
+          - fedora.latest
+          - opensuse
+          - arch
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - name: Test the package with sway, KWin and the toolkits
+        run: bash tests/regression/run.sh '${{ matrix.distro }}'
+      - name: Preserve diagnostics
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: regression-${{ matrix.distro }}
+          path: build/regression-${{ matrix.distro }}-*/
+          if-no-files-found: warn
+          retention-days: 7

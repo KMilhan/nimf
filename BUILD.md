@@ -229,6 +229,12 @@ sudo apt purge '*nimf*'
 See [memory ownership and validation](docs/memory-safety.md) for the ownership
 rules and isolated Ubuntu/Arch sanitizer and static-analysis commands.
 
+## Regression tests
+
+`bash tests/regression/run.sh fedora.latest` builds and installs the package of a
+distribution in a container and types into real programs in sway and KWin. See
+[tests/regression](tests/regression/README.md) for the other distributions.
+
 ## Input latency
 
 See the [input-to-screen microbenchmark](tests/latency/README.md) for isolated

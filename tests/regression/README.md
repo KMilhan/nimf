@@ -1,0 +1,46 @@
+# Regression tests per distribution
+
+Run from the repository root:
+
+```sh
+bash tests/regression/run.sh DISTRO [SUITE...]
+```
+
+`DISTRO` is one of `ubuntu.2204`, `ubuntu.2404`, `ubuntu.2604`,
+`debian.bookworm`, `debian.trixie`, `fedora.latest`, `opensuse` and `arch`.
+Podman must be available. An ordinary user can run it, so no root and no daemon
+are needed. If its container network cannot reach package mirrors, set
+`BUILD_NETWORK=host`. This changes build networking only.
+
+Each run starts from the build image in `.docker`, builds the distribution's own
+package (deb, rpm or pacman), installs it, and runs the suites as an ordinary
+user in a container without network, capabilities, host mounts or devices. Logs go
+to a new `build/regression-<distribution>-*` directory.
+
+| Suite | Checks |
+| --- | --- |
+| `package` | files, linkage, no system unit, user unit disabled, IBus component, schemas, Qt6 plugin directory |
+| `unit` | `make check` with the distribution's libraries, `update-version.sh` |
+| `daemon` | start without a display, XIM registration in plain X11, clean exit |
+| `toolkits` | typing Hangul into GTK3, GTK4 and Qt6 programs on Wayland and X11, and through XIM |
+| `kwin` | composition, key repeat, clicks and focus changes in KWin with input-method-v1, and with a daemon that KWin did not start |
+| `sway` | the same in sway with input-method-v2 |
+
+A suite that cannot run counts as a failure. The exception is `sway` on openSUSE
+Leap, which may lack the package.
+
+The compositors are the distribution's own, run headless with software
+rendering. `nimf-inject` types through virtual-keyboard-v1 in sway and through
+the fake-input protocol in KWin. The entry probes log the text, preedit, keys and
+focus that a real program sees.
+
+## Adding a case
+
+Cases for both compositors go to `suites/wayland-cases.sh`. To see whether a case
+catches a bug, run it on a package without the fix.
+
+## Limits
+
+- Tray menus, GNOME Shell, fractional scaling and ARM64 are not covered.
+- KWin after 6.8 no longer has a renderer that works without a graphics device or
+  `/dev/udmabuf`, so the containers will need one of them then.
