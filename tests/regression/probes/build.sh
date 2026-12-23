@@ -20,6 +20,9 @@ done
 read -r -a flags <<< "$(pkg-config --cflags --libs wayland-client xkbcommon)"
 "${CC:-cc}" -O1 -Wall -Wextra -I"$work" "$src/probes/inject.c" "${sources[@]}" \
     -o "$out/nimf-inject" "${flags[@]}"
+read -r -a flags <<< "$(pkg-config --cflags --libs ibus-1.0)"
+"${CC:-cc}" -O1 -Wall -Wextra "$src/probes/ibus-probe.c" \
+    -o "$out/nimf-ibus-probe" "${flags[@]}"
 read -r -a flags <<< "$(pkg-config --cflags --libs gtk4)"
 "${CC:-cc}" -O1 -Wall -Wextra "$src/probes/entry-probe.c" \
     -o "$out/nimf-entry-probe" "${flags[@]}"

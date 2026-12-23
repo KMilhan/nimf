@@ -81,13 +81,18 @@ start_xvfb() {
     export DISPLAY
 }
 
-start_injector() {
+# start_commands LOG COMMAND...: a program that takes its commands from inject.
+start_commands() {
+    local log=$1 reply
+    shift
     mkfifo "$session/inject.in" "$session/inject.out"
-    "$@" nimf-inject < "$session/inject.in" > "$session/inject.out" 2> "$results/inject.log" &
+    "$@" < "$session/inject.in" > "$session/inject.out" 2> "$log" &
     pids+=("$!")
     exec 3> "$session/inject.in" 4< "$session/inject.out"
-    read -r -t 10 -u 4 _
+    read -r -t 15 -u 4 reply && [[ $reply != failed ]]
 }
+
+start_injector() { start_commands "$results/inject.log" "$@" nimf-inject; }
 
 inject() {
     local reply

@@ -22,6 +22,7 @@ to a new `build/regression-<distribution>-*` directory.
 | `package` | files, linkage, no system unit, user unit disabled, IBus component, schemas, Qt6 plugin directory |
 | `unit` | `make check` with the distribution's libraries, `update-version.sh` |
 | `daemon` | start without a display, XIM registration in plain X11, clean exit |
+| `ibus` | the IBus engine without a daemon, with a daemon that starts late, and after a restart: start time, composition, tray icon |
 | `toolkits` | typing Hangul into GTK3, GTK4 and Qt6 programs on Wayland and X11, and through XIM |
 | `kwin` | composition, key repeat, clicks and focus changes in KWin with input-method-v1, and with a daemon that KWin did not start |
 | `sway` | the same in sway with input-method-v2 |
@@ -32,7 +33,8 @@ Leap, which may lack the package.
 The compositors are the distribution's own, run headless with software
 rendering. `nimf-inject` types through virtual-keyboard-v1 in sway and through
 the fake-input protocol in KWin. The entry probes log the text, preedit, keys and
-focus that a real program sees.
+focus that a real program sees. In the `ibus` suite, `nimf-ibus-probe` selects the
+engine and types through `ibus-daemon`, as GNOME Shell does.
 
 ## Adding a case
 
@@ -41,6 +43,6 @@ catches a bug, run it on a package without the fix.
 
 ## Limits
 
-- Tray menus, GNOME Shell, fractional scaling and ARM64 are not covered.
+- Tray menus, GNOME Shell itself, fractional scaling and ARM64 are not covered.
 - KWin after 6.8 no longer has a renderer that works without a graphics device or
   `/dev/udmabuf`, so the containers will need one of them then.
