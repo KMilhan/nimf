@@ -1,4 +1,6 @@
 #include "nimf-engine.h"
+#include "nimf-events.h"
+#include "nimf-key-syms.h"
 #include "nimf-module-private.h"
 #include "nimf-service-ic.h"
 #include <string.h>
@@ -145,10 +147,27 @@ test_module_load_failure_clears_library (void)
   g_object_unref (module);
 }
 
+static void
+test_shortcut_respects_case (void)
+{
+  const gchar *nicks[] = { "<Control> <Mod1> j", "<Shift> J", NULL };
+  NimfEvent event = { .key = { .type = NIMF_EVENT_KEY_PRESS,
+                               .state = NIMF_CONTROL_MASK | NIMF_MOD1_MASK,
+                               .keyval = NIMF_KEY_j } };
+  NimfKey **keys = nimf_key_newv (nicks);
+
+  g_assert_cmpuint (keys[0]->keyval, ==, NIMF_KEY_j);
+  g_assert_cmpuint (keys[1]->keyval, ==, NIMF_KEY_J);
+  g_assert_true (nimf_event_matches (&event, (const NimfKey **) keys));
+
+  nimf_key_freev (keys);
+}
+
 int
 main (int argc, char **argv)
 {
   g_test_init (&argc, &argv, NULL);
+  g_test_add_func ("/key/shortcut-respects-case", test_shortcut_respects_case);
   g_test_add_func ("/engine/surrounding-lengths", test_surrounding_lengths);
   g_test_add_func ("/engine/surrounding-rejects-negative-len",
                    test_surrounding_rejects_negative_len);

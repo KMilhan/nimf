@@ -43,6 +43,20 @@ nimf_key_new ()
   return g_new0 (NimfKey, 1);
 }
 
+/* g_enum_get_value_by_nick() ignores case since GLib 2.87. It returns J for j,
+ * and no key press matches such a shortcut. */
+static const GEnumValue *
+nimf_key_sym_from_nick (GEnumClass *enum_class, const gchar *nick)
+{
+  guint i;
+
+  for (i = 0; i < enum_class->n_values; i++)
+    if (g_str_equal (enum_class->values[i].value_nick, nick))
+      return &enum_class->values[i];
+
+  return NULL;
+}
+
 /**
  * nimf_key_new_from_nicks:
  * @nicks: an array of gchar
@@ -54,11 +68,11 @@ nimf_key_new_from_nicks (const gchar **nicks)
 {
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
-  NimfKey     *key = g_new0 (NimfKey, 1);
-  GEnumValue  *enum_value;  /* Do not free */
-  GFlagsValue *flags_value; /* Do not free */
-  GFlagsClass *flags_class = g_type_class_ref (NIMF_TYPE_MODIFIER_TYPE);
-  GEnumClass  *enum_class  = g_type_class_ref (NIMF_TYPE_KEY_SYM);
+  NimfKey          *key = g_new0 (NimfKey, 1);
+  const GEnumValue *enum_value;  /* Do not free */
+  GFlagsValue      *flags_value; /* Do not free */
+  GFlagsClass      *flags_class = g_type_class_ref (NIMF_TYPE_MODIFIER_TYPE);
+  GEnumClass       *enum_class  = g_type_class_ref (NIMF_TYPE_KEY_SYM);
 
   gint i;
   for (i = 0; nicks[i] != NULL; i++)
@@ -74,7 +88,7 @@ nimf_key_new_from_nicks (const gchar **nicks)
     }
     else
     {
-      enum_value = g_enum_get_value_by_nick (enum_class, nicks[i]);
+      enum_value = nimf_key_sym_from_nick (enum_class, nicks[i]);
 
       if (enum_value)
         key->keyval = enum_value->value;
