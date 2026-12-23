@@ -14,15 +14,12 @@ fi
 case "$framework" in
     nimf|upstream)
         export GTK_IM_MODULE=nimf
-        engine=libhangul
-        candidates=(rime libhangul)
-        if [[ $framework == nimf ]]; then
-            engine=mozc
-            if [[ $language == ko ]]; then engine=libhangul; fi
-            candidates=(rime libhangul mozc)
-        fi
+        engine=mozc
+        if [[ $language == ko ]]; then engine=libhangul; fi
         gsettings set org.nimf setup-environment-variables false
-        for candidate in "${candidates[@]}"; do
+        # The upstream image also holds the Mozc engine of this fork, which must
+        # not load there.
+        for candidate in rime libhangul mozc; do
             active=false
             if [[ $candidate == "$engine" ]]; then active=true; fi
             gsettings set "org.nimf.engines.nimf-$candidate" active-engine "$active"
