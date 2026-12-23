@@ -32,8 +32,6 @@ jobs:
           - arch
     steps:
       - uses: actions/checkout@v7
-        with:
-          submodules: recursive
       - name: Test the package with sway, KWin and the toolkits
         run: bash tests/regression/run.sh '${{ matrix.distro }}'
       - name: Preserve diagnostics

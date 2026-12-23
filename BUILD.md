@@ -97,7 +97,7 @@ sudo zypper install -y rpm-build rpmdevtools autoconf automake libtool make \
     google-noto-sans-cjk-fonts librsvg-devel rsvg-convert \
     qt6-base-devel qt6-base-private-devel
 
-git clone --recurse-submodules https://github.com/hamonikr/nimf
+git clone https://github.com/hamonikr/nimf
 cd nimf
 ./scripts/build-docker.sh opensuse
 sudo zypper install ./dist/opensuse/nimf-*.rpm
@@ -148,7 +148,7 @@ sudo zypper install autoconf automake libtool make pkgconf-pkg-config \
 
 ### Compile and Install:
 ```bash
-git clone --recurse-submodules https://github.com/hamonikr/nimf
+git clone https://github.com/hamonikr/nimf
 cd nimf
 NOCONFIGURE=1 ./autogen.sh
 ./configure --prefix=/usr/local

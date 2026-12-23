@@ -39,8 +39,6 @@ jobs:
       - name: Checkout source code
         if: steps.skip_check.outputs.skip_build != 'true'
         uses: actions/checkout@v7
-        with:
-          submodules: recursive
           
       - name: Build container test image
         if: steps.skip_check.outputs.skip_build != 'true'

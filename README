@@ -123,7 +123,7 @@ Compiling and installing
 
     Open the terminal and run the following commands step by step.
 
-    git clone --recurse-submodules https://github.com/hamonikr/nimf
+    git clone https://github.com/hamonikr/nimf
     tar -cvf master.tar.gz nimf
     cp master.tar.gz ~/rpmbuild/SOURCES/
 

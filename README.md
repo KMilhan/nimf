@@ -44,7 +44,7 @@ This repository has no binary releases yet, so you build Nimf yourself. The `ins
 The build script needs Podman. It builds in a container and writes the package to `dist/<target>/`.
 
 ```bash
-git clone --recurse-submodules https://github.com/KMilhan/nimf
+git clone https://github.com/KMilhan/nimf
 cd nimf
 ./scripts/build-docker.sh ubuntu.2404
 ```
@@ -81,7 +81,7 @@ On Arch Linux, build from source as described below. The `arch` target and `PKGB
 Install the dependencies for your distribution from [BUILD.md](BUILD.md), then run:
 
 ```bash
-git clone --recurse-submodules https://github.com/KMilhan/nimf
+git clone https://github.com/KMilhan/nimf
 cd nimf
 NOCONFIGURE=1 ./autogen.sh
 ./configure --prefix=/usr/local

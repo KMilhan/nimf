@@ -114,7 +114,6 @@ test-nimf-settings
 .vscode/
 *.stamp
 build/
-libhangul/
 debian/tmp/
 
 .serena/

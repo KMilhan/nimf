@@ -44,7 +44,7 @@ X11과 Wayland에서 동작합니다. GTK3, GTK4, Qt6용 입력 모듈과 IBus �
 빌드 스크립트를 쓰려면 Podman이 필요합니다. 컨테이너 안에서 빌드하고 패키지를 `dist/<대상>/`에 저장합니다.
 
 ```bash
-git clone --recurse-submodules https://github.com/KMilhan/nimf
+git clone https://github.com/KMilhan/nimf
 cd nimf
 ./scripts/build-docker.sh ubuntu.2404
 ```
@@ -81,7 +81,7 @@ Arch Linux에서는 아래 방법으로 소스에서 빌드합니다. `arch` 대
 [BUILD.md](BUILD.md)에서 배포판에 맞는 의존성을 설치한 뒤 실행합니다.
 
 ```bash
-git clone --recurse-submodules https://github.com/KMilhan/nimf
+git clone https://github.com/KMilhan/nimf
 cd nimf
 NOCONFIGURE=1 ./autogen.sh
 ./configure --prefix=/usr/local
