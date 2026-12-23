@@ -103,6 +103,7 @@ test-xim-feedback
 test-xim-imdkit
 test-indicator-menu
 test-candidate-position
+test-popup
 test-preedit-position
 test-nim-ic
 test-nimf-settings

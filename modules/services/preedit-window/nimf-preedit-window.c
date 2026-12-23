@@ -159,9 +159,12 @@ nimf_preedit_move_x11_popup (GtkWidget *window, gint x, gint y, gint w, gint h)
   Display *xdisplay = gdk_x11_display_get_xdisplay (display);
   Window   xid      = gdk_x11_surface_get_xid (surface);
 
-  XMoveResizeWindow (xdisplay, xid, x, y,
-                     (unsigned int) MAX (w, 1),
-                     (unsigned int) MAX (h, 1));
+  /* The arguments are logical pixels, but Xlib takes device pixels. */
+  gint scale = MAX (gdk_surface_get_scale_factor (surface), 1);
+
+  XMoveResizeWindow (xdisplay, xid, x * scale, y * scale,
+                     (unsigned int) (MAX (w, 1) * scale),
+                     (unsigned int) (MAX (h, 1) * scale));
   XRaiseWindow (xdisplay, xid);
   XFlush (xdisplay);
 }
@@ -314,9 +317,10 @@ nimf_preedit_window_start (NimfService *service)
     return TRUE;
 
   /* Same backend preference as nimf-candidate.c. */
-  if (gdk_display_get_default () == NULL)
+  if (!gtk_is_initialized ())
     gdk_set_allowed_backends ("x11,wayland");
-  if (!gtk_init_check ())
+  /* GTK4 returns TRUE from the second call on, even without a display. */
+  if (!gtk_init_check () || gdk_display_get_default () == NULL)
     return FALSE;
 
   preedit_window->entry = gtk_entry_new ();
