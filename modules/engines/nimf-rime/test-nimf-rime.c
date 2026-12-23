@@ -26,6 +26,8 @@
 #include <math.h>
 #include <nimf.h>
 #include <string.h>
+#include <sys/wait.h>
+#include <unistd.h>
 
 static gint dummy_candidatable;
 
@@ -249,7 +251,7 @@ test_multi_instance_and_lifecycle (void)
   /* Wayland mode must not swallow Ctrl+C or bare ASCII/digits/spaces when
    * Rime returns FALSE with no composition. */
   g_setenv ("XDG_SESSION_TYPE", "wayland", TRUE);
-  RimeSetOption (r2->session_id, "ascii_mode", True);
+  nimf_rime_get_api ()->set_option (r2->session_id, "ascii_mode", True);
 
   {
     NimfEvent ctrl_c = {
@@ -301,6 +303,30 @@ quiet_rime_log_handler (G_GNUC_UNUSED void        *user_data,
 }
 #endif
 
+static void
+prebuild_user_data (RimeApi     *api,
+                    const gchar *user_data_dir)
+{
+  RIME_STRUCT (RimeTraits, traits);
+
+  traits.shared_data_dir        = "/usr/share/rime-data";
+  traits.user_data_dir          = user_data_dir;
+  traits.distribution_name      = "Rime";
+  traits.distribution_code_name = "nimf-rime";
+  traits.distribution_version   = RIME_API_AVAILABLE (api, get_version)
+                                    ? api->get_version () : "unknown";
+  traits.app_name               = "nimf-rime";
+  traits.min_log_level          = 3;
+  traits.log_dir                = "";
+  if (RIME_API_AVAILABLE (api, setup))
+    api->setup (&traits);
+  api->initialize (&traits);
+  api->start_maintenance (False);
+  if (RIME_API_AVAILABLE (api, join_maintenance_thread))
+    api->join_maintenance_thread ();
+  api->finalize ();
+}
+
 int
 main (int argc, char **argv)
 {
@@ -326,6 +352,7 @@ main (int argc, char **argv)
   g_setenv ("XDG_CONFIG_HOME", config_dir, TRUE);
   g_setenv ("GSETTINGS_SCHEMA_DIR", schema_dir, TRUE);
   g_setenv ("GSETTINGS_BACKEND", "memory", TRUE);
+  g_setenv ("TMPDIR", tmp_root, TRUE);  /* for the logs of librime */
   g_unsetenv ("XDG_SESSION_TYPE");
 
   /* Prebuild the isolated user_data_dir with a single schema so tests start
@@ -334,7 +361,8 @@ main (int argc, char **argv)
   {
     g_autofree gchar *user_data_dir = g_build_filename (config_dir, "nimf", "rime", NULL);
     g_autofree gchar *default_yaml = g_build_filename (user_data_dir, "default.yaml", NULL);
-    RIME_STRUCT (RimeTraits, traits);
+    pid_t pid;
+    int status;
 
     g_assert_cmpint (g_mkdir_with_parents (user_data_dir, 0700), ==, 0);
     if (g_file_test ("/usr/share/rime-data/luna_pinyin.schema.yaml", G_FILE_TEST_EXISTS))
@@ -344,25 +372,23 @@ main (int argc, char **argv)
                                           "  - schema: luna_pinyin\n",
                                           -1, NULL));
 
-    ensure_rime_api ();
+    RimeApi *api = nimf_rime_get_api ();
 #ifdef HAVE_RIME_SET_LOG_HANDLER
-    if (RIME_API_AVAILABLE (g_rime_api, set_log_handler))
-      g_rime_api->set_log_handler (quiet_rime_log_handler, NULL);
+    if (RIME_API_AVAILABLE (api, set_log_handler))
+      api->set_log_handler (quiet_rime_log_handler, NULL);
 #endif
 
-    traits.shared_data_dir        = "/usr/share/rime-data";
-    traits.user_data_dir          = user_data_dir;
-    traits.distribution_name      = "Rime";
-    traits.distribution_code_name = "nimf-rime";
-    traits.distribution_version   = RimeGetVersion ();
-    traits.app_name               = "nimf-rime";
-    traits.min_log_level          = 3;
-    traits.log_dir                = "";
-    RimeInitialize (&traits);
-    RimeStartMaintenance (False);
-    if (RIME_API_AVAILABLE (g_rime_api, join_maintenance_thread))
-      g_rime_api->join_maintenance_thread ();
-    RimeFinalize ();
+    /* Before 1.13, librime aborts when a process calls setup() twice, and the
+     * engine under test calls it too. */
+    pid = fork ();
+    g_assert_cmpint (pid, >=, 0);
+    if (pid == 0)
+    {
+      prebuild_user_data (api, user_data_dir);
+      _exit (0);
+    }
+    g_assert_cmpint (waitpid (pid, &status, 0), ==, pid);
+    g_assert_cmpint (status, ==, 0);
   }
 
   GTypeModule *module = g_object_new (test_type_module_get_type (), NULL);

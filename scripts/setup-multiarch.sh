@@ -1,27 +1,24 @@
 #!/bin/bash
 
 # ARM64 빌드를 위한 로컬 환경 설정 스크립트
+set -euo pipefail
 
-echo "🔧 ARM64 빌드를 위한 로컬 환경 설정 중..."
+# 배포판에 따라 이름 뒤에 -static 등이 붙음
+is_registered() { compgen -G '/proc/sys/fs/binfmt_misc/qemu-aarch64*' > /dev/null; }
 
-# QEMU 설치 확인
-if ! command -v qemu-user-static &> /dev/null; then
-    echo "📦 QEMU 설치 중..."
-    sudo apt-get update
-    sudo apt-get install -y qemu-user-static binfmt-support
+if [ "$(uname -m)" = "aarch64" ]; then
+    echo "✅ ARM64 시스템이므로 설정이 필요 없습니다."
+elif is_registered; then
+    echo "✅ ARM64용 QEMU가 이미 등록되어 있습니다."
+else
+    # 커널에 등록하는 작업이라 이 단계만 root 권한이 필요합니다.
+    echo "⚙️ ARM64용 QEMU 등록 중..."
+    sudo podman run --rm --privileged docker.io/tonistiigi/binfmt --install arm64
+    if ! is_registered; then
+        echo "Error: QEMU 등록에 실패했습니다." >&2
+        exit 1
+    fi
 fi
-
-# Docker Buildx 설정
-echo "🐳 Docker Buildx 설정 중..."
-docker buildx create --name multiarch --driver docker-container --bootstrap --use 2>/dev/null || echo "Builder already exists"
-
-# QEMU 등록
-echo "⚙️ QEMU 등록 중..."
-docker run --rm --privileged multiarch/qemu-user-static --reset -p yes
-
-# 지원 플랫폼 확인
-echo "✅ 지원 플랫폼 확인:"
-docker buildx ls
 
 echo "🎉 ARM64 빌드 환경 설정 완료!"
 echo ""

@@ -19,6 +19,7 @@
  * along with this program;  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "config.h"
 #include "nimf-profile-private.h"
 #include <gtk/gtk.h>
 #include <glib/gi18n.h>
@@ -26,7 +27,7 @@
 #include <gio/gio.h>
 #include "nimf-gtk-preedit.h"
 
-#ifdef GDK_WINDOWING_X11
+#if defined(GDK_WINDOWING_X11) && defined(HAVE_GTK4_X11)
 #include <gdk/x11/gdkx.h>
 #endif
 
@@ -308,7 +309,7 @@ on_key_released (GtkEventControllerKey *controller,
 }
 
 /* IM Context method implementations */
-#ifdef GDK_WINDOWING_X11
+#if defined(GDK_WINDOWING_X11) && defined(HAVE_GTK4_X11)
 static void
 nimf_gtk4_im_context_clear_cursor_base (NimfGtk4IMContext *context)
 {
@@ -379,7 +380,7 @@ nimf_gtk4_im_context_update_surface (NimfGtk4IMContext *context)
   if (surface)
     context->client_surface = g_object_ref (surface);
 
-#ifdef GDK_WINDOWING_X11
+#if defined(GDK_WINDOWING_X11) && defined(HAVE_GTK4_X11)
   nimf_gtk4_im_context_clear_cursor_base (context);
 #endif
 }
@@ -396,7 +397,7 @@ on_client_widget_unrealize (G_GNUC_UNUSED GtkWidget *widget,
                             NimfGtk4IMContext       *context)
 {
   g_clear_object (&context->client_surface);
-#ifdef GDK_WINDOWING_X11
+#if defined(GDK_WINDOWING_X11) && defined(HAVE_GTK4_X11)
   nimf_gtk4_im_context_clear_cursor_base (context);
 #endif
 }
@@ -450,7 +451,7 @@ nimf_gtk4_im_context_set_client_widget (GtkIMContext *context, GtkWidget *widget
   /* Clean up previous resources */
   g_clear_object (&nimf_context->client_surface);
 
-#ifdef GDK_WINDOWING_X11
+#if defined(GDK_WINDOWING_X11) && defined(HAVE_GTK4_X11)
   nimf_gtk4_im_context_clear_cursor_base (nimf_context);
 #endif
 
@@ -581,7 +582,7 @@ static gboolean
 nimf_gtk4_im_context_get_root_cursor (NimfGtk4IMContext *context,
                                       NimfRectangle     *area)
 {
-#ifdef GDK_WINDOWING_X11
+#if defined(GDK_WINDOWING_X11) && defined(HAVE_GTK4_X11)
   int scale, root_x, root_y;
   Window child;
   GtkWidget *widget = context->client_widget;
@@ -666,7 +667,6 @@ nimf_gtk4_im_context_set_use_preedit (GtkIMContext *context, gboolean use_preedi
     gtk_im_context_set_use_preedit (nimf_context->simple, use_preedit);
 }
 
-#if GTK_CHECK_VERSION (4, 2, 0)
 static void
 nimf_gtk4_im_context_set_surrounding_with_selection (GtkIMContext *context,
                                                      const gchar  *text,
@@ -715,7 +715,6 @@ nimf_gtk4_im_context_get_surrounding_with_selection (GtkIMContext *context,
 
   return FALSE;
 }
-#endif
 
 static void
 nimf_gtk4_im_context_set_surrounding (GtkIMContext *context,
@@ -725,25 +724,9 @@ nimf_gtk4_im_context_set_surrounding (GtkIMContext *context,
 {
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
-#if GTK_CHECK_VERSION (4, 2, 0)
   nimf_gtk4_im_context_set_surrounding_with_selection (context, text, len,
                                                        cursor_index,
                                                        cursor_index);
-#else
-  NimfGtk4IMContext *nimf_context = NIMF_GTK4_IM_CONTEXT (context);
-  gint safe_len = 0;
-  gint cursor_chars = 0;
-
-  if (!nimf_gtk_normalize_surrounding (text, len, cursor_index,
-                                       &safe_len, &cursor_chars))
-    return;
-
-  if (nimf_context->im)
-    nimf_im_set_surrounding (nimf_context->im, text, safe_len, cursor_chars);
-  if (nimf_context->simple)
-    gtk_im_context_set_surrounding (nimf_context->simple, text, safe_len,
-                                    cursor_index);
-#endif
 }
 
 static gboolean
@@ -753,19 +736,9 @@ nimf_gtk4_im_context_get_surrounding (GtkIMContext *context,
 {
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
-#if GTK_CHECK_VERSION (4, 2, 0)
   return nimf_gtk4_im_context_get_surrounding_with_selection (context, text,
                                                               cursor_index,
                                                               NULL);
-#else
-  NimfGtk4IMContext *nimf_context = NIMF_GTK4_IM_CONTEXT (context);
-
-  if (nimf_context->simple)
-    return gtk_im_context_get_surrounding (nimf_context->simple, text,
-                                           cursor_index);
-
-  return FALSE;
-#endif
 }
 
 /* Object lifecycle */
@@ -882,12 +855,10 @@ nimf_gtk4_im_context_class_init (NimfGtk4IMContextClass *klass)
   im_context_class->set_use_preedit     = nimf_gtk4_im_context_set_use_preedit;
   im_context_class->set_surrounding     = nimf_gtk4_im_context_set_surrounding;
   im_context_class->get_surrounding     = nimf_gtk4_im_context_get_surrounding;
-#if GTK_CHECK_VERSION (4, 2, 0)
   im_context_class->set_surrounding_with_selection =
     nimf_gtk4_im_context_set_surrounding_with_selection;
   im_context_class->get_surrounding_with_selection =
     nimf_gtk4_im_context_get_surrounding_with_selection;
-#endif
 }
 
 static void

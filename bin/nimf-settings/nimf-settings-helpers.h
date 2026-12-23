@@ -23,9 +23,11 @@
 #include <gio/gio.h>
 #include <glib.h>
 #include <glib/gstdio.h>
+#include <libintl.h>
 #include <string.h>
 
 #define NIMF_SETTINGS_ENGINE_SCHEMA_PREFIX "org.nimf.engines."
+#define NIMF_SETTINGS_XKB_DOMAIN           "xkeyboard-config"
 
 static inline gboolean
 nimf_settings_str_equal (gconstpointer a, gconstpointer b)
@@ -331,6 +333,17 @@ nimf_settings_format_group_title_markup (const gchar *title)
 {
   return g_markup_printf_escaped ("<span weight=\"bold\" size=\"large\">%s</span>",
                                   title != NULL ? title : "");
+}
+
+/* libxkbregistry returns the untranslated text of xkeyboard-config. */
+static inline const gchar *
+nimf_settings_xkb_label (const gchar *description,
+                         const gchar *name)
+{
+  if (description == NULL || *description == '\0')
+    return name;
+
+  return dgettext (NIMF_SETTINGS_XKB_DOMAIN, description);
 }
 
 #endif /* __NIMF_SETTINGS_HELPERS_H__ */

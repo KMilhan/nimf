@@ -1,8 +1,9 @@
 #!/bin/bash
 set -euo pipefail
 toolkit=$1
-if [[ $toolkit == gtk4 && ${NIMF_CHECK_MODE:-} == sanitize ]]; then
-    # The Xvfb test uses Cairo; do not initialize unused GPU driver caches.
+if [[ ${NIMF_CHECK_MODE:-} == sanitize ]]; then
+    # The Xvfb test uses Cairo; do not initialize unused GPU driver caches
+    # in either GTK4 clients or the GTK4 candidate/preedit daemon modules.
     export GDK_DISABLE=gl,vulkan GTK_A11Y=none
     if ! pkg-config --atleast-version=4.18 gtk4; then
         export GDK_DEBUG=gl-disable,vulkan-disable

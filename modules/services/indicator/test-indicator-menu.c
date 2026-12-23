@@ -87,11 +87,73 @@ test_populate_method_submenu_groups (void)
   g_object_unref (root);
 }
 
+static void
+test_dbusmenu_tree_and_layout (void)
+{
+  GMenu     *root_menu = g_menu_new ();
+  GMenu     *section1  = g_menu_new ();
+  GMenu     *section2  = g_menu_new ();
+  GMenu     *submenu   = g_menu_new ();
+  GMenuItem *engine    = g_menu_item_new ("Korean", "indicator.engine");
+  GMenuItem *settings  = g_menu_item_new ("Settings", "indicator.settings");
+  GIcon     *icon      = g_themed_icon_new ("preferences-system");
+
+  NimfMethodInfo m0 = { "2", "Dubeolsik", NULL };
+  NimfMethodInfo *infos[] = { &m0, NULL };
+  nimf_indicator_populate_method_submenu (submenu, "nimf-libhangul", infos, TRUE);
+  g_menu_item_set_submenu (engine, G_MENU_MODEL (submenu));
+  g_menu_append_item (section1, engine);
+
+  g_menu_item_set_icon (settings, icon);
+  g_menu_append_item (section2, settings);
+
+  g_menu_append_section (root_menu, NULL, G_MENU_MODEL (section1));
+  g_menu_append_section (root_menu, NULL, G_MENU_MODEL (section2));
+
+  GHashTable *id_map = NULL;
+  NimfDbusMenuNode *tree = nimf_dbus_menu_build_tree (G_MENU_MODEL (root_menu), &id_map);
+  g_assert_nonnull (tree);
+  g_assert_nonnull (id_map);
+
+  /* Root should contain: Korean (submenu), separator, Settings. */
+  g_assert_cmpuint (tree->children->len, ==, 3);
+  NimfDbusMenuNode *eng_node = g_ptr_array_index (tree->children, 0);
+  NimfDbusMenuNode *sep_node = g_ptr_array_index (tree->children, 1);
+  NimfDbusMenuNode *set_node = g_ptr_array_index (tree->children, 2);
+
+  g_assert_cmpstr (eng_node->label, ==, "Korean");
+  g_assert_cmpuint (eng_node->children->len, ==, 1);
+  NimfDbusMenuNode *m0_node = g_ptr_array_index (eng_node->children, 0);
+  g_assert_cmpstr (m0_node->action, ==, "indicator.engine");
+  g_assert_cmpstr (m0_node->target, ==, "nimf-libhangul,2");
+  g_assert_true (g_hash_table_lookup (id_map, GINT_TO_POINTER (m0_node->id)) == m0_node);
+
+  g_assert_true (sep_node->is_separator);
+  g_assert_cmpstr (set_node->label, ==, "Settings");
+  g_assert_cmpstr (set_node->icon_name, ==, "preferences-system");
+  g_assert_cmpstr (set_node->action, ==, "indicator.settings");
+
+  g_autoptr(GVariant) layout = g_variant_ref_sink (
+    nimf_dbus_menu_node_layout_variant (tree, -1, NULL));
+  g_assert_true (g_variant_is_of_type (layout, G_VARIANT_TYPE ("(ia{sv}av)")));
+
+  g_hash_table_unref (id_map);
+  nimf_dbus_menu_node_free (tree);
+  g_object_unref (icon);
+  g_object_unref (settings);
+  g_object_unref (engine);
+  g_object_unref (submenu);
+  g_object_unref (section2);
+  g_object_unref (section1);
+  g_object_unref (root_menu);
+}
+
 int
 main (int argc, char **argv)
 {
   g_test_init (&argc, &argv, NULL);
   g_test_add_func ("/indicator/menu/parse_engine_method", test_parse_engine_method);
   g_test_add_func ("/indicator/menu/populate_groups", test_populate_method_submenu_groups);
+  g_test_add_func ("/indicator/menu/dbusmenu_tree_and_layout", test_dbusmenu_tree_and_layout);
   return g_test_run ();
 }

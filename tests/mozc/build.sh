@@ -8,7 +8,7 @@ gtkdocize
 autoreconf --force --install
 profile_option=--disable-profiling
 if [[ ${NIMF_BUILD_PROFILING:-0} == 1 ]]; then profile_option=--enable-profiling; fi
-./configure --prefix=/usr --enable-gtk4 --disable-gtk2 "$profile_option"
+./configure --prefix=/usr --enable-gtk4 "$profile_option"
 make -j8
 if ! make check; then
     cat libnimf/test-suite.log modules/*/*/test-suite.log 2>/dev/null || true
@@ -38,9 +38,7 @@ for version in 3 4; do
     read -r -a flags <<< "$(pkg-config --cflags --libs "$package")"
     "${CC:-cc}" "${cflags[@]}" -Wall -Wextra tests/mozc/gtk-probe.c -o /usr/local/bin/nimf-gtk$version-probe "${flags[@]}" "${ldflags[@]}"
 done
-for version in 5 6; do
-    read -r -a flags <<< "$(pkg-config --cflags --libs Qt${version}Widgets)"
-    "${CXX:-c++}" "${cxxflags[@]}" -Wall -Wextra -fPIC tests/mozc/qt-probe.cpp -o /usr/local/bin/nimf-qt$version-probe "${flags[@]}" "${ldflags[@]}"
-done
+read -r -a flags <<< "$(pkg-config --cflags --libs Qt6Widgets)"
+"${CXX:-c++}" "${cxxflags[@]}" -Wall -Wextra -fPIC tests/mozc/qt-probe.cpp -o /usr/local/bin/nimf-qt6-probe "${flags[@]}" "${ldflags[@]}"
 if ! id tester >/dev/null 2>&1; then useradd --create-home tester; fi
 install -d -o tester -g tester /results

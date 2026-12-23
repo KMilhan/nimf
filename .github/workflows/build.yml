@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        dockerfile: [arch.Dockerfile, fedora.40.Dockerfile, fedora.latest.Dockerfile, opensuse.Dockerfile, ubuntu.2204.Dockerfile, ubuntu.2404.Dockerfile, debian.bookworm.Dockerfile, debian.trixie.Dockerfile, debian.sid.Dockerfile]
+        dockerfile: [arch.Dockerfile, fedora.latest.Dockerfile, opensuse.Dockerfile, ubuntu.2204.Dockerfile, ubuntu.2404.Dockerfile, ubuntu.2604.Dockerfile, debian.bookworm.Dockerfile, debian.trixie.Dockerfile, debian.sid.Dockerfile]
 
     steps:
       - name: Check release bump commit
@@ -38,11 +38,11 @@ jobs:
 
       - name: Checkout source code
         if: steps.skip_check.outputs.skip_build != 'true'
-        uses: actions/checkout@v3
+        uses: actions/checkout@v7
         with:
           submodules: recursive
           
-      - name: Build docker test image
+      - name: Build container test image
         if: steps.skip_check.outputs.skip_build != 'true'
-        run: docker build . --file .docker/${{ matrix.dockerfile }}
+        run: podman build . --file .docker/${{ matrix.dockerfile }}
         continue-on-error: ${{ matrix.dockerfile == 'arch.Dockerfile' }}

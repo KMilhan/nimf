@@ -140,7 +140,7 @@ nimf_event_new (NimfEventType type)
 {
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
-  NimfEvent *new_event = g_slice_new0 (NimfEvent);
+  NimfEvent *new_event = g_new0 (NimfEvent, 1);
   new_event->type = type;
 
   return new_event;
@@ -159,5 +159,5 @@ nimf_event_free (NimfEvent *event)
 
   g_return_if_fail (event != NULL);
 
-  g_slice_free (NimfEvent, event);
+  g_free (event);
 }

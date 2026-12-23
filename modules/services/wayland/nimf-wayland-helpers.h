@@ -20,6 +20,7 @@
 #ifndef __NIMF_WAYLAND_HELPERS_H__
 #define __NIMF_WAYLAND_HELPERS_H__
 
+#include <string.h>
 #include <xkbcommon/xkbcommon.h>
 #include "nimf.h"
 
@@ -34,6 +35,64 @@ static inline guint
 byte_offset_int (const gchar *text, glong n_chars, gint char_index)
 {
   return g_utf8_offset_to_pointer (text, CLAMP (char_index, 0, n_chars)) - text;
+}
+
+/* Validate surrounding text and confirm cursor sits on a UTF-8 boundary. */
+static inline gboolean
+nimf_wayland_surrounding_is_valid (const char *text, uint32_t cursor)
+{
+  size_t len;
+
+  if (text == NULL || !g_utf8_validate (text, -1, NULL))
+    return FALSE;
+
+  len = strlen (text);
+  if (cursor > len)
+    return FALSE;
+
+  if (cursor < len && (text[cursor] & 0xc0) == 0x80)
+    return FALSE;
+
+  return TRUE;
+}
+
+/* Compute UTF-8 byte lengths around the cursor for input-method-v2 delete. */
+static inline gboolean
+nimf_wayland_v2_delete_lengths (const gchar *text,
+                                guint        cursor_bytes,
+                                gint         offset_chars,
+                                gint         n_chars,
+                                uint32_t    *before_length,
+                                uint32_t    *after_length)
+{
+  const gchar *cursor;
+  const gchar *start;
+  const gchar *end;
+  glong        cursor_index;
+  glong        text_chars;
+
+  if (text == NULL || n_chars < 0 ||
+      offset_chars > 0 || offset_chars + n_chars < 0 ||
+      !nimf_wayland_surrounding_is_valid (text, cursor_bytes))
+    return FALSE;
+
+  cursor       = text + cursor_bytes;
+  cursor_index = g_utf8_pointer_to_offset (text, cursor);
+  text_chars   = g_utf8_strlen (text, -1);
+
+  if (cursor_index + offset_chars < 0 ||
+      n_chars > text_chars - (cursor_index + offset_chars))
+    return FALSE;
+
+  start = g_utf8_offset_to_pointer (text, cursor_index + offset_chars);
+  end   = g_utf8_offset_to_pointer (start, n_chars);
+
+  if (before_length != NULL)
+    *before_length = (uint32_t) (cursor - start);
+  if (after_length != NULL)
+    *after_length = (uint32_t) (end - cursor);
+
+  return TRUE;
 }
 
 typedef struct

@@ -44,7 +44,7 @@ lists owned by their widgets and must not be freed by settings code.
 
 ## Checks
 
-Run from the repository root with Docker available:
+Run from the repository root with Podman available:
 
 ```sh
 bash tests/memory/run.sh ubuntu sanitize
@@ -103,8 +103,9 @@ That exception applies only to cache generation, not unit or runtime tests.
 
 These checks are bug detectors, not a memory-safety proof. They do not cover
 every engine input, hostile XIM packet, native Wayland composition, GTK2 runtime,
-or arbitrary thread interleaving. Native Wayland composition still needs a
-compatible compositor. Third-party libraries are not rebuilt with sanitizers.
+or arbitrary thread interleaving. The [regression tests](../tests/regression/README.md)
+cover native Wayland composition in sway and KWin, but without sanitizers.
+Third-party libraries are not rebuilt with sanitizers.
 Rime is built and analyzed, but disabled in the Mozc runtime profiles to avoid
 unrelated first-run dictionary maintenance. Rime composition is not tested here.
 m17n is excluded from the default build and this implementation scope.

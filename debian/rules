@@ -4,10 +4,10 @@
 #export DH_VERBOSE=1
 
 %:
-	dh $@ --with autoreconf
+	dh $@
 
 override_dh_autoreconf:
-	./autogen.sh
+	NOCONFIGURE=1 ./autogen.sh
 	# stale libtool artifacts cause wrong install libdir (/usr/local) to be embedded
 	# ensure a clean rebuild of modules so .la files are regenerated with correct --prefix/--libdir
 	find . -name '*.la' -delete
@@ -16,14 +16,16 @@ override_dh_autoreconf:
 	find . -name '.libs' -type d -prune -exec rm -rf {} +
 
 override_dh_auto_configure:
-	dh_auto_configure -- --prefix=/usr --with-im-config-data --enable-gtk-doc --enable-gtk4 --libdir=/usr/lib/$(DEB_HOST_MULTIARCH) $(if $(filter pkg.nimf.m17n,$(DEB_BUILD_PROFILES)),--enable-nimf-m17n,--disable-nimf-m17n)
+	dh_auto_configure -- --prefix=/usr --with-im-config-data --enable-gtk-doc --enable-gtk3 --enable-gtk4 --enable-qt6 --enable-ibus --libdir=/usr/lib/$(DEB_HOST_MULTIARCH) $(if $(filter pkg.nimf.m17n,$(DEB_BUILD_PROFILES)),--enable-nimf-m17n,--disable-nimf-m17n)
 
 override_dh_auto_install:
 	dh_auto_install
-	# Install systemd user service
-	install -D -m 644 debian/nimf.service debian/tmp/usr/lib/systemd/user/nimf.service
 	# Install XDG autostart file
 	install -D -m 644 debian/nimf-autostart.desktop debian/tmp/etc/xdg/autostart/nimf-autostart.desktop
+
+# XDG autostart runs the daemon. The user unit is only an alternative to it.
+override_dh_installsystemduser:
+	dh_installsystemduser --no-enable
 
 override_dh_auto_clean:
 	rm -rf $(STAMP_DIR) $(SOURCE_DIR)
@@ -37,7 +39,7 @@ override_dh_clean:
 	
 override_dh_shlibdeps:
 	# Skip Qt ABI virtual packages that are Ubuntu-specific
-	dh_shlibdeps --dpkg-shlibdeps-params="--ignore-missing-info -xqt6-base-abi -xqtbase-abi-5-15-13"
+	dh_shlibdeps --dpkg-shlibdeps-params="--ignore-missing-info -xqt6-base-abi"
 	# Make Qt dependencies flexible for different distributions
 	sed -i 's/libqt6gui6t64/libqt6gui6t64 | libqt6gui6/g' debian/nimf.substvars || true
 	sed -i 's/libqt6widgets6t64/libqt6widgets6t64 | libqt6widgets6/g' debian/nimf.substvars || true 

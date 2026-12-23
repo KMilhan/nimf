@@ -23,8 +23,17 @@ stamp-h1
 *.gir
 *.typelib
 # built sources
+ABOUT-NLS
 input-method-unstable-v1-client-protocol.h
 input-method-unstable-v1-protocol.c
+input-method-unstable-v1-server-protocol.h
+input-method-unstable-v2-client-protocol.h
+input-method-unstable-v2-protocol.c
+input-method-unstable-v2-server-protocol.h
+text-input-unstable-v1-client-protocol.h
+virtual-keyboard-unstable-v1-client-protocol.h
+virtual-keyboard-unstable-v1-protocol.c
+virtual-keyboard-unstable-v1-server-protocol.h
 nimf-enum-types.c
 nimf-enum-types-private.h
 nimf-marshalers.c
@@ -55,7 +64,16 @@ modules/engines/nimf-m17n/icons/32x32/
 modules/engines/nimf-m17n/icons/48x48/
 modules/engines/nimf-m17n/icons/96x96/
 modules/engines/nimf-m17n/icons/256x256/
-po/.intltool-merge-cache
+po/Makevars.template
+po/Rules-quot
+po/boldquot.sed
+po/en@boldquot.header
+po/en@quot.header
+po/insert-header.sin
+po/quot.sed
+po/remove-potcdate.sed
+po/remove-potcdate.sin
+po/stamp-po
 # gnome-builder
 .buildconfig
 tags
@@ -79,13 +97,13 @@ test-nimf-system-keyboard
 test-gtk-preedit
 test-gtk4-im
 test-ibus-preedit
-test-qt5-text
 test-qt6-text
 test-wayland-ic
 test-xim-feedback
 test-xim-imdkit
 test-indicator-menu
 test-candidate-position
+test-popup
 test-preedit-position
 test-nim-ic
 test-nimf-settings
@@ -111,7 +129,6 @@ debian/.debhelper/
 debian/nimf/
 debian/nimf-i18n/
 debian/qt6-base-abi-dummy/
-debian/qtbase-abi-5-15-13-dummy/
 # build output files
 *.deb
 *.buildinfo
@@ -129,6 +146,10 @@ bin/nimf-settings/nimf-settings
 
 # Crash dumps
 core.[0-9]*
+
+# Local logs and caches
+/asan-*.log
+__pycache__/
 
 # Published benchmark samples
 !tests/benchmarks/**/raw.tar.gz

@@ -3,14 +3,14 @@
 [![Build Status](https://github.com/hamonikr/nimf/actions/workflows/build.yml/badge.svg?branch=master)](https://github.com/hamonikr/nimf/actions/workflows/build.yml)
 [![Donate Liberapay](https://liberapay.com/assets/widgets/donate.svg)](https://ko.liberapay.com/hamonikr/)
 
-![version](https://img.shields.io/badge/version-1.3.10-blue)
-![toolkits](https://img.shields.io/badge/GTK-2%2F3%2F4-green)
-![qt](https://img.shields.io/badge/Qt-5%2F6-green)
+![version](https://img.shields.io/badge/version-1.4.19-blue)
+![toolkits](https://img.shields.io/badge/GTK-3%2F4-green)
+![qt](https://img.shields.io/badge/Qt-6-green)
 ![arch](https://img.shields.io/badge/arch-x86__64%20%7C%20arm64-darkblue)
-![ubuntu](https://img.shields.io/badge/Ubuntu-24.04%2B-orange)
+![ubuntu](https://img.shields.io/badge/Ubuntu-24.04%20%7C%2026.04-orange)
 ![debian](https://img.shields.io/badge/Debian-Bookworm%2FTrixie-brown)
-![fedora](https://img.shields.io/badge/Fedora-33%2B-blue)
-![opensuse](https://img.shields.io/badge/openSUSE-Leap%2015.6-green)
+![fedora](https://img.shields.io/badge/Fedora-43%2B-blue)
+![opensuse](https://img.shields.io/badge/openSUSE-Leap%2016.1-green)
 ![archlinux](https://img.shields.io/badge/Arch-Rolling-blue)
 
 [🇺🇸 English](README.md) | **🇰🇷 한국어**
@@ -26,7 +26,7 @@
 ## 📋 목차
 
 - [프로젝트 소개](#-프로젝트-소개)
-- [1.3.10의 주요 변경사항](#-1310의-주요-변경사항)
+- [주요 변경사항](#-주요-변경사항)
 - [주요 기능](#-주요-기능)
 - [지원 플랫폼](#-지원-플랫폼)
 - [설치 방법](#-설치-방법)
@@ -42,17 +42,19 @@ Nimf는 가볍고 빠르며 확장 가능한 입력기 프레임워크입니다.
 - **가벼움**: 시스템 리소스를 최소한으로 사용
 - **빠름**: 반응속도가 빠른 입력 처리
 - **확장성**: 다양한 언어와 플랫폼 지원
-- **호환성**: GTK2/3/4, Qt5/6 완전 지원
+- **호환성**: GTK3, GTK4, Qt6, IBus 지원
 
 ## 🆕 주요 변경사항
 
-- **GTK4 지원** (GTK2/GTK3/GTK4 동시 환경 지원)
+- **GTK4 기반 UI 전환**: `nimf-settings`, 후보창(`nimf-candidate`), 미리보기창(`nimf-preedit-window`)을 GTK4로 통일하고 GTK2 및 Qt5 지원을 제거
+- **순수 GDBus 트레이 인디케이터**: `libayatana-appindicator3` 없이 `org.kde.StatusNotifierItem`과 `com.canonical.dbusmenu`를 직접 구현
+- **Wayland input-method v2 지원**: `zwp_input_method_v2` 및 `zwp_virtual_keyboard_v1`을 지원하고, 필요 시 `zwp_input_method_v1`로 폴백
+- **XKB 및 빌드 현대화**: `libxklavier` 대신 `libxkbregistry`와 `libxkbfile`을 사용하고, `intltool` 대신 GNU `gettext`를 사용
 - **기본 패키지 구성**:
-  - `nimf`: 코어 + 한글(libhangul), 일본어(anthy), 중국어(rime)
+  - `nimf`: 코어 + 한글(`libhangul`), 일본어(`anthy-unicode`/`anthy`, 선택 Mozc), 중국어(`librime`)
   - m17n은 기본 지원 및 검증 대상에서 제외
-- **빌드 옵션 업데이트**:
-  - `--enable-gtk4`: GTK4 IM 모듈 빌드
-  - `--with-gtk=3|4`: `nimf-settings`의 GTK 버전 선택
+- **주요 빌드 옵션**:
+  - `--disable-gtk3`, `--disable-gtk4`, `--disable-qt6`: 클라이언트 IM 모듈 개별 비활성화
   - 엔진 토글: `--disable-nimf-{libhangul,anthy,mozc,rime}`
   - 기존 m17n 소스를 빌드하려면 명시적으로 `--enable-nimf-m17n` 사용
   - `--disable-x11`: Wayland 전용 빌드
@@ -65,32 +67,35 @@ Nimf는 가볍고 빠르며 확장 가능한 입력기 프레임워크입니다.
 
 ### 언어 엔진
 - **시스템 키보드**: 기본 키보드 입력
-- **한글 입력**: libhangul 기반 (두벌식, 세벌식 등)
-- **일본어 입력**: anthy 기반, 선택적으로 Mozc 지원 (`mozc_emacs_helper` 설치 후 nimf-settings에서 활성화, Debian/Ubuntu 패키지: `emacs-mozc-bin`)
-- **중국어 입력**: librime 기반
-- **기존 m17n 엔진**: 기본 빌드와 지원·검증 대상에서 제외
+- **한글 입력**: `libhangul` 기반 (두벌식, 세벌식 등)
+- **일본어 입력**: `anthy-unicode`/`anthy` 기반, 선택적으로 Mozc 지원 (`mozc_emacs_helper` 설치 후 `nimf-settings`에서 활성화, Debian/Ubuntu 패키지: `emacs-mozc-bin`)
+- **중국어 입력**: `librime` (`RimeApi`) 기반
+- **기존 m17n 엔진**: 기본 빌드와 지원 및 검증 대상에서 제외
 
 ### 서비스 모듈
-- **인디케이터**: ayatana-appindicator 기반 시스템 트레이
-- **프로토콜 지원**: Wayland, XIM (IMdkit 기반)
-- **UI 구성요소**: 미리보기창, 후보창
+- **인디케이터**: GDBus 기반 StatusNotifierItem + dbusmenu 시스템 트레이
+- **프로토콜 지원**: Wayland (`zwp_input_method_v2` 및 `v1`), XIM (IMdkit 기반)
+- **UI 구성요소**: GTK4 미리보기창, 후보창
 
 ### 클라이언트 모듈
-- **GTK 지원**: GTK+2, GTK+3, GTK4
-- **Qt 지원**: Qt5, Qt6
+- **GTK 지원**: GTK3, GTK4
+- **Qt 지원**: Qt6
+- **IBus 지원**: GNOME Wayland 등 IBus 경유 앱용 엔진
 
 ## 🖥️ 지원 플랫폼
 
 ### x86_64 아키텍처
-- Ubuntu (>= 24.04)
-- Debian (>= 12 Bookworm)
+- Ubuntu 24.04 / 26.04
+- Debian 12 (Bookworm) / 13 (Trixie)
 - Arch Linux (Rolling)
-- Fedora (>= 33)
-- openSUSE Leap (15.6)
+- Fedora 43+
+- openSUSE Leap 16.1
 
 ### arm64 아키텍처
-- Ubuntu (>= 24.04)
-- Debian (>= 12 Bookworm)
+- Ubuntu 24.04 / 26.04
+- Debian 12 (Bookworm) / 13 (Trixie)
+- Fedora 43+
+- openSUSE Leap 16.1
 - Arch Linux (Rolling)
 
 ## 🚀 설치 방법
@@ -169,7 +174,7 @@ sudo pacman -U ./nimf-*.pkg.tar.zst
 sudo dnf install ./nimf-*.rpm
 ```
 
-#### openSUSE Leap 15.6
+#### openSUSE Leap 16.1
 
 **1) nimf 저장소 GPG 키 설치**
 ```bash
@@ -199,6 +204,12 @@ export XMODIFIERS="@im=nimf"
 export GTK4_IM_MODULE=nimf
 ```
 
+#### 트레이 아이콘
+
+Nimf는 트레이 아이콘을 StatusNotifierItem으로만 표시합니다. GNOME은 AppIndicator
+확장이 필요하고, i3bar나 tint2처럼 XEmbed 트레이만 있는 패널에는 아이콘이 나오지
+않습니다. 그래도 입력은 되며, 설정은 `nimf-settings`로 엽니다.
+
 #### GNOME Wayland
 
 일부 Wayland 네이티브 앱은 입력을 GNOME에만 보내고, GNOME은 이를 IBus로
@@ -220,9 +231,9 @@ gsettings set org.gnome.desktop.input-sources sources "[('ibus', 'nimf')]"
 
 ## 🔧 소스에서 빌드
 
-### Docker 기반 패키지 빌드 (권장)
+### Podman 기반 패키지 빌드 (권장)
 
-모든 지원 플랫폼에 대한 Docker 기반 빌드를 제공합니다:
+모든 지원 플랫폼에 대한 Podman 기반 빌드를 제공합니다:
 
 ```bash
 git clone --recurse-submodules https://github.com/hamonikr/nimf
@@ -232,6 +243,7 @@ cd nimf
 ./scripts/build-docker.sh debian.bookworm
 ./scripts/build-docker.sh debian.trixie
 ./scripts/build-docker.sh ubuntu.2404
+./scripts/build-docker.sh ubuntu.2604
 ./scripts/build-docker.sh fedora.latest
 ./scripts/build-docker.sh opensuse
 ./scripts/build-docker.sh arch
@@ -240,7 +252,7 @@ cd nimf
 find dist/ -name "*.deb" -o -name "*.rpm" -o -name "*.pkg.tar.*"
 ```
 
-자세한 Docker 빌드 방법은 [DOCKER-BUILD.md](DOCKER-BUILD.md)를 참고하세요.
+자세한 Podman 빌드 방법은 [DOCKER-BUILD.md](DOCKER-BUILD.md)를 참고하세요.
 
 ### 소스 빌드
 
@@ -250,15 +262,14 @@ find dist/ -name "*.deb" -o -name "*.rpm" -o -name "*.pkg.tar.*"
 ```bash
 git clone --recurse-submodules https://github.com/hamonikr/nimf
 cd nimf
-./autogen.sh
+NOCONFIGURE=1 ./autogen.sh
 ./configure --prefix=/usr/local
 make -j "$(nproc)"
 sudo make install
 ```
 
 **주요 설정 옵션:**
-- `--enable-gtk4`: GTK4 IM 모듈 빌드(기본 자동 감지)
-- `--with-gtk=3|4`: `nimf-settings`의 GTK 버전 선택(기본 3)
+- `--disable-gtk3`, `--disable-gtk4`, `--disable-qt6`: 클라이언트 IM 모듈 비활성화
 - `--disable-nimf-libhangul`, `--disable-nimf-anthy`, `--disable-nimf-mozc`, `--disable-nimf-rime`
 - `--enable-nimf-m17n`: 기본 지원 대상이 아닌 기존 m17n 엔진 빌드
 - `--disable-x11`: X11 제외(Wayland 전용)
@@ -361,7 +372,7 @@ You should have received a copy of the GNU Lesser General Public License along w
 
 ### 추가 자료
 
-- Docker Build Guide: [DOCKER-BUILD.md](DOCKER-BUILD.md)
+- Podman Build Guide: [DOCKER-BUILD.md](DOCKER-BUILD.md)
 - 전체 빌드 가이드: [BUILD.md](BUILD.md)
 - Manjaro: <https://github.com/hamonikr/nimf/wiki/Manjaro-build>
 - CentOS 8: <https://blog.naver.com/dfnk5516/222074913406>

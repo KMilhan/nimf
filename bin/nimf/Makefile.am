@@ -6,6 +6,7 @@ AM_CFLAGS = \
 	$(EXTRA_CFLAGS) \
 	-I$(top_srcdir)/libnimf \
 	-DNIMF_COMPILATION \
+	-DNIMF_LOCALE_DIR=\"$(localedir)\" \
 	-DG_LOG_DOMAIN=\"nimf\"
 
 nimf_SOURCES = nimf.c

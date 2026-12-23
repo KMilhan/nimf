@@ -133,8 +133,8 @@ get_latest_version() {
     done
 
     # Final fallback: use hardcoded recent version
-    print_info "Could not fetch latest version, using fallback version v1.4.12"
-    echo "v1.4.12"
+    print_info "Could not fetch latest version, using fallback version v1.4.19"
+    echo "v1.4.19"
 }
 
 # Function to install on Ubuntu/Debian
@@ -154,31 +154,23 @@ install_debian() {
         debian)
             if [[ "$OS_VERSION" == "12" ]] || [[ "$OS_CODENAME" == "bookworm" ]]; then
                 pkg_suffix="debian.bookworm"
-                # ARM64 support check for Debian
-                if [[ "$pkg_arch" == "arm64" ]]; then
-                    pkg_suffix="debian.bookworm.arm64"
-                fi
             elif [[ "$OS_VERSION" == "13" ]] || [[ "$OS_CODENAME" == "trixie" ]]; then
                 pkg_suffix="debian.trixie"
             else
-                pkg_suffix="debian.bookworm"  # Default to bookworm
-                if [[ "$pkg_arch" == "arm64" ]]; then
-                    pkg_suffix="debian.bookworm.arm64"
-                fi
+                pkg_suffix="debian.trixie"
+            fi
+            if [[ "$pkg_arch" == "arm64" ]]; then
+                pkg_suffix="${pkg_suffix}.arm64"
             fi
             ;;
         ubuntu|linuxmint|elementary|pop|hamonikr)
-            pkg_suffix="ubuntu.2404"  # Use Ubuntu 24.04 packages as default
-            # ARM64 support check for Ubuntu
-            if [[ "$pkg_arch" == "arm64" ]]; then
-                pkg_suffix="ubuntu.2404.arm64"
-            fi
-            # Ubuntu 24.10 (questing) support - use 24.04 packages for compatibility
-            if [[ "$OS_CODENAME" == "questing" ]]; then
+            if [[ "$OS_VERSION" == "26.04" ]] || [[ "$OS_CODENAME" == "resolute" ]]; then
+                pkg_suffix="ubuntu.2604"
+            else
                 pkg_suffix="ubuntu.2404"
-                if [[ "$pkg_arch" == "arm64" ]]; then
-                    pkg_suffix="ubuntu.2404.arm64"
-                fi
+            fi
+            if [[ "$pkg_arch" == "arm64" ]]; then
+                pkg_suffix="${pkg_suffix}.arm64"
             fi
             ;;
         *)
@@ -209,10 +201,9 @@ install_debian() {
     local package_patterns=()
 
     if [[ "$pkg_arch" == "arm64" ]]; then
-        # ARM64 packages use arm64 prefix in filename
+        # ARM64 packages already carry .arm64 in pkg_suffix
         package_patterns=(
-            "nimf_${version_num}_arm64-${pkg_suffix}.arm64.deb"
-            "nimf_${version_num}_amd64-${pkg_suffix}.deb"
+            "nimf_${version_num}_arm64-${pkg_suffix}.deb"
         )
     else
         # x86_64 packages use amd64 prefix in filename
@@ -307,7 +298,7 @@ install_fedora() {
     # Try multiple package naming patterns with retries
     local download_success=0
     local fedora_patterns=(
-        "nimf-${version_num}-2.fc42.fedora.${rpm_arch}.rpm"
+        "nimf-${version_num}-2.fc${OS_VERSION}.fedora.${rpm_arch}.rpm"
         "nimf-${version_num}-1.fc${OS_VERSION}.${rpm_arch}.rpm"
         "nimf-${version_num}-2.fedora.${rpm_arch}.rpm"
     )
@@ -446,8 +437,9 @@ install_arch() {
     # Try multiple package naming patterns
     local download_success=0
     local arch_patterns=(
-        "nimf-${version_num}-1-any-arch.pkg.tar.zst"
+        "nimf-${version_num}-1-${rpm_arch}-arch.pkg.tar.zst"
         "nimf-${version_num}-1-${rpm_arch}.pkg.tar.zst"
+        "nimf-${version_num}-1-any-arch.pkg.tar.zst"
         "nimf-arch-${version_num}-1-${rpm_arch}.pkg.tar.zst"
     )
     
@@ -592,7 +584,6 @@ configure_environment_vars() {
 # Nimf Input Method Framework
 export GTK_IM_MODULE=nimf
 export QT_IM_MODULE=nimf
-export QT4_IM_MODULE=nimf
 export XMODIFIERS=@im=nimf
 export CLUTTER_IM_MODULE=nimf
 export ECORE_IMF_MODULE=nimf
@@ -611,7 +602,6 @@ EOF
         if cat > /etc/environment.d/50-nimf.conf << 'EOF' 2>/dev/null; then
 GTK_IM_MODULE=nimf
 QT_IM_MODULE=nimf
-QT4_IM_MODULE=nimf
 XMODIFIERS=@im=nimf
 CLUTTER_IM_MODULE=nimf
 ECORE_IMF_MODULE=nimf
@@ -766,10 +756,10 @@ main() {
         *)
             print_error "Unsupported distribution: $OS"
             print_info "Supported distributions:"
-            print_info "  - Ubuntu 24.04+ (x86_64, ARM64)"
+            print_info "  - Ubuntu 24.04+ / 26.04 (x86_64, ARM64)"
             print_info "  - Debian 12+ Bookworm/Trixie (x86_64, ARM64)"
-            print_info "  - Fedora 33+ (x86_64, ARM64)"
-            print_info "  - openSUSE Leap 15.6+ (x86_64, ARM64)"
+            print_info "  - Fedora 43+ (x86_64, ARM64)"
+            print_info "  - openSUSE Leap 16.1+ (x86_64, ARM64)"
             print_info "  - Arch Linux (x86_64, ARM64)"
             print_info "Please install manually from: https://github.com/${GITHUB_REPO}/releases"
             exit 1

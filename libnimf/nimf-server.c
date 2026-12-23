@@ -247,7 +247,7 @@ nimf_server_shortcut_new (NimfServer *server,
   source   = g_settings_schema_source_get_default ();
   schema   = (source && schema_id) ?
              g_settings_schema_source_lookup (source, schema_id, TRUE) : NULL;
-  shortcut = g_slice_new0 (NimfShortcut);
+  shortcut = g_new0 (NimfShortcut, 1);
 
   if (schema && g_settings_schema_has_key (schema, "shortcuts-to-lang"))
   {
@@ -295,7 +295,7 @@ nimf_server_shortcut_free (NimfShortcut *shortcut)
   if (shortcut->to_sys)
     nimf_key_freev (shortcut->to_sys);
 
-  g_slice_free (NimfShortcut, shortcut);
+  g_free (shortcut);
 }
 
 static void

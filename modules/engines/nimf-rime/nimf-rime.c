@@ -22,42 +22,24 @@
 #include <nimf.h>
 #undef Bool
 #include <rime_api.h>
-/* Include deprecated API header for newer librime versions (>= 1.10.0) */
-#if __has_include(<rime_api_deprecated.h>)
-#include <rime_api_deprecated.h>
-#endif
 #include <glib/gi18n.h>
 #include <math.h>
 #include <string.h>
 
-/* For librime 1.13+, we need to use the API structure */
 static RimeApi *g_rime_api = NULL;
 
-static inline void ensure_rime_api(void) {
-  if (!g_rime_api) {
-    g_rime_api = rime_get_api();
-    if (!g_rime_api) {
-      g_error("Failed to get Rime API");
-    }
+static inline RimeApi *
+nimf_rime_get_api (void)
+{
+  if (g_rime_api == NULL)
+  {
+    g_rime_api = rime_get_api ();
+    if (g_rime_api == NULL)
+      g_error ("Failed to get Rime API");
   }
-}
 
-/* Redefine all Rime functions to use the API structure */
-#define RimeSetupLogging(x) /* deprecated in new versions */
-#define RimeSetNotificationHandler(f, ctx) do { ensure_rime_api(); if (g_rime_api->set_notification_handler) g_rime_api->set_notification_handler(f, ctx); } while(0)
-#define RimeInitialize(t) do { ensure_rime_api(); if (g_rime_api->initialize) g_rime_api->initialize(t); } while(0)
-#define RimeStartMaintenance(x) do { ensure_rime_api(); if (g_rime_api->start_maintenance) g_rime_api->start_maintenance(x); } while(0)
-#define RimeFinalize() do { ensure_rime_api(); if (g_rime_api->finalize) g_rime_api->finalize(); } while(0)
-#define RimeCreateSession() (ensure_rime_api(), g_rime_api->create_session ? g_rime_api->create_session() : 0)
-#define RimeDestroySession(s) do { ensure_rime_api(); if (g_rime_api->destroy_session) g_rime_api->destroy_session(s); } while(0)
-#define RimeProcessKey(s, k, m) (ensure_rime_api(), g_rime_api->process_key ? g_rime_api->process_key(s, k, m) : False)
-#define RimeGetContext(s, c) (ensure_rime_api(), g_rime_api->get_context ? g_rime_api->get_context(s, c) : False)
-#define RimeFreeContext(c) do { ensure_rime_api(); if (g_rime_api->free_context) g_rime_api->free_context(c); } while(0)
-#define RimeGetCommit(s, c) (ensure_rime_api(), g_rime_api->get_commit ? g_rime_api->get_commit(s, c) : False)
-#define RimeFreeCommit(c) do { ensure_rime_api(); if (g_rime_api->free_commit) g_rime_api->free_commit(c); } while(0)
-#define RimeGetOption(s, o) (ensure_rime_api(), g_rime_api->get_option ? g_rime_api->get_option(s, o) : False)
-#define RimeSetOption(s, o, v) do { ensure_rime_api(); if (g_rime_api->set_option) g_rime_api->set_option(s, o, v); } while(0)
-#define RimeGetVersion() (ensure_rime_api(), g_rime_api->get_version ? g_rime_api->get_version() : "unknown")
+  return g_rime_api;
+}
 
 #define NIMF_TYPE_RIME             (nimf_rime_get_type ())
 #define NIMF_RIME(obj)             (G_TYPE_CHECK_INSTANCE_CAST ((obj), NIMF_TYPE_RIME, NimfRime))
@@ -225,7 +207,7 @@ void nimf_rime_reset (NimfEngine    *engine,
   nimf_candidatable_hide (rime->candidatable);
   nimf_rime_update_preedit (engine, target, "", 0);
   if (rime->session_id)
-    RimeProcessKey (rime->session_id, NIMF_KEY_Escape, 0);
+    nimf_rime_get_api ()->process_key (rime->session_id, NIMF_KEY_Escape, 0);
 }
 
 void
@@ -254,14 +236,15 @@ nimf_rime_update_candidate (NimfEngine    *engine,
   NimfRime *rime = NIMF_RIME (engine);
   int i;
 
+  RimeApi *api = nimf_rime_get_api ();
   RIME_STRUCT (RimeContext, context);
 
-  if (!RimeGetContext (rime->session_id, &context))
+  if (!api->get_context (rime->session_id, &context))
   {
     rime->current_page = 0;
     rime->n_pages = 0;
     nimf_candidatable_hide (rime->candidatable);
-    RimeFreeContext (&context);
+    api->free_context (&context);
     return;
   }
 
@@ -271,7 +254,7 @@ nimf_rime_update_candidate (NimfEngine    *engine,
     rime->current_page = 0;
     rime->n_pages = 0;
     nimf_candidatable_clear (rime->candidatable, target);
-    RimeFreeContext (&context);
+    api->free_context (&context);
     return;
   }
 
@@ -319,7 +302,7 @@ nimf_rime_update_candidate (NimfEngine    *engine,
     nimf_rime_show_candidatable (rime, target);
   }
   
-  RimeFreeContext (&context);
+  api->free_context (&context);
 }
 
 static void nimf_rime_update_preedit2 (NimfEngine    *engine,
@@ -328,14 +311,15 @@ static void nimf_rime_update_preedit2 (NimfEngine    *engine,
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
   NimfRime *rime = NIMF_RIME (engine);
+  RimeApi  *api  = nimf_rime_get_api ();
 
   RIME_STRUCT (RimeContext, context);
 
-  if (!RimeGetContext (rime->session_id, &context) ||
+  if (!api->get_context (rime->session_id, &context) ||
       context.composition.length == 0)
   {
     nimf_rime_update_preedit (engine, target, "", 0);
-    RimeFreeContext (&context);
+    api->free_context (&context);
     return;
   }
 
@@ -363,7 +347,7 @@ static void nimf_rime_update_preedit2 (NimfEngine    *engine,
       nimf_rime_show_candidatable (rime, target);
     }
   }
-  RimeFreeContext (&context);
+  api->free_context (&context);
 }
 
 static void nimf_rime_update (NimfEngine    *engine,
@@ -372,23 +356,24 @@ static void nimf_rime_update (NimfEngine    *engine,
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
   NimfRime *rime = NIMF_RIME (engine);
+  RimeApi  *api  = nimf_rime_get_api ();
 
   /* commit text */
   RIME_STRUCT (RimeCommit, commit);
 
-  if (RimeGetCommit (rime->session_id, &commit))
+  if (api->get_commit (rime->session_id, &commit))
   {
     if (commit.text)
     {
       g_debug ("RIME: Committing text: %s", commit.text);
       nimf_engine_emit_commit (engine, target, commit.text);
     }
-    RimeFreeCommit (&commit);
+    api->free_commit (&commit);
   }
 
   RIME_STRUCT (RimeContext, context);
 
-  if (!RimeGetContext (rime->session_id, &context))
+  if (!api->get_context (rime->session_id, &context))
   {
     g_debug ("RIME: Failed to get context");
     rime->current_page = 0;
@@ -396,7 +381,7 @@ static void nimf_rime_update (NimfEngine    *engine,
     nimf_rime_update_preedit (engine, target, "", 0);
     nimf_candidatable_clear (rime->candidatable, target);
     nimf_candidatable_hide (rime->candidatable);
-    RimeFreeContext (&context);
+    api->free_context (&context);
     return;
   }
 
@@ -414,7 +399,7 @@ static void nimf_rime_update (NimfEngine    *engine,
     nimf_rime_update_preedit (engine, target, "", 0);
     nimf_candidatable_clear (rime->candidatable, target);
     nimf_candidatable_hide (rime->candidatable);
-    RimeFreeContext (&context);
+    api->free_context (&context);
     return;
   }
 
@@ -458,7 +443,7 @@ static void nimf_rime_update (NimfEngine    *engine,
     nimf_candidatable_hide (rime->candidatable);
   }
 
-  RimeFreeContext (&context);
+  api->free_context (&context);
 }
 
 static void
@@ -470,30 +455,30 @@ on_candidate_clicked (NimfEngine    *engine,
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
   NimfRime *nimf_rime = NIMF_RIME (engine);
-  ensure_rime_api();
+  RimeApi  *api       = nimf_rime_get_api ();
 
-  if (RIME_API_AVAILABLE (g_rime_api, select_candidate_on_current_page) ||
-      RIME_API_AVAILABLE (g_rime_api, select_candidate))
+  if (RIME_API_AVAILABLE (api, select_candidate_on_current_page) ||
+      RIME_API_AVAILABLE (api, select_candidate))
   {
     RIME_STRUCT(RimeContext, context);
     gint page_size;
 
-    if (!RimeGetContext (nimf_rime->session_id, &context) ||
+    if (!api->get_context (nimf_rime->session_id, &context) ||
         context.composition.length == 0 ||
         index < 0 || index >= context.menu.num_candidates)
     {
-      RimeFreeContext (&context);
+      api->free_context (&context);
       return;
     }
 
     page_size = context.menu.page_size > 0 ? context.menu.page_size : 5;
-    if (RIME_API_AVAILABLE (g_rime_api, select_candidate_on_current_page))
-      g_rime_api->select_candidate_on_current_page (nimf_rime->session_id,
-                                                    (size_t) index);
+    if (RIME_API_AVAILABLE (api, select_candidate_on_current_page))
+      api->select_candidate_on_current_page (nimf_rime->session_id,
+                                             (size_t) index);
     else
-      g_rime_api->select_candidate (nimf_rime->session_id,
-                                    (size_t) (context.menu.page_no * page_size + index));
-    RimeFreeContext (&context);
+      api->select_candidate (nimf_rime->session_id,
+                             (size_t) (context.menu.page_no * page_size + index));
+    api->free_context (&context);
     nimf_rime_update (engine, target);
   }
 }
@@ -509,7 +494,7 @@ nimf_rime_page_up (NimfEngine *engine, NimfServiceIC *target)
   if (!rime->session_id)
     return FALSE;
 
-  handled = RimeProcessKey (rime->session_id, NIMF_KEY_Page_Up, 0);
+  handled = nimf_rime_get_api ()->process_key (rime->session_id, NIMF_KEY_Page_Up, 0);
   nimf_rime_update_candidate (engine, target);
 
   return handled;
@@ -526,7 +511,7 @@ nimf_rime_page_down (NimfEngine *engine, NimfServiceIC *target)
   if (!rime->session_id)
     return FALSE;
 
-  handled = RimeProcessKey (rime->session_id, NIMF_KEY_Page_Down, 0);
+  handled = nimf_rime_get_api ()->process_key (rime->session_id, NIMF_KEY_Page_Down, 0);
   nimf_rime_update_candidate (engine, target);
 
   return handled;
@@ -614,10 +599,11 @@ nimf_rime_filter_event (NimfEngine    *engine,
   }
   
   /* Process key through Rime */
-  retval = RimeProcessKey (rime->session_id, event->key.keyval,
-                           event->key.state & NIMF_MODIFIER_MASK);
+  RimeApi *api = nimf_rime_get_api ();
+  retval = api->process_key (rime->session_id, event->key.keyval,
+                             event->key.state & NIMF_MODIFIER_MASK);
   
-  g_debug ("RIME: RimeProcessKey returned %d", retval);
+  g_debug ("RIME: process_key returned %d", retval);
   
   /* Update state after key processing */
   nimf_rime_update (engine, target);
@@ -636,14 +622,14 @@ nimf_rime_filter_event (NimfEngine    *engine,
       gboolean has_composition = FALSE;
       gboolean has_candidates = FALSE;
 
-      if (RimeGetContext (rime->session_id, &context))
+      if (api->get_context (rime->session_id, &context))
       {
         has_composition = (context.composition.length > 0);
         has_candidates = (context.menu.num_candidates > 0);
         g_debug ("RIME: Post-update state - composition.length=%d, candidates=%d, commit_preview=%s",
                  context.composition.length, context.menu.num_candidates,
                  context.commit_text_preview ? context.commit_text_preview : "NULL");
-        RimeFreeContext (&context);
+        api->free_context (&context);
       }
 
       if (has_composition || has_candidates || candidatable_visible)
@@ -672,11 +658,12 @@ on_changed_simplification (GSettings *settings,
   if (!rime->session_id)
     return;
 
-  Bool is_simplified  = RimeGetOption (rime->session_id, "simplification");
+  RimeApi *api = nimf_rime_get_api ();
+  Bool is_simplified  = api->get_option (rime->session_id, "simplification");
   rime->is_simplified = g_settings_get_boolean (settings, key);
 
   if (!rime->is_simplified != !is_simplified)
-    RimeSetOption (rime->session_id, "simplification", rime->is_simplified);
+    api->set_option (rime->session_id, "simplification", rime->is_simplified);
 
   nimf_engine_status_changed (NIMF_ENGINE (rime));
 }
@@ -801,16 +788,12 @@ nimf_rime_init (NimfRime *rime)
   g_ptr_array_add (nimf_rime_instances, nimf_rime_handle_ref (rime->handle));
   g_mutex_unlock (&nimf_rime_instances_lock);
 
+  RimeApi *api = nimf_rime_get_api ();
+
   if (nimf_rime_ref_count == 0)
   {
     gchar *user_data_dir;
-    static gboolean logging = FALSE;
-
-    if (logging == FALSE)
-    {
-      RimeSetupLogging ("nimf-rime");
-      logging = TRUE;
-    }
+    static gboolean setup_done = FALSE;
 
     user_data_dir = g_build_filename (g_get_user_config_dir (),
                                       "nimf", "rime", NULL);
@@ -818,28 +801,36 @@ nimf_rime_init (NimfRime *rime)
     if (!g_file_test (user_data_dir, G_FILE_TEST_IS_DIR))
       g_mkdir_with_parents (user_data_dir, 0700);
 
-    RimeSetNotificationHandler (on_notification, NULL);
     RIME_STRUCT (RimeTraits, traits);
     traits.shared_data_dir        = "/usr/share/rime-data";
     traits.user_data_dir          = user_data_dir;
     traits.distribution_name      = _("Rime");
     traits.distribution_code_name = "nimf-rime";
-    traits.distribution_version   = RimeGetVersion();
+    traits.distribution_version   = RIME_API_AVAILABLE (api, get_version)
+                                      ? api->get_version () : "unknown";
     traits.app_name               = "nimf-rime";
 
-    RimeInitialize (&traits);
-    RimeStartMaintenance (False);
+    if (!setup_done)
+    {
+      if (RIME_API_AVAILABLE (api, setup))
+        api->setup (&traits);
+      setup_done = TRUE;
+    }
+
+    api->set_notification_handler (on_notification, NULL);
+    api->initialize (&traits);
+    api->start_maintenance (False);
 
     g_free (user_data_dir);
   }
 
   nimf_rime_ref_count++;
 
-  rime->session_id = RimeCreateSession();
+  rime->session_id = api->create_session ();
   g_message ("RIME: Created session with ID=%lu", (gulong) rime->session_id);
   
   if (rime->session_id) {
-    RimeSetOption (rime->session_id, "simplification", rime->is_simplified);
+    api->set_option (rime->session_id, "simplification", rime->is_simplified);
   } else {
     g_warning ("Failed to create Rime session");
   }
@@ -880,18 +871,20 @@ nimf_rime_finalize (GObject *object)
   nimf_preedit_attr_freev (rime->preedit_attrs);
   g_free (rime->id);
 
+  RimeApi *api = nimf_rime_get_api ();
+
   if (rime->session_id)
   {
-    RimeDestroySession (rime->session_id);
+    api->destroy_session (rime->session_id);
     rime->session_id = 0;
   }
 
   if (--nimf_rime_ref_count == 0)
   {
-    RimeSetNotificationHandler (NULL, NULL);
-    if (RIME_API_AVAILABLE (g_rime_api, join_maintenance_thread))
-      g_rime_api->join_maintenance_thread ();
-    RimeFinalize ();
+    if (RIME_API_AVAILABLE (api, join_maintenance_thread))
+      api->join_maintenance_thread ();
+    api->set_notification_handler (NULL, NULL);
+    api->finalize ();
   }
 
   g_object_unref (rime->settings);
@@ -918,7 +911,8 @@ nimf_rime_get_icon_name (NimfEngine *engine)
 
   NimfRime *rime = NIMF_RIME (engine);
 
-  if (rime->session_id && RimeGetOption (rime->session_id, "simplification"))
+  if (rime->session_id &&
+      nimf_rime_get_api ()->get_option (rime->session_id, "simplification"))
     return "nimf-rime-simplified";
   else
     return "nimf-rime-traditional";
@@ -928,6 +922,8 @@ static void
 nimf_rime_constructed (GObject *object)
 {
   g_debug (G_STRLOC ": %s", G_STRFUNC);
+
+  G_OBJECT_CLASS (nimf_rime_parent_class)->constructed (object);
 
   NimfRime *rime = NIMF_RIME (object);
 

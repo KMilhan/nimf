@@ -7,7 +7,6 @@ etc/xdg/autostart/nimf-autostart.desktop
 usr/share/glib-2.0/schemas/org.nimf.gschema.xml
 usr/share/glib-2.0/schemas/org.nimf.settings.gschema.xml
 usr/share/glib-2.0/schemas/org.nimf.clients.gtk.gschema.xml
-usr/share/glib-2.0/schemas/org.nimf.clients.qt5.gschema.xml
 usr/share/glib-2.0/schemas/org.nimf.clients.qt6.gschema.xml
 usr/share/glib-2.0/schemas/org.nimf.engines.nimf-system-keyboard.gschema.xml
 usr/share/glib-2.0/schemas/org.nimf.engines.nimf-libhangul.gschema.xml
@@ -33,12 +32,16 @@ usr/share/icons/hicolor/scalable/status/nimf-mozc.svg
 
 usr/share/icons/hicolor/scalable/status/nimf-rime-simplified.svg
 usr/share/icons/hicolor/scalable/status/nimf-rime-traditional.svg
-usr/lib/*/gtk-2.0/*/immodules/im-nimf-gtk2.so
 usr/lib/*/gtk-3.0/*/immodules/im-nimf-gtk3.so
 usr/lib/*/gtk-4.0/*/immodules/libim-nimf-gtk4.so
-usr/lib/*/qt5/plugins/platforminputcontexts/*im-nimf*.so
 usr/lib/*/qt6/plugins/platforminputcontexts/*im-nimf*.so
+usr/libexec/nimf-ibus
+usr/share/ibus/component/nimf.xml
+usr/lib/*/libnimf.so
 usr/lib/*/libnimf.so.*
+usr/lib/*/pkgconfig/nimf.pc
+usr/include/nimf/*.h
+usr/share/gtk-doc/html/nimf/*
 usr/lib/*/nimf/modules/services/*.so
 usr/lib/*/nimf/modules/libnimf-system-keyboard.so
 usr/lib/*/nimf/modules/libnimf-libhangul.so
@@ -50,6 +53,7 @@ usr/lib/*/nimf/mssymbol.txt
 usr/share/man/man1/nimf.1*
 usr/share/man/man1/nimf-settings.1*
 usr/share/im-config/data/23_nimf.conf
+usr/share/im-config/data/23_nimf.rc
+etc/apparmor.d/abstractions/nimf
 etc/input.d/nimf.conf
 usr/share/locale/*/LC_MESSAGES/nimf.mo
-usr/lib/systemd/user/nimf.service

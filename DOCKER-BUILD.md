@@ -1,26 +1,29 @@
-# Docker 기반 다중 플랫폼 패키지 빌드 가이드
+# Podman 기반 다중 플랫폼 패키지 빌드 가이드
 
-이 문서는 Docker를 사용하여 Nimf를 다양한 Linux 배포판용 패키지로 빌드하는 방법을 설명합니다.
+이 문서는 Podman을 사용하여 Nimf를 다양한 Linux 배포판용 패키지로 빌드하는 방법을 설명합니다.
 
 ## 지원 플랫폼
 
 ### DEB 패키지 (Debian/Ubuntu)
+- Ubuntu 26.04 (Resolute)
 - Ubuntu 24.04 (Noble)
-- Debian Bookworm
-- Debian Trixie
+- Ubuntu 22.04 (Jammy)
+- Debian 12 (Bookworm)
+- Debian 13 (Trixie)
+- Debian Sid
 
-### RPM 패키지 (Red Hat 계열)
+### RPM 패키지 (Red Hat 계열 / openSUSE)
 - Fedora Latest
-- OpenSUSE Leap
+- openSUSE Leap 16.1
 
 ### Arch 패키지
 - Arch Linux
 
 ## 사전 요구사항
 
-- Docker 설치 및 실행
+- Podman 설치 (일반 사용자로 실행하며 데몬은 필요 없음)
 - Git (소스 코드 관리용)
-- 충분한 디스크 공간 (빌드 과정에서 여러 Docker 이미지 생성)
+- 충분한 디스크 공간 (빌드 과정에서 여러 컨테이너 이미지 생성)
 
 ## 빌드 방법
 
@@ -33,6 +36,7 @@
 ./scripts/build-docker.sh debian.bookworm
 ./scripts/build-docker.sh debian.trixie
 ./scripts/build-docker.sh ubuntu.2404
+./scripts/build-docker.sh ubuntu.2604
 ./scripts/build-docker.sh fedora.latest
 ./scripts/build-docker.sh opensuse
 ./scripts/build-docker.sh arch
@@ -43,15 +47,20 @@ find dist/ -name "*.deb" -o -name "*.rpm" -o -name "*.pkg.tar.*"
 
 ### 2. 수동 빌드
 
-특정 배포판용 패키지를 수동으로 빌드하려면:
+특정 배포판용 패키지를 수동으로 빌드하려면 먼저 결과를 담을 폴더를 만듭니다.
+Podman은 없는 폴더를 마운트하지 않습니다:
+
+```bash
+mkdir -p dist
+```
 
 #### Ubuntu 24.04 DEB 패키지
 ```bash
-# Docker 이미지 빌드
-docker build -f .docker/ubuntu.2404.Dockerfile -t nimf-builder:ubuntu2404 .
+# 이미지 빌드
+podman build -f .docker/ubuntu.2404.Dockerfile -t nimf-builder:ubuntu2404 .
 
 # 패키지 빌드
-docker run --rm -v $PWD/dist:/packages --entrypoint="/bin/bash" nimf-builder:ubuntu2404 -c "
+podman run --rm --security-opt label=disable -v $PWD/dist:/packages --entrypoint="/bin/bash" nimf-builder:ubuntu2404 -c "
     cd /src
     export DEBIAN_FRONTEND=noninteractive
     debchange --newversion '1.3.8-1' --distribution unstable 'Release version 1.3.8'
@@ -63,11 +72,11 @@ docker run --rm -v $PWD/dist:/packages --entrypoint="/bin/bash" nimf-builder:ubu
 
 #### Fedora RPM 패키지
 ```bash
-# Docker 이미지 빌드
-docker build -f .docker/fedora.latest.Dockerfile -t nimf-builder:fedora .
+# 이미지 빌드
+podman build -f .docker/fedora.latest.Dockerfile -t nimf-builder:fedora .
 
 # 패키지 빌드
-docker run --rm -v $PWD/dist:/packages --entrypoint="/bin/bash" nimf-builder:fedora -c "
+podman run --rm --security-opt label=disable -v $PWD/dist:/packages --entrypoint="/bin/bash" nimf-builder:fedora -c "
     cd /src
     dnf install -y rpm-build rpmdevtools
     mkdir -p ~/rpmbuild/{BUILD,RPMS,SOURCES,SPECS,SRPMS}
@@ -82,11 +91,11 @@ docker run --rm -v $PWD/dist:/packages --entrypoint="/bin/bash" nimf-builder:fed
 
 #### Arch Linux 패키지
 ```bash
-# Docker 이미지 빌드
-docker build -f .docker/arch.Dockerfile -t nimf-builder:arch .
+# 이미지 빌드
+podman build -f .docker/arch.Dockerfile -t nimf-builder:arch .
 
 # 패키지 빌드
-docker run --rm -v $PWD/dist:/packages --entrypoint="/bin/bash" nimf-builder:arch -c "
+podman run --rm --security-opt label=disable -v $PWD/dist:/packages --entrypoint="/bin/bash" nimf-builder:arch -c "
     cd /home/builduser/src
     pacman -Sy --noconfirm base-devel
     chown -R builduser:builduser /home/builduser/src
@@ -106,9 +115,9 @@ docker run --rm -v $PWD/dist:/packages --entrypoint="/bin/bash" nimf-builder:arc
   2. ARM64 빌드 테스트
 
   # 기존 스크립트 대신 멀티아키텍처 스크립트 사용
+  ./scripts/build-docker-multiarch.sh ubuntu.2604.arm64
   ./scripts/build-docker-multiarch.sh ubuntu.2404.arm64
-  ./scripts/build-docker-multiarch.sh debian.bookworm.arm64
-  ./scripts/build-docker-multiarch.sh arch.arm64
+  ./scripts/build-docker-multiarch.sh debian.trixie.arm64
 
 
 ## 빌드 결과
@@ -162,23 +171,23 @@ sudo pacman -U dist/arch/nimf-*.pkg.tar.zst
 
 ## 문제 해결
 
-### Docker 권한 문제
-사용자가 docker 그룹에 속하지 않은 경우:
+### Podman 권한 문제
+일반 사용자로 실행할 때 UID 매핑 오류가 나면 subuid/subgid 범위를 할당합니다:
 ```bash
-sudo usermod -aG docker $USER
-# 로그아웃 후 다시 로그인
+sudo usermod --add-subuids 100000-165535 --add-subgids 100000-165535 $USER
+podman system migrate
 ```
 
 ### 디스크 공간 부족
-빌드 후 불필요한 Docker 이미지 정리:
+빌드 후 불필요한 이미지 정리:
 ```bash
-docker system prune -a
+podman system prune -a
 ```
 
 ### 빌드 실패
-특정 배포판에서 빌드가 실패하는 경우, 해당 Docker 파일의 의존성을 확인하세요:
+특정 배포판에서 빌드가 실패하는 경우, 해당 Dockerfile의 의존성을 확인하세요:
 ```bash
-# 예: Ubuntu 24.04 Docker 파일 확인
+# 예: Ubuntu 24.04 Dockerfile 확인
 cat .docker/ubuntu.2404.Dockerfile
 ```
 

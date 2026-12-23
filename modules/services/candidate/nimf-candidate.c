@@ -22,6 +22,12 @@
 #include "config.h"
 #include <glib/gi18n.h>
 #include <gtk/gtk.h>
+#if defined(GDK_WINDOWING_X11) && defined(HAVE_GTK4_X11)
+#include <gdk/x11/gdkx.h>
+#include <X11/Xlib.h>
+#include <X11/Xatom.h>
+#include <unistd.h>
+#endif
 #include "nimf.h"
 #include "nimf-candidate-position.h"
 
@@ -31,6 +37,8 @@
 #define NIMF_IS_CANDIDATE(obj)          (G_TYPE_CHECK_INSTANCE_TYPE ((obj), NIMF_TYPE_CANDIDATE))
 #define NIMF_IS_CANDIDATE_CLASS(klass)  (G_TYPE_CHECK_CLASS_TYPE ((klass), NIMF_TYPE_CANDIDATE))
 #define NIMF_CANDIDATE_GET_CLASS(obj)   (G_TYPE_INSTANCE_GET_CLASS ((obj), NIMF_TYPE_CANDIDATE, NimfCandidateClass))
+
+#define NIMF_CANDIDATE_ROW_HEIGHT 32
 
 typedef struct _NimfCandidate      NimfCandidate;
 typedef struct _NimfCandidateClass NimfCandidateClass;
@@ -44,26 +52,133 @@ struct _NimfCandidate
 {
   NimfService parent_instance;
 
-  gchar    *id;
-  gboolean  active;
+  gchar          *id;
+  gboolean        active;
 
-  NimfServiceIC *target;
-  GtkWidget     *window;
-  GtkWidget     *entry;
-  GtkWidget     *treeview;
-  GtkWidget     *scrollbar;
-  gint           cell_height;
+  NimfServiceIC  *target;
+  GtkWidget      *window;
+  GtkWidget      *entry;
+  GtkWidget      *listbox;
+  GtkWidget      *scrollbar;
+  GtkAdjustment  *adjustment;
+  GtkCssProvider *css_provider;
+  gint            cell_height;
+  gint            n_items;
+  gboolean        updating_adjustment;
 };
 
 GType nimf_candidate_get_type (void) G_GNUC_CONST;
 
-enum
+static gboolean
+nimf_candidate_get_monitor_geometry (GtkWidget    *window,
+                                     gint          x,
+                                     gint          y,
+                                     GdkRectangle *geometry)
 {
-  INDEX_COLUMN,
-  MAIN_COLUMN,
-  EXTRA_COLUMN,
-  N_COLUMNS
-};
+  GdkDisplay *display = gtk_widget_get_display (window);
+  GListModel *monitors;
+  guint       n_monitors;
+  GdkMonitor *fallback = NULL;
+
+  if (display == NULL)
+    return FALSE;
+
+  monitors = gdk_display_get_monitors (display);
+  n_monitors = g_list_model_get_n_items (monitors);
+
+  for (guint i = 0; i < n_monitors; i++)
+  {
+    g_autoptr(GdkMonitor) monitor = g_list_model_get_item (monitors, i);
+    GdkRectangle rect;
+
+    if (monitor == NULL)
+      continue;
+
+    if (fallback == NULL)
+      fallback = g_object_ref (monitor);
+
+    gdk_monitor_get_geometry (monitor, &rect);
+    if (x >= rect.x && x < rect.x + rect.width &&
+        y >= rect.y && y < rect.y + rect.height)
+    {
+      *geometry = rect;
+      g_clear_object (&fallback);
+      return TRUE;
+    }
+  }
+
+  if (fallback != NULL)
+  {
+    gdk_monitor_get_geometry (fallback, geometry);
+    g_object_unref (fallback);
+    return TRUE;
+  }
+
+  return FALSE;
+}
+
+#if defined(GDK_WINDOWING_X11) && defined(HAVE_GTK4_X11)
+/* GTK 4.18 deprecated the X11 backend APIs, but X11 sessions still need
+ * override-redirect positioning for floating candidate popups. */
+G_GNUC_BEGIN_IGNORE_DEPRECATIONS
+static void
+nimf_candidate_configure_x11_popup (GtkWidget *window)
+{
+  GdkDisplay *display = gtk_widget_get_display (window);
+
+  if (display == NULL || !GDK_IS_X11_DISPLAY (display))
+    return;
+
+  GdkSurface *surface = gtk_native_get_surface (GTK_NATIVE (window));
+  if (surface == NULL || !GDK_IS_X11_SURFACE (surface))
+    return;
+
+  Display *xdisplay = gdk_x11_display_get_xdisplay (display);
+  Window   xid      = gdk_x11_surface_get_xid (surface);
+
+  XSetWindowAttributes attrs;
+  attrs.override_redirect = True;
+  XChangeWindowAttributes (xdisplay, xid, CWOverrideRedirect, &attrs);
+
+  Atom wm_type = XInternAtom (xdisplay, "_NET_WM_WINDOW_TYPE", False);
+  Atom popup_type = XInternAtom (xdisplay, "_NET_WM_WINDOW_TYPE_POPUP_MENU", False);
+  XChangeProperty (xdisplay, xid, wm_type, XA_ATOM, 32, PropModeReplace,
+                   (const unsigned char *) &popup_type, 1);
+
+  Atom wm_pid = XInternAtom (xdisplay, "_NET_WM_PID", False);
+  unsigned long pid = (unsigned long) getpid ();
+  XChangeProperty (xdisplay, xid, wm_pid, XA_CARDINAL, 32, PropModeReplace,
+                   (const unsigned char *) &pid, 1);
+
+  XFlush (xdisplay);
+}
+
+static void
+nimf_candidate_move_x11_popup (GtkWidget *window, gint x, gint y, gint w, gint h)
+{
+  GdkDisplay *display = gtk_widget_get_display (window);
+
+  if (display == NULL || !GDK_IS_X11_DISPLAY (display))
+    return;
+
+  GdkSurface *surface = gtk_native_get_surface (GTK_NATIVE (window));
+  if (surface == NULL || !GDK_IS_X11_SURFACE (surface))
+    return;
+
+  Display *xdisplay = gdk_x11_display_get_xdisplay (display);
+  Window   xid      = gdk_x11_surface_get_xid (surface);
+
+  /* The arguments are logical pixels, but Xlib takes device pixels. */
+  gint scale = MAX (gdk_surface_get_scale_factor (surface), 1);
+
+  XMoveResizeWindow (xdisplay, xid, x * scale, y * scale,
+                     (unsigned int) (MAX (w, 1) * scale),
+                     (unsigned int) (MAX (h, 1) * scale));
+  XRaiseWindow (xdisplay, xid);
+  XFlush (xdisplay);
+}
+G_GNUC_END_IGNORE_DEPRECATIONS
+#endif
 
 static void
 nimf_candidate_show (NimfCandidatable *candidatable,
@@ -72,51 +187,31 @@ nimf_candidate_show (NimfCandidatable *candidatable,
 {
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
-  NimfCandidate *candidate = NIMF_CANDIDATE (candidatable);
-
-  GtkRequisition       natural_size;
-  int                  x, y, w, h;
+  NimfCandidate       *candidate = NIMF_CANDIDATE (candidatable);
+  int                  x, y;
+  int                  w = 1, h = 1;
   GdkRectangle         geometry;
-  gboolean             has_geometry = FALSE;
+  gboolean             has_geometry;
   const NimfRectangle *cursor_area;
 
-  cursor_area = nimf_service_ic_get_cursor_location (target);
+  if (candidate->window == NULL)
+    return;
 
-#if GTK_CHECK_VERSION (3, 22, 0)
-  GdkDisplay *display = gtk_widget_get_display (candidate->window);
-  GdkMonitor *monitor;
-  monitor = gdk_display_get_monitor_at_point (display,
-                                              cursor_area->x, cursor_area->y);
-  if (monitor == NULL)
-    monitor = gdk_display_get_primary_monitor (display);
-  if (monitor == NULL && gdk_display_get_n_monitors (display) > 0)
-    monitor = gdk_display_get_monitor (display, 0);
-  if (monitor != NULL)
-  {
-    gdk_monitor_get_geometry (monitor, &geometry);
-    has_geometry = TRUE;
-  }
-#else
-  GdkScreen *screen = gtk_widget_get_screen (candidate->window);
-  gint  monitor_num = gdk_screen_get_monitor_at_point (screen,
-                                                       cursor_area->x,
-                                                       cursor_area->y);
-  gdk_screen_get_monitor_geometry (screen, monitor_num, &geometry);
-  has_geometry = TRUE;
-#endif
+  cursor_area = nimf_service_ic_get_cursor_location (target);
+  has_geometry = nimf_candidate_get_monitor_geometry (candidate->window,
+                                                      cursor_area->x,
+                                                      cursor_area->y,
+                                                      &geometry);
 
   g_set_weak_pointer (&candidate->target, target);
+  gtk_widget_set_visible (candidate->entry, show_entry);
 
-  if (show_entry)
-    gtk_widget_show (candidate->entry);
-  else
-    gtk_widget_hide (candidate->entry);
-
-  gtk_widget_show_all (candidate->window);
-  gtk_widget_get_preferred_size (candidate->window, NULL, &natural_size);
-  w = natural_size.width;
-  h = natural_size.height;
-  gtk_window_resize (GTK_WINDOW (candidate->window), w, h);
+  gtk_widget_measure (candidate->window, GTK_ORIENTATION_HORIZONTAL, -1,
+                      NULL, &w, NULL, NULL);
+  gtk_widget_measure (candidate->window, GTK_ORIENTATION_VERTICAL, MAX (w, 1),
+                      NULL, &h, NULL, NULL);
+  w = MAX (w, 1);
+  h = MAX (h, 1);
 
   if (has_geometry)
   {
@@ -131,7 +226,14 @@ nimf_candidate_show (NimfCandidatable *candidatable,
     y = cursor_area->y + cursor_area->height;
   }
 
-  gtk_window_move (GTK_WINDOW (candidate->window), x, y);
+  gtk_window_set_default_size (GTK_WINDOW (candidate->window), w, h);
+#if defined(GDK_WINDOWING_X11) && defined(HAVE_GTK4_X11)
+  nimf_candidate_configure_x11_popup (candidate->window);
+#endif
+  gtk_widget_set_visible (candidate->window, TRUE);
+#if defined(GDK_WINDOWING_X11) && defined(HAVE_GTK4_X11)
+  nimf_candidate_move_x11_popup (candidate->window, x, y, w, h);
+#endif
 }
 
 static void
@@ -139,7 +241,10 @@ nimf_candidate_hide (NimfCandidatable *candidatable)
 {
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
-  gtk_widget_hide (NIMF_CANDIDATE (candidatable)->window);
+  NimfCandidate *candidate = NIMF_CANDIDATE (candidatable);
+
+  if (candidate->window != NULL)
+    gtk_widget_set_visible (candidate->window, FALSE);
 }
 
 static gboolean
@@ -147,7 +252,9 @@ nimf_candidate_is_visible (NimfCandidatable *candidatable)
 {
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
-  return gtk_widget_is_visible (NIMF_CANDIDATE (candidatable)->window);
+  NimfCandidate *candidate = NIMF_CANDIDATE (candidatable);
+
+  return candidate->window != NULL && gtk_widget_get_visible (candidate->window);
 }
 
 static void
@@ -161,16 +268,21 @@ nimf_candidate_set_page_values (NimfCandidatable *candidatable,
 
   NimfCandidate *candidate = NIMF_CANDIDATE (candidatable);
 
-  GtkRange *range = GTK_RANGE (candidate->scrollbar);
+  if (candidate->adjustment == NULL || candidate->listbox == NULL)
+    return;
 
   g_set_weak_pointer (&candidate->target, target);
-  gtk_range_set_range (range, 1.0, (gdouble) n_pages + 1.0);
 
-  if (page_index != (gint) gtk_range_get_value (range))
-    gtk_range_set_value (range, (gdouble) page_index);
+  candidate->updating_adjustment = TRUE;
+  gtk_adjustment_configure (candidate->adjustment,
+                            (gdouble) page_index,
+                            1.0,
+                            (gdouble) MAX (n_pages, 1) + 1.0,
+                            1.0, 1.0, 1.0);
+  candidate->updating_adjustment = FALSE;
 
-  gtk_widget_set_size_request (candidate->treeview,
-                               (gint) (candidate->cell_height *  10 / 1.6),
+  gtk_widget_set_size_request (candidate->listbox,
+                               (gint) (candidate->cell_height * 10 / 1.6),
                                candidate->cell_height * page_size);
 }
 
@@ -181,11 +293,15 @@ nimf_candidate_clear (NimfCandidatable *candidatable,
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
   NimfCandidate *candidate = NIMF_CANDIDATE (candidatable);
+  GtkWidget     *child;
 
-  GtkTreeModel *model;
+  if (candidate->listbox == NULL)
+    return;
 
-  model = gtk_tree_view_get_model (GTK_TREE_VIEW (candidate->treeview));
-  gtk_list_store_clear (GTK_LIST_STORE (model));
+  while ((child = gtk_widget_get_first_child (candidate->listbox)) != NULL)
+    gtk_list_box_remove (GTK_LIST_BOX (candidate->listbox), child);
+
+  candidate->n_items = 0;
   nimf_candidate_set_page_values (candidatable, target, 1, 1, 5);
 }
 
@@ -197,22 +313,44 @@ nimf_candidate_append (NimfCandidatable *candidatable,
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
   NimfCandidate *candidate = NIMF_CANDIDATE (candidatable);
+  GtkWidget     *row;
+  GtkWidget     *box;
+  GtkWidget     *index_label;
+  GtkWidget     *main_label;
+  gchar         *index_text;
 
-  GtkTreeModel  *model;
-  GtkTreeIter    iter;
-  gint           n_row;
+  if (candidate->listbox == NULL)
+    return;
 
-  model = gtk_tree_view_get_model (GTK_TREE_VIEW (candidate->treeview));
-  n_row = gtk_tree_model_iter_n_children (GTK_TREE_MODEL (model), NULL);
+  row = gtk_list_box_row_new ();
+  gtk_widget_set_size_request (row, -1, candidate->cell_height);
+  g_object_set_data_full (G_OBJECT (row), "main-text",
+                          g_strdup (text1 != NULL ? text1 : ""), g_free);
 
-  gtk_list_store_append (GTK_LIST_STORE (model), &iter);
-  gtk_list_store_set    (GTK_LIST_STORE (model), &iter,
-                         INDEX_COLUMN, (n_row + 1) % 10,
-                         MAIN_COLUMN, text1, -1);
+  box = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 8);
+  gtk_widget_set_valign (box, GTK_ALIGN_CENTER);
 
-  if (text2)
-    gtk_list_store_set (GTK_LIST_STORE (model), &iter,
-                        EXTRA_COLUMN, text2, -1);
+  index_text = g_strdup_printf ("%d", (candidate->n_items + 1) % 10);
+  index_label = gtk_label_new (index_text);
+  g_free (index_text);
+  gtk_widget_set_halign (index_label, GTK_ALIGN_START);
+  gtk_box_append (GTK_BOX (box), index_label);
+
+  main_label = gtk_label_new (text1 != NULL ? text1 : "");
+  gtk_widget_set_halign (main_label, GTK_ALIGN_START);
+  gtk_widget_set_hexpand (main_label, TRUE);
+  gtk_box_append (GTK_BOX (box), main_label);
+
+  if (text2 != NULL && *text2 != '\0')
+  {
+    GtkWidget *extra_label = gtk_label_new (text2);
+    gtk_widget_set_halign (extra_label, GTK_ALIGN_END);
+    gtk_box_append (GTK_BOX (box), extra_label);
+  }
+
+  gtk_list_box_row_set_child (GTK_LIST_BOX_ROW (row), box);
+  gtk_list_box_append (GTK_LIST_BOX (candidate->listbox), row);
+  candidate->n_items++;
 }
 
 static gint
@@ -221,26 +359,13 @@ nimf_candidate_get_selected_index (NimfCandidatable *candidatable)
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
   NimfCandidate *candidate = NIMF_CANDIDATE (candidatable);
+  GtkListBoxRow *row;
 
-  GtkTreeIter       iter;
-  GtkTreeModel     *model;
-  GtkTreeSelection *selection;
-  gint              index = -1;
+  if (candidate->listbox == NULL)
+    return -1;
 
-  selection = gtk_tree_view_get_selection (GTK_TREE_VIEW (candidate->treeview));
-
-  if (gtk_tree_selection_get_selected (selection, &model, &iter))
-  {
-    GtkTreePath *path = gtk_tree_model_get_path (model, &iter);
-    gint *indices = gtk_tree_path_get_indices (path);
-
-    if (indices)
-      index = indices[0];
-
-    gtk_tree_path_free (path);
-  }
-
-  return index;
+  row = gtk_list_box_get_selected_row (GTK_LIST_BOX (candidate->listbox));
+  return row != NULL ? gtk_list_box_row_get_index (row) : -1;
 }
 
 static gchar *
@@ -249,56 +374,18 @@ nimf_candidate_get_selected_text (NimfCandidatable *candidatable)
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
   NimfCandidate *candidate = NIMF_CANDIDATE (candidatable);
+  GtkListBoxRow *row;
+  const gchar   *text;
 
-  GtkTreeIter   iter;
-  GtkTreeModel *model;
-  gchar        *text = NULL;
+  if (candidate->listbox == NULL)
+    return NULL;
 
-  GtkTreeSelection *selection;
-  selection = gtk_tree_view_get_selection (GTK_TREE_VIEW (candidate->treeview));
+  row = gtk_list_box_get_selected_row (GTK_LIST_BOX (candidate->listbox));
+  if (row == NULL)
+    return NULL;
 
-  if (gtk_tree_selection_get_selected (selection, &model, &iter))
-    gtk_tree_model_get (model, &iter, MAIN_COLUMN, &text, -1);
-
-  return text;
-}
-
-static void
-nimf_candidate_select_first_item_in_page (NimfCandidatable *candidatable)
-{
-  g_debug (G_STRLOC ": %s", G_STRFUNC);
-
-  NimfCandidate *candidate = NIMF_CANDIDATE (candidatable);
-
-  GtkTreeModel     *model;
-  GtkTreeSelection *selection;
-  GtkTreeIter       iter;
-
-  model = gtk_tree_view_get_model (GTK_TREE_VIEW (candidate->treeview));
-  selection = gtk_tree_view_get_selection (GTK_TREE_VIEW (candidate->treeview));
-
-  if (gtk_tree_model_get_iter_first (model, &iter))
-    gtk_tree_selection_select_iter (selection, &iter);
-}
-
-static void
-nimf_candidate_select_last_item_in_page (NimfCandidatable *candidatable)
-{
-  g_debug (G_STRLOC ": %s", G_STRFUNC);
-
-  NimfCandidate *candidate = NIMF_CANDIDATE (candidatable);
-
-  GtkTreeModel     *model;
-  GtkTreeSelection *selection;
-  GtkTreeIter       iter;
-
-  model = gtk_tree_view_get_model (GTK_TREE_VIEW (candidate->treeview));
-  selection = gtk_tree_view_get_selection (GTK_TREE_VIEW (candidate->treeview));
-  gint n_row = gtk_tree_model_iter_n_children (GTK_TREE_MODEL (model), NULL);
-
-  if (gtk_tree_model_iter_nth_child (GTK_TREE_MODEL (model),
-                                     &iter, NULL, MAX (0, n_row - 1)))
-    gtk_tree_selection_select_iter (selection, &iter);
+  text = g_object_get_data (G_OBJECT (row), "main-text");
+  return g_strdup (text);
 }
 
 static void
@@ -308,16 +395,34 @@ nimf_candidate_select_item_by_index_in_page (NimfCandidatable *candidatable,
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
   NimfCandidate *candidate = NIMF_CANDIDATE (candidatable);
+  GtkListBoxRow *row;
 
-  GtkTreeModel     *model;
-  GtkTreeSelection *selection;
-  GtkTreeIter       iter;
+  if (candidate->listbox == NULL)
+    return;
 
-  model = gtk_tree_view_get_model (GTK_TREE_VIEW (candidate->treeview));
-  selection = gtk_tree_view_get_selection (GTK_TREE_VIEW (candidate->treeview));
+  row = gtk_list_box_get_row_at_index (GTK_LIST_BOX (candidate->listbox), index);
+  if (row != NULL)
+    gtk_list_box_select_row (GTK_LIST_BOX (candidate->listbox), row);
+}
 
-  if (gtk_tree_model_iter_nth_child (GTK_TREE_MODEL (model), &iter, NULL, index))
-    gtk_tree_selection_select_iter (selection, &iter);
+static void
+nimf_candidate_select_first_item_in_page (NimfCandidatable *candidatable)
+{
+  g_debug (G_STRLOC ": %s", G_STRFUNC);
+
+  nimf_candidate_select_item_by_index_in_page (candidatable, 0);
+}
+
+static void
+nimf_candidate_select_last_item_in_page (NimfCandidatable *candidatable)
+{
+  g_debug (G_STRLOC ": %s", G_STRFUNC);
+
+  NimfCandidate *candidate = NIMF_CANDIDATE (candidatable);
+
+  if (candidate->n_items > 0)
+    nimf_candidate_select_item_by_index_in_page (candidatable,
+                                                 candidate->n_items - 1);
 }
 
 static void
@@ -326,28 +431,23 @@ nimf_candidate_select_previous_item (NimfCandidatable *candidatable)
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
   NimfCandidate *candidate = NIMF_CANDIDATE (candidatable);
+  gint           index = nimf_candidate_get_selected_index (candidatable);
 
-  GtkTreeModel     *model;
-  GtkTreeSelection *selection;
-  GtkTreeIter       iter;
-
-  model = gtk_tree_view_get_model (GTK_TREE_VIEW (candidate->treeview));
-  selection = gtk_tree_view_get_selection (GTK_TREE_VIEW (candidate->treeview));
-
-  if (gtk_tree_selection_get_selected (selection, &model, &iter) == FALSE)
+  if (index < 0)
   {
     nimf_candidate_select_last_item_in_page (candidatable);
     return;
   }
 
-  if (gtk_tree_model_iter_previous (model, &iter))
+  if (index > 0)
   {
-    gtk_tree_selection_select_iter (selection, &iter);
+    nimf_candidate_select_item_by_index_in_page (candidatable, index - 1);
   }
   else
   {
     NimfEngineClass *engine_class;
     NimfEngine      *engine;
+
     if (candidate->target == NULL)
       return;
     g_autoptr(GObject) target = g_object_ref (G_OBJECT (candidate->target));
@@ -357,11 +457,9 @@ nimf_candidate_select_previous_item (NimfCandidatable *candidatable)
     g_autoptr(GObject) retained = g_object_ref (G_OBJECT (engine));
     engine_class = NIMF_ENGINE_GET_CLASS (engine);
 
-    if (engine_class->candidate_page_up)
-    {
-      if (engine_class->candidate_page_up (engine, candidate->target))
-        nimf_candidate_select_last_item_in_page (candidatable);
-    }
+    if (engine_class->candidate_page_up &&
+        engine_class->candidate_page_up (engine, candidate->target))
+      nimf_candidate_select_last_item_in_page (candidatable);
   }
 }
 
@@ -371,28 +469,23 @@ nimf_candidate_select_next_item (NimfCandidatable *candidatable)
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
   NimfCandidate *candidate = NIMF_CANDIDATE (candidatable);
+  gint           index = nimf_candidate_get_selected_index (candidatable);
 
-  GtkTreeModel     *model;
-  GtkTreeSelection *selection;
-  GtkTreeIter       iter;
-
-  model = gtk_tree_view_get_model (GTK_TREE_VIEW (candidate->treeview));
-  selection = gtk_tree_view_get_selection (GTK_TREE_VIEW (candidate->treeview));
-
-  if (gtk_tree_selection_get_selected (selection, &model, &iter) == FALSE)
+  if (index < 0)
   {
     nimf_candidate_select_first_item_in_page (candidatable);
     return;
   }
 
-  if (gtk_tree_model_iter_next (model, &iter))
+  if (index + 1 < candidate->n_items)
   {
-    gtk_tree_selection_select_iter (selection, &iter);
+    nimf_candidate_select_item_by_index_in_page (candidatable, index + 1);
   }
   else
   {
     NimfEngineClass *engine_class;
     NimfEngine      *engine;
+
     if (candidate->target == NULL)
       return;
     g_autoptr(GObject) target = g_object_ref (G_OBJECT (candidate->target));
@@ -402,11 +495,9 @@ nimf_candidate_select_next_item (NimfCandidatable *candidatable)
     g_autoptr(GObject) retained = g_object_ref (G_OBJECT (engine));
     engine_class = NIMF_ENGINE_GET_CLASS (engine);
 
-    if (engine_class->candidate_page_down)
-    {
-      if (engine_class->candidate_page_down (engine, candidate->target))
-        nimf_candidate_select_first_item_in_page (candidatable);
-    }
+    if (engine_class->candidate_page_down &&
+        engine_class->candidate_page_down (engine, candidate->target))
+      nimf_candidate_select_first_item_in_page (candidatable);
   }
 }
 
@@ -419,7 +510,10 @@ nimf_candidate_set_auxiliary_text (NimfCandidatable *candidatable,
 
   NimfCandidate *candidate = NIMF_CANDIDATE (candidatable);
 
-  gtk_entry_set_text (GTK_ENTRY (candidate->entry), text);
+  if (candidate->entry == NULL)
+    return;
+
+  gtk_editable_set_text (GTK_EDITABLE (candidate->entry), text ? text : "");
   gtk_editable_set_position (GTK_EDITABLE (candidate->entry), cursor_pos);
 }
 
@@ -468,102 +562,67 @@ nimf_candidate_is_active (NimfService *service)
 }
 
 static void
-on_tree_view_row_activated (G_GNUC_UNUSED GtkTreeView       *tree_view,
-                            GtkTreePath       *path,
-                            G_GNUC_UNUSED GtkTreeViewColumn *column,
-                            NimfCandidate     *candidate)
+on_list_box_row_activated (GtkListBox    *box,
+                           GtkListBoxRow *row,
+                           NimfCandidate *candidate)
 {
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
   NimfEngineClass *engine_class;
   NimfEngine      *engine;
+  gint             index;
+  gchar           *text;
 
-  if (candidate->target == NULL)
+  if (row == NULL || candidate->target == NULL)
     return;
+
+  gtk_list_box_select_row (box, row);
+
   g_autoptr(GObject) target = g_object_ref (G_OBJECT (candidate->target));
   engine = nimf_service_ic_get_engine (candidate->target);
-
   g_return_if_fail (candidate->target && NIMF_IS_ENGINE (engine));
   g_autoptr(GObject) retained = g_object_ref (G_OBJECT (engine));
 
   engine_class = NIMF_ENGINE_GET_CLASS (engine);
-
-  gchar *text;
-  gint  *indices = path ? gtk_tree_path_get_indices (path) : NULL;
-
-  if (indices == NULL)
+  index = gtk_list_box_row_get_index (row);
+  if (index < 0)
     return;
 
-  text = nimf_candidate_get_selected_text (NIMF_CANDIDATABLE (candidate));
+  text = g_strdup (g_object_get_data (G_OBJECT (row), "main-text"));
   if (text == NULL)
     return;
 
   if (engine_class->candidate_clicked)
-    engine_class->candidate_clicked (engine,
-                                     candidate->target, text, indices[0]);
+    engine_class->candidate_clicked (engine, candidate->target, text, index);
   g_free (text);
 }
 
-static gboolean
-on_range_change_value (GtkRange      *range,
-                       G_GNUC_UNUSED GtkScrollType  scroll,
-                       gdouble        value,
-                       NimfCandidate *candidate)
+static void
+on_adjustment_value_changed (GtkAdjustment *adjustment,
+                             NimfCandidate *candidate)
 {
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
-  if (candidate->target == NULL)
-    return FALSE;
+  if (candidate->updating_adjustment || candidate->target == NULL)
+    return;
+
   g_autoptr(GObject) target = g_object_ref (G_OBJECT (candidate->target));
   NimfEngine *engine = nimf_service_ic_get_engine (candidate->target);
-
-  g_return_val_if_fail (candidate->target && NIMF_IS_ENGINE (engine), FALSE);
+  g_return_if_fail (candidate->target && NIMF_IS_ENGINE (engine));
   g_autoptr(GObject) retained = g_object_ref (G_OBJECT (engine));
 
-  NimfEngineClass *engine_class;
-  GtkAdjustment   *adjustment;
-  gdouble          lower, upper;
-
-  adjustment = gtk_range_get_adjustment (range);
-  lower = gtk_adjustment_get_lower (adjustment);
-  upper = gtk_adjustment_get_upper (adjustment);
+  gdouble lower = gtk_adjustment_get_lower (adjustment);
+  gdouble upper = gtk_adjustment_get_upper (adjustment);
+  gdouble value = gtk_adjustment_get_value (adjustment);
 
   if (value < lower)
     value = lower;
-  if (value > upper - 1)
-    value = upper - 1;
+  if (value > upper - 1.0)
+    value = upper - 1.0;
 
-  engine_class = NIMF_ENGINE_GET_CLASS (engine);
-
+  NimfEngineClass *engine_class = NIMF_ENGINE_GET_CLASS (engine);
   if (engine_class->candidate_scrolled)
     engine_class->candidate_scrolled (engine, candidate->target, value);
-
-  return FALSE;
-}
-
-static gboolean
-on_entry_draw (GtkWidget *widget,
-               cairo_t   *cr,
-               G_GNUC_UNUSED gpointer   user_data)
-{
-  g_debug (G_STRLOC ": %s", G_STRFUNC);
-
-  GtkStyleContext *style_context;
-  PangoContext    *pango_context;
-  PangoLayout     *layout;
-  const char      *text;
-  gint             cursor_index;
-  gint             x, y;
-
-  style_context = gtk_widget_get_style_context (widget);
-  pango_context = gtk_widget_get_pango_context (widget);
-  layout = gtk_entry_get_layout (GTK_ENTRY (widget));
-  text = pango_layout_get_text (layout);
-  gtk_entry_get_layout_offsets (GTK_ENTRY (widget), &x, &y);
-  cursor_index = g_utf8_offset_to_pointer (text, gtk_editable_get_position (GTK_EDITABLE (widget))) - text;
-  gtk_render_insertion_cursor (style_context, cr, x, y, layout, cursor_index,
-                               pango_context_get_base_dir (pango_context));
-  return FALSE;
 }
 
 static gboolean
@@ -576,97 +635,71 @@ nimf_candidate_start (NimfService *service)
   if (candidate->active)
     return TRUE;
 
-  GtkCellRenderer   *renderer;
-  GtkTreeViewColumn *column[N_COLUMNS];
-  GtkListStore      *store;
-  gint               fixed_height = 32;
-  gint               horizontal_space;
-
-  /* GTK3 on Wayland cannot place popups, so prefer Xwayland and fall back
-   * to Wayland. GDK_BACKEND still wins, and children do not inherit this.
-   * Every module that may initialize GTK first does the same. */
-  if (gdk_display_get_default () == NULL)
+  /* GTK4 on Wayland cannot place arbitrary floating windows, so prefer
+   * Xwayland when available and fall back to Wayland. */
+  if (!gtk_is_initialized ())
     gdk_set_allowed_backends ("x11,wayland");
-  if (!gtk_init_check (NULL, NULL))
+  /* GTK4 returns TRUE from the second call on, even without a display. */
+  if (!gtk_init_check () || gdk_display_get_default () == NULL)
     return FALSE;
 
-  /* gtk entry */
+  candidate->cell_height = NIMF_CANDIDATE_ROW_HEIGHT;
+
+  candidate->css_provider = gtk_css_provider_new ();
+  const gchar *css =
+    "window.nimf-candidate { border: 1px solid @borders; }"
+    "list.nimf-candidate-list row { min-height: 32px; padding: 0 6px; font-family: Sans; font-size: 14pt; }";
+#if GTK_CHECK_VERSION (4, 12, 0)
+  gtk_css_provider_load_from_string (candidate->css_provider, css);
+#else
+  gtk_css_provider_load_from_data (candidate->css_provider, css, -1);
+#endif
+  gtk_style_context_add_provider_for_display (gdk_display_get_default (),
+                                              GTK_STYLE_PROVIDER (candidate->css_provider),
+                                              GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
+
   candidate->entry = gtk_entry_new ();
   gtk_editable_set_editable (GTK_EDITABLE (candidate->entry), FALSE);
-  gtk_widget_set_no_show_all (candidate->entry, TRUE);
-  g_signal_connect_after (candidate->entry, "draw",
-                          G_CALLBACK (on_entry_draw), NULL);
-  /* gtk tree view */
-  store = gtk_list_store_new (N_COLUMNS, G_TYPE_INT, G_TYPE_STRING, G_TYPE_STRING);
-  candidate->treeview = gtk_tree_view_new_with_model (GTK_TREE_MODEL (store));
-  g_object_unref (store);
-  gtk_tree_view_set_headers_visible (GTK_TREE_VIEW (candidate->treeview), FALSE);
-  gtk_tree_view_set_activate_on_single_click (GTK_TREE_VIEW (candidate->treeview), TRUE);
-  gtk_widget_style_get (candidate->treeview, "horizontal-separator",
-                        &horizontal_space, NULL);
-  candidate->cell_height = fixed_height + horizontal_space / 2;
-  gtk_widget_set_size_request (candidate->treeview,
+  gtk_widget_set_visible (candidate->entry, FALSE);
+
+  candidate->listbox = gtk_list_box_new ();
+  gtk_widget_add_css_class (candidate->listbox, "nimf-candidate-list");
+  gtk_list_box_set_selection_mode (GTK_LIST_BOX (candidate->listbox),
+                                   GTK_SELECTION_SINGLE);
+  gtk_list_box_set_activate_on_single_click (GTK_LIST_BOX (candidate->listbox),
+                                             TRUE);
+  gtk_widget_set_hexpand (candidate->listbox, TRUE);
+  gtk_widget_set_vexpand (candidate->listbox, TRUE);
+  gtk_widget_set_size_request (candidate->listbox,
                                (gint) (candidate->cell_height * 10 / 1.6),
-                               candidate->cell_height * 10);
-  g_signal_connect (candidate->treeview, "row-activated",
-                    (GCallback) on_tree_view_row_activated, candidate);
-  /* column */
-  renderer = gtk_cell_renderer_text_new ();
-  g_object_set (renderer, "height", fixed_height, "font", "Sans 14", NULL);
+                               candidate->cell_height * 5);
+  g_signal_connect (candidate->listbox, "row-activated",
+                    G_CALLBACK (on_list_box_row_activated), candidate);
 
-  column[INDEX_COLUMN] = gtk_tree_view_column_new_with_attributes ("Index",
-                                        renderer, "text", INDEX_COLUMN, NULL);
-  column[MAIN_COLUMN]  = gtk_tree_view_column_new_with_attributes ("Main",
-                                        renderer, "text", MAIN_COLUMN, NULL);
-  column[EXTRA_COLUMN] = gtk_tree_view_column_new_with_attributes ("Extra",
-                                        renderer, "text", EXTRA_COLUMN, NULL);
-  gtk_tree_view_column_set_sizing (column[INDEX_COLUMN], GTK_TREE_VIEW_COLUMN_AUTOSIZE);
-  gtk_tree_view_column_set_sizing (column[MAIN_COLUMN],  GTK_TREE_VIEW_COLUMN_AUTOSIZE);
-  gtk_tree_view_column_set_sizing (column[EXTRA_COLUMN], GTK_TREE_VIEW_COLUMN_AUTOSIZE);
-  gtk_tree_view_append_column (GTK_TREE_VIEW (candidate->treeview),
-                               column[INDEX_COLUMN]);
-  gtk_tree_view_append_column (GTK_TREE_VIEW (candidate->treeview),
-                               column[MAIN_COLUMN]);
-  gtk_tree_view_append_column (GTK_TREE_VIEW (candidate->treeview),
-                               column[EXTRA_COLUMN]);
-  /* scrollbar */
-  GtkAdjustment *adjustment = gtk_adjustment_new (1.0, 1.0, 2.0, 1.0, 1.0, 1.0);
-  candidate->scrollbar = gtk_scrollbar_new (GTK_ORIENTATION_VERTICAL, adjustment);
-  gtk_range_set_slider_size_fixed (GTK_RANGE (candidate->scrollbar), FALSE);
-  g_signal_connect (candidate->scrollbar, "change-value",
-                    G_CALLBACK (on_range_change_value), candidate);
-  GtkCssProvider  *provider;
-  GtkStyleContext *style_context;
-  provider = gtk_css_provider_new ();
-  gtk_css_provider_load_from_data (GTK_CSS_PROVIDER (provider),
-                       ".scrollbar {"
-                       "  -GtkScrollbar-has-backward-stepper: true;"
-                       "  -GtkScrollbar-has-forward-stepper:  true;"
-                       "  -GtkScrollbar-has-secondary-forward-stepper:  true;"
-                       "}" , -1, NULL);
-  style_context = gtk_widget_get_style_context (candidate->scrollbar);
-  gtk_style_context_add_provider (style_context,
-                                  GTK_STYLE_PROVIDER (provider),
-                                  GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
-  g_object_unref (provider);
+  candidate->adjustment = gtk_adjustment_new (1.0, 1.0, 2.0, 1.0, 1.0, 1.0);
+  candidate->scrollbar = gtk_scrollbar_new (GTK_ORIENTATION_VERTICAL,
+                                            candidate->adjustment);
+  g_signal_connect (candidate->adjustment, "value-changed",
+                    G_CALLBACK (on_adjustment_value_changed), candidate);
 
-  /* gtk box */
   GtkWidget *vbox = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
   GtkWidget *hbox = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
 
-  gtk_box_pack_start (GTK_BOX (vbox), candidate->entry, TRUE, TRUE, 0);
-  gtk_box_pack_start (GTK_BOX (vbox), hbox, TRUE, TRUE, 0);
+  gtk_box_append (GTK_BOX (hbox), candidate->listbox);
+  gtk_box_append (GTK_BOX (hbox), candidate->scrollbar);
+  gtk_box_append (GTK_BOX (vbox), candidate->entry);
+  gtk_box_append (GTK_BOX (vbox), hbox);
 
-  gtk_box_pack_start (GTK_BOX (hbox), candidate->treeview,  TRUE,  TRUE, 0);
-  gtk_box_pack_end   (GTK_BOX (hbox), candidate->scrollbar, FALSE, TRUE, 0);
-
-  /* gtk window */
-  candidate->window = gtk_window_new (GTK_WINDOW_POPUP);
-  gtk_window_set_type_hint (GTK_WINDOW (candidate->window),
-                            GDK_WINDOW_TYPE_HINT_POPUP_MENU);
-  gtk_container_set_border_width (GTK_CONTAINER (candidate->window), 1);
-  gtk_container_add (GTK_CONTAINER (candidate->window), vbox);
+  candidate->window = gtk_window_new ();
+  gtk_widget_add_css_class (candidate->window, "nimf-candidate");
+  gtk_window_set_decorated (GTK_WINDOW (candidate->window), FALSE);
+  gtk_window_set_resizable (GTK_WINDOW (candidate->window), FALSE);
+  gtk_widget_set_focusable (candidate->window, FALSE);
+  gtk_window_set_child (GTK_WINDOW (candidate->window), vbox);
   gtk_widget_realize (candidate->window);
+#if defined(GDK_WINDOWING_X11) && defined(HAVE_GTK4_X11)
+  nimf_candidate_configure_x11_popup (candidate->window);
+#endif
 
   candidate->active = TRUE;
 
@@ -684,6 +717,28 @@ nimf_candidate_stop (NimfService *service)
     return;
 
   candidate->active = FALSE;
+  g_clear_weak_pointer (&candidate->target);
+
+  if (candidate->css_provider != NULL)
+  {
+    GdkDisplay *display = gdk_display_get_default ();
+    if (display != NULL)
+      gtk_style_context_remove_provider_for_display (display,
+                                                     GTK_STYLE_PROVIDER (candidate->css_provider));
+    g_clear_object (&candidate->css_provider);
+  }
+
+  if (candidate->window != NULL)
+  {
+    gtk_window_destroy (GTK_WINDOW (candidate->window));
+    candidate->window = NULL;
+  }
+
+  candidate->entry = NULL;
+  candidate->listbox = NULL;
+  candidate->scrollbar = NULL;
+  candidate->adjustment = NULL;
+  candidate->n_items = 0;
 }
 
 static void
@@ -705,8 +760,6 @@ nimf_candidate_finalize (GObject *object)
     nimf_candidate_stop (NIMF_SERVICE (candidate));
 
   g_clear_weak_pointer (&candidate->target);
-  if (candidate->window)
-    gtk_widget_destroy (candidate->window);
   g_free (candidate->id);
 
   G_OBJECT_CLASS (nimf_candidate_parent_class)->finalize (object);
@@ -734,14 +787,16 @@ nimf_candidate_class_finalize (G_GNUC_UNUSED NimfCandidateClass *class)
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 }
 
-void module_register_type (GTypeModule *type_module)
+void
+module_register_type (GTypeModule *type_module)
 {
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
   nimf_candidate_register_type (type_module);
 }
 
-GType module_get_type ()
+GType
+module_get_type ()
 {
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 

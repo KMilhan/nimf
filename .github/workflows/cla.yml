@@ -11,6 +11,10 @@ jobs:
     steps:
       - name: "CLA Assistant"
         if: (github.event.comment.body == 'recheck' || github.event.comment.body == 'I AGREE this CLA') || github.event_name == 'pull_request_target'
+        # NOTE: cla-assistant/github-action was archived on 2026-03-23 and still
+        # targets Node 20. Because this job runs on pull_request_target with a
+        # personal access token, a maintainer must review and approve any move
+        # to a third-party Node 24 fork before changing the action reference.
         uses: cla-assistant/github-action@v2.6.1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

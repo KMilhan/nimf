@@ -1,4 +1,4 @@
-name: Multi-Platform Release with Docker Build
+name: Multi-Platform Release with Podman Build
 
 on:
   push:
@@ -23,8 +23,8 @@ jobs:
           - dockerfile: ubuntu.2404.Dockerfile
             platform: ubuntu.2404
             arch: amd64
-          - dockerfile: fedora.40.Dockerfile
-            platform: fedora.40
+          - dockerfile: ubuntu.2604.Dockerfile
+            platform: ubuntu.2604
             arch: amd64
           - dockerfile: fedora.latest.Dockerfile
             platform: fedora.latest
@@ -42,23 +42,20 @@ jobs:
           - dockerfile: ubuntu.2404.arm64.Dockerfile
             platform: ubuntu.2404.arm64
             arch: arm64
+          - dockerfile: ubuntu.2604.arm64.Dockerfile
+            platform: ubuntu.2604.arm64
+            arch: arm64
 
 
     steps:
       - name: Checkout source code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up QEMU for multi-platform builds
         if: matrix.arch == 'arm64'
-        uses: docker/setup-qemu-action@v3
-        with:
-          platforms: arm64
+        run: ./scripts/setup-multiarch.sh
 
-      - name: Set up Docker Buildx
-        if: matrix.arch == 'arm64'
-        uses: docker/setup-buildx-action@v3
-
-      - name: Build packages with docker build script
+      - name: Build packages with the Podman build script
         run: |
           # 개선된 빌드 스크립트 사용
           chmod +x scripts/build-docker.sh
@@ -69,13 +66,6 @@ jobs:
           
           echo "Building packages for platform: $PLATFORM_NAME (architecture: ${{ matrix.arch }})"
           
-          # ARM64 빌드의 경우 추가 설정
-          if [[ "${{ matrix.arch }}" == "arm64" ]]; then
-            echo "Setting up ARM64 build environment..."
-            # Docker에서 ARM64 빌드를 위한 환경 설정
-            export DOCKER_CLI_EXPERIMENTAL=enabled
-          fi
-          
           ./scripts/build-docker.sh "$PLATFORM_NAME"
           
           # 생성된 패키지 확인
@@ -84,7 +74,7 @@ jobs:
           ls -la dist/$PLATFORM_NAME/ || echo "No packages found for $PLATFORM_NAME"
 
       - name: Upload platform artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: packages-${{ matrix.platform }}
           path: dist/${{ matrix.platform }}/*
@@ -97,10 +87,10 @@ jobs:
     
     steps:
       - name: Checkout source code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Download all artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           path: release-packages/
           merge-multiple: false
@@ -119,7 +109,7 @@ jobs:
               find "$platform_dir" -type f \( -name "*.deb" -o -name "*.rpm" -o -name "*.pkg.tar.*" \) | while read file; do
                 filename=$(basename "$file")
                 # 파일명에 플랫폼 정보가 없으면 추가
-                if [[ ! "$filename" =~ (fc42|opensuse|ubuntu|debian|arch) ]]; then
+                if [[ ! "$filename" =~ (fc[0-9]+|opensuse|ubuntu|debian|arch) ]]; then
                   # 파일 확장자 처리 (.deb, .rpm, .pkg.tar.zst 등)
                   if [[ "$filename" == *.pkg.tar.* ]]; then
                     # Arch 패키지의 경우 (.pkg.tar.zst, .pkg.tar.xz 등)
@@ -171,9 +161,9 @@ jobs:
           - Sets Nimf as the default input method
           
           **Supported Distributions & Architectures:**
-          - Ubuntu 24.04+ / Debian 12+ (Bookworm/Trixie) - x86_64, ARM64
-          - Fedora 33+ / CentOS / RHEL - x86_64, ARM64
-          - Arch Linux / Manjaro - x86_64, ARM64
+          - Ubuntu 24.04 / 26.04 and Debian 12 / 13 (Bookworm / Trixie) (x86_64, ARM64)
+          - Fedora 43+ (x86_64)
+          - Arch Linux / Manjaro (x86_64)
 
           > openSUSE packages are temporarily excluded from this release because the
           > upstream dependency solver is currently unstable in CI. They will return
@@ -193,7 +183,7 @@ jobs:
           cat release-body.md
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v1
+        uses: softprops/action-gh-release@v3
         with:
           files: final-packages/*
           name: Release ${{ github.ref_name }}

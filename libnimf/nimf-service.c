@@ -118,7 +118,7 @@ nimf_service_is_active (NimfService *service)
 
   NimfServiceClass *class = NIMF_SERVICE_GET_CLASS (service);
 
-  if (class->is_active (service))
+  if (class->is_active)
     return class->is_active (service);
   else
     g_error (G_STRLOC ": %s: You should implement your_service_is_active ()",

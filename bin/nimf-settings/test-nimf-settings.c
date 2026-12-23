@@ -18,8 +18,10 @@
  */
 
 #include "nimf-settings-helpers.h"
+#include "nimf-xkb-private.h"
 #include <errno.h>
 #include <glib/gstdio.h>
+#include <locale.h>
 #include <string.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -32,6 +34,8 @@ assert_strv_equal (gchar **actual, const gchar *const *expected)
   gsize i = 0;
 
   g_assert_nonnull (actual);
+  if (actual == NULL)
+    return;
   while (expected[i] != NULL)
   {
     g_assert_nonnull (actual[i]);
@@ -85,11 +89,7 @@ test_active_engines_strv (void)
 static gboolean
 check_wait_status (gint wait_status, GError **error)
 {
-#if GLIB_CHECK_VERSION (2, 70, 0)
   return g_spawn_check_wait_status (wait_status, error);
-#else
-  return g_spawn_check_exit_status (wait_status, error);
-#endif
 }
 
 static gboolean
@@ -608,6 +608,85 @@ test_wrapper (void)
   g_free (tmp_root);
 }
 
+static void
+test_xkb_join_options (void)
+{
+  const gchar *const empty_opts[] = { NULL };
+  const gchar *const blank_opts[] = { "", "", NULL };
+  const gchar *const mixed_opts[] = { "ctrl:nocaps", "", "korean:ralt_hangul", NULL };
+  gchar *joined;
+
+  joined = nimf_xkb_join_options (NULL);
+  g_assert_cmpstr (joined, ==, "");
+  g_free (joined);
+
+  joined = nimf_xkb_join_options (empty_opts);
+  g_assert_cmpstr (joined, ==, "");
+  g_free (joined);
+
+  joined = nimf_xkb_join_options (blank_opts);
+  g_assert_cmpstr (joined, ==, "");
+  g_free (joined);
+
+  joined = nimf_xkb_join_options (mixed_opts);
+  g_assert_cmpstr (joined, ==, "ctrl:nocaps,korean:ralt_hangul");
+  g_free (joined);
+}
+
+static void
+test_xkb_label (void)
+{
+  const gchar *po =
+    "msgid \"\"\n"
+    "msgstr \"Content-Type: text/plain; charset=UTF-8\\n\"\n"
+    "msgid \"Ctrl position\"\n"
+    "msgstr \"Ctrl 위치\"\n";
+
+  g_assert_cmpstr (nimf_settings_xkb_label (NULL, "ctrl"), ==, "ctrl");
+  g_assert_cmpstr (nimf_settings_xkb_label ("", "ctrl"), ==, "ctrl");
+  g_assert_cmpstr (nimf_settings_xkb_label ("Unknown group", "ctrl"), ==, "Unknown group");
+
+  /* gettext ignores LANGUAGE in the C locales. */
+  if (setlocale (LC_ALL, "ko_KR.UTF-8") == NULL &&
+      setlocale (LC_ALL, "en_US.UTF-8") == NULL)
+  {
+    g_test_skip ("needs the ko_KR.UTF-8 or en_US.UTF-8 locale");
+    return;
+  }
+
+  gchar *dir = g_dir_make_tmp ("nimf-xkb-label-XXXXXX", NULL);
+  gchar *messages = g_build_filename (dir, "ko", "LC_MESSAGES", NULL);
+  gchar *po_path = g_build_filename (dir, "ko.po", NULL);
+  gchar *mo_path = g_build_filename (messages, NIMF_SETTINGS_XKB_DOMAIN ".mo", NULL);
+  gchar *argv[] = { "msgfmt", "-o", mo_path, po_path, NULL };
+  gint   status = 0;
+
+  g_assert_cmpint (g_mkdir_with_parents (messages, 0700), ==, 0);
+  g_assert_true (g_file_set_contents (po_path, po, -1, NULL));
+  g_assert_true (g_spawn_sync (NULL, argv, NULL, G_SPAWN_SEARCH_PATH, NULL,
+                               NULL, NULL, NULL, &status, NULL));
+  g_assert_true (check_wait_status (status, NULL));
+
+  g_setenv ("LANGUAGE", "ko", TRUE);
+  bindtextdomain (NIMF_SETTINGS_XKB_DOMAIN, dir);
+  bind_textdomain_codeset (NIMF_SETTINGS_XKB_DOMAIN, "UTF-8");
+  g_assert_cmpstr (nimf_settings_xkb_label ("Ctrl position", "ctrl"), ==, "Ctrl 위치");
+  g_unsetenv ("LANGUAGE");
+  setlocale (LC_ALL, "C");
+
+  g_unlink (mo_path);
+  g_unlink (po_path);
+  g_rmdir (messages);
+  gchar *language = g_build_filename (dir, "ko", NULL);
+  g_rmdir (language);
+  g_rmdir (dir);
+  g_free (language);
+  g_free (mo_path);
+  g_free (po_path);
+  g_free (messages);
+  g_free (dir);
+}
+
 int
 main (int argc, char **argv)
 {
@@ -624,6 +703,8 @@ main (int argc, char **argv)
   g_test_add_func ("/nimf-settings/remove-dangling-symlink", test_remove_dangling_symlink);
   g_test_add_func ("/nimf-settings/group-title-markup", test_group_title_markup);
   g_test_add_func ("/nimf-settings/wrapper", test_wrapper);
+  g_test_add_func ("/nimf-settings/xkb-join-options", test_xkb_join_options);
+  g_test_add_func ("/nimf-settings/xkb-label", test_xkb_label);
 
   return g_test_run ();
 }
