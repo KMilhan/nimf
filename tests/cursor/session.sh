@@ -15,7 +15,7 @@ run_inner ()
 {
     export GTK_IM_MODULE=nimf
     gsettings set org.nimf setup-environment-variables false
-    for candidate in rime anthy libhangul mozc; do
+    for candidate in rime libhangul mozc; do
         active=false
         if [[ $candidate == libhangul ]]; then active=true; fi
         gsettings set "org.nimf.engines.nimf-$candidate" active-engine "$active"

@@ -18,7 +18,7 @@ Nimf는 리눅스에서 한국어, 일본어, 중국어를 입력하는 입력�
 - 설정 창, 후보 창, 조합 중인 글자를 보여 주는 창이 GTK4를 사용합니다.
 - Wayland 서비스가 `zwp_input_method_v2`를 지원하고, 없으면 `zwp_input_method_v1`을 사용합니다.
 - Wayland 모드의 JetBrains IDE처럼 GNOME을 통해서만 입력을 받는 앱을 위해 IBus 엔진을 추가했습니다.
-- 일본어 엔진으로 Mozc도 쓸 수 있습니다.
+- 일본어 엔진을 Anthy에서 Mozc로 바꿨습니다.
 - 트레이 아이콘이 D-Bus의 StatusNotifierItem을 직접 사용하므로 `libayatana-appindicator`가 필요 없습니다.
 - GTK2와 Qt5 입력 모듈을 제거했습니다.
 
@@ -27,7 +27,6 @@ Nimf는 리눅스에서 한국어, 일본어, 중국어를 입력하는 입력�
 | 언어 | 엔진 | 참고 |
 |---|---|---|
 | 한국어 | `libhangul` | 두벌식, 세벌식, 사용자 자판 |
-| 일본어 | `anthy-unicode` 또는 `anthy` | |
 | 일본어 | Mozc | 기본으로 꺼져 있습니다. `mozc_emacs_helper`(Debian, Ubuntu 패키지는 `emacs-mozc-bin`)를 설치한 뒤 `nimf-settings`에서 켭니다. |
 | 중국어 | `librime` | 번체, 간체 |
 

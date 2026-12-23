@@ -175,8 +175,8 @@ revision used by the 2026-11-08 archive) and installs its library, server, GTK3
 and GTK4 modules, and Hangul engine over `nimf-latency-<distro>:test` with `-g
 -O2`. The tag is `nimf-latency-<distro>:upstream` and the build log is
 `upstream-build.log`. Upstream has no Mozc engine, so `IM_FRAMEWORK=upstream`
-with `INPUT_LANGUAGE=ja` exits before any image build; Anthy is not
-substituted. `versions.txt` copies the repository, revision, and flags from
+with `INPUT_LANGUAGE=ja` exits before any image build. The upstream build leaves
+out its Anthy engine. `versions.txt` copies the repository, revision, and flags from
 `/opt/upstream-info`. Upstream keeps the `nimf` daemon and socket path, so the
 same driver and readiness check apply. Upstream does not exit on SIGTERM, so
 its runs record `forced` in `shutdown.txt`.

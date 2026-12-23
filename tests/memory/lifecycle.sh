@@ -2,7 +2,6 @@
 set -euo pipefail
 gsettings set org.nimf setup-environment-variables false
 gsettings set org.nimf.engines.nimf-rime active-engine false
-gsettings set org.nimf.engines.nimf-anthy active-engine false
 gsettings set org.nimf.engines.nimf-libhangul active-engine false
 gsettings set org.nimf.engines.nimf-mozc active-engine true
 gsettings set org.nimf.engines default-engine nimf-mozc

@@ -23,8 +23,6 @@ BuildRequires: libxkbfile-devel
 BuildRequires: git
 %if 0%{?suse_version}
 BuildRequires: libexpat-devel
-BuildRequires: anthy-devel
-BuildRequires: anthy
 BuildRequires: libxkbcommon-devel >= 1.0.0
 BuildRequires: libxkbregistry-devel >= 1.0.0
 BuildRequires: rsvg-convert
@@ -34,8 +32,6 @@ BuildRequires: qt6-base-devel
 BuildRequires: qt6-base-private-devel
 %else
 BuildRequires: expat-devel
-BuildRequires: anthy-unicode-devel
-BuildRequires: anthy-unicode
 BuildRequires: libxkbcommon-devel >= 1.0.0
 BuildRequires: im-chooser
 BuildRequires: qt6-qtbase-devel
@@ -56,13 +52,11 @@ Requires: glib2
 Requires: gtk3
 Requires: gtk4
 %if 0%{?suse_version}
-Requires: anthy
 Requires: libhangul1
 Requires: libxkbcommon0
 Requires: libQt6Gui6
 Requires: librime1
 %else
-Requires: anthy-unicode
 Requires: im-chooser
 Requires: libhangul
 Requires: libxkbcommon

@@ -76,7 +76,7 @@ matrix entry fails the workflow; logs are uploaded even after failure.
 | --- | --- |
 | Core messages | Shared reply ownership, replaced bodies, malformed and truncated payloads, unaligned preedit data, oversized sends, cancelled waits |
 | Client/server lifetime | Repeated simultaneous contexts, concurrent client threads, owner release inside commit, disconnect during composition, engine removal in both singleton modes |
-| Engines | Anthy and Hangul method-list allocation/destruction; Mozc parser, helper protocol, recovery, and conversion |
+| Engines | Hangul method-list allocation/destruction; Mozc parser, helper protocol, recovery, and conversion |
 | GTK3/GTK4/Qt5/Qt6 | Composition, cancellation, focus transfer, candidate clicks/paging/position, helper restart, graceful client/server destruction |
 | XIM | Setup and connected/disconnected clients during server shutdown |
 | Wayland | A mock compositor without the input-method global, repeated partial initialization/stop, descriptor and heap cleanup |
@@ -84,14 +84,7 @@ matrix entry fails the workflow; logs are uploaded even after failure.
 
 ## Exceptions and limits
 
-`tests/memory/lsan.supp` records three leak exceptions: Fontconfig caches, the
-GTK3 status-icon constructor call tree, and `anthy_do_context_set_str` in
-libanthy 9100h. GTK 3.24.41 incorrectly retrieves boxed color properties in
-`gtk_status_icon_color_changed`; the observed three 32-byte allocations
-originate there. libanthy 9100h leaks `split_context` allocations when
-`anthy_set_string` receives converted text, even after `anthy_reset_context`.
-The constructor exception also excludes leaks in its call tree, so it is a
-limitation, not proof that this path cannot leak.
+`tests/memory/lsan.supp` records one leak exception, for the Fontconfig caches.
 There are no blanket GLib, GTK, allocator, or Nimf suppressions. Accessibility
 bridge startup is disabled only in the isolated sanitizer environment.
 GTK4 uses Cairo with GL/Vulkan disabled to avoid initializing unused Mesa

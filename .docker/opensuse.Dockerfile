@@ -9,8 +9,6 @@ RUN zypper --non-interactive install \
     make \
     pkgconf-pkg-config \
     gettext-tools \
-    anthy \
-    anthy-devel \
     libexpat-devel \
     gcc \
     gcc-c++ \

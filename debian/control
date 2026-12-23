@@ -19,8 +19,6 @@ Build-Depends: debhelper-compat (= 13),
                librsvg2-bin,
                fonts-noto-cjk,
                libhangul-dev (>= 0.1.0),
-               libanthy-dev,
-               anthy,
                librime-dev (>= 1.7.0),
                libm17n-dev (>= 1.7.0) <pkg.nimf.m17n>,
                m17n-db (>= 1.7.0) <pkg.nimf.m17n>,
@@ -42,7 +40,6 @@ Architecture: any
 Pre-Depends: ${misc:Pre-Depends}
 Depends: ${shlibs:Depends}, ${misc:Depends},
          fonts-noto-cjk,
-         anthy,
          libhangul-data
 Recommends: im-config
 Replaces: libnimf1,
@@ -58,7 +55,6 @@ Conflicts: libnimf1,
 Provides: libnimf1,
           nimf-dev,
           nimf-libhangul,
-          nimf-anthy,
           nimf-rime
 Suggests: emacs-mozc-bin
 Description: Modern Input Method Framework
@@ -69,14 +65,14 @@ Description: Modern Input Method Framework
   * Lightweight and fast input method framework
   * Supports GTK3, GTK4, Qt6, IBus
   * Korean input (libhangul)
-  * Japanese input (anthy, mozc)
+  * Japanese input (mozc)
   * Chinese input (rime)
   * System keyboard integration
   * Wayland support (input-method v2 and v1)
   * GTK4 UI and StatusNotifierItem system tray indicator
  .
  This package provides the core Nimf framework and the K/J/C input method
- engines (libhangul, anthy, rime).
+ engines (libhangul, mozc, rime).
 
 Package: nimf-i18n
 Architecture: any

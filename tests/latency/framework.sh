@@ -15,11 +15,11 @@ case "$framework" in
     nimf|upstream)
         export GTK_IM_MODULE=nimf
         engine=libhangul
-        candidates=(rime anthy libhangul)
+        candidates=(rime libhangul)
         if [[ $framework == nimf ]]; then
             engine=mozc
             if [[ $language == ko ]]; then engine=libhangul; fi
-            candidates=(rime anthy libhangul mozc)
+            candidates=(rime libhangul mozc)
         fi
         gsettings set org.nimf setup-environment-variables false
         for candidate in "${candidates[@]}"; do

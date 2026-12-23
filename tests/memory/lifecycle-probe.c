@@ -57,26 +57,21 @@ drain_settings (void)
 static void
 check_method_infos (const char *directory)
 {
-  const char *engines[] = { "anthy", "libhangul" };
-  for (guint i = 0; i < G_N_ELEMENTS (engines); i++)
+  g_autofree char *path = g_build_filename (directory, "libnimf-libhangul.so", NULL);
+  GModule *module = g_module_open (path, G_MODULE_BIND_LAZY);
+  g_assert_nonnull (module);
+  NimfMethodInfo **(*get_infos) (void) = NULL;
+  g_assert_true (g_module_symbol (module, "nimf_libhangul_get_method_infos",
+                                  (gpointer *) &get_infos));
+  for (guint i = 0; i < 20; i++)
   {
-    g_autofree char *name = g_strdup_printf ("libnimf-%s.so", engines[i]);
-    g_autofree char *path = g_build_filename (directory, name, NULL);
-    g_autofree char *symbol = g_strdup_printf ("nimf_%s_get_method_infos", engines[i]);
-    GModule *module = g_module_open (path, G_MODULE_BIND_LAZY);
-    g_assert_nonnull (module);
-    NimfMethodInfo **(*get_infos) (void) = NULL;
-    g_assert_true (g_module_symbol (module, symbol, (gpointer *) &get_infos));
-    for (guint iteration = 0; iteration < 20; iteration++)
-    {
-      NimfMethodInfo **infos = get_infos ();
-      g_assert_nonnull (infos[0]);
-      for (guint j = 0; infos[j]; j++)
-        nimf_method_info_free (infos[j]);
-      g_free (infos);
-    }
-    g_module_close (module);
+    NimfMethodInfo **infos = get_infos ();
+    g_assert_nonnull (infos[0]);
+    for (guint j = 0; infos[j]; j++)
+      nimf_method_info_free (infos[j]);
+    g_free (infos);
   }
+  g_module_close (module);
 }
 
 static gpointer

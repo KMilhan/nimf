@@ -122,25 +122,6 @@ AS_IF([test "x$enable_nimf_mozc" != "xno"],
 AM_CONDITIONAL([ENABLE_NIMF_MOZC], [test "x$enable_nimf_mozc" != "xno"])
 
 dnl ***************************************************************************
-dnl nimf-anthy (prefers anthy-unicode, falls back to legacy anthy)
-dnl ***************************************************************************
-
-AC_ARG_ENABLE([nimf-anthy],
-  [AS_HELP_STRING([--disable-nimf-anthy], [Disable nimf-anthy])])
-
-AS_IF([test "x$enable_nimf_anthy" != "xno"],
-      [PKG_CHECK_MODULES([NIMF_ANTHY_DEPS], [anthy-unicode $LIBNIMF_REQUIRES],
-         [AC_MSG_NOTICE([Using anthy-unicode for nimf-anthy])],
-         [PKG_CHECK_MODULES([NIMF_ANTHY_DEPS], [anthy $LIBNIMF_REQUIRES])])
-       AC_CHECK_FILE([/usr/share/anthy-unicode/anthy.dic], [HAVE_ANTHY_DIC="yes"])
-       AC_CHECK_FILE([/var/lib/anthy/anthy.dic], [HAVE_ANTHY_DIC="yes"])
-       AC_CHECK_FILE([/usr/share/anthy/anthy.dic], [HAVE_ANTHY_DIC="yes"])
-       AS_IF([test "x$HAVE_ANTHY_DIC" != "xyes"],
-             [AC_MSG_ERROR([anthy.dic is not found.])])])
-
-AM_CONDITIONAL([ENABLE_NIMF_ANTHY], [test "x$enable_nimf_anthy" != "xno"])
-
-dnl ***************************************************************************
 dnl im-nimf-qt6
 dnl ***************************************************************************
 
@@ -455,7 +436,6 @@ AC_CONFIG_FILES([
   modules/clients/gtk/Makefile
   modules/clients/qt6/Makefile
   modules/engines/Makefile
-  modules/engines/nimf-anthy/Makefile
   modules/engines/nimf-libhangul/Makefile
   modules/engines/nimf-m17n/Makefile
   modules/engines/nimf-m17n/icons/Makefile

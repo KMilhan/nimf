@@ -11,7 +11,7 @@ Nimf provides:
   * Language Engines:
     * System keyboard
     * Chinese (based on librime)
-    * Japanese (based on anthy)
+    * Japanese (based on Mozc)
     * Korean (based on libhangul)
     * Various languages (based on m17n)
   * Service Modules:
@@ -100,8 +100,6 @@ Compiling and installing
       nimf_YYYY.mm.dd_amd64.deb
       nimf_YYYY.mm.dd.dsc
       nimf_YYYY.mm.dd.tar.xz
-      nimf-anthy_YYYY.mm.dd_amd64.deb
-      nimf-anthy-dbgsym_YYYY.mm.dd_amd64.deb
       nimf-dbgsym_YYYY.mm.dd_amd64.deb
       nimf-dev_YYYY.mm.dd_amd64.deb
       nimf-libhangul_YYYY.mm.dd_amd64.deb
@@ -115,7 +113,7 @@ Compiling and installing
     Install deb packages.
 
       username:~/tmp-build$ sudo dpkg -i nimf_YYYY.mm.dd_amd64.deb \
-      libnimf1_YYYY.mm.dd_amd64.deb nimf-anthy_YYYY.mm.dd_amd64.deb \
+      libnimf1_YYYY.mm.dd_amd64.deb \
       nimf-libhangul_YYYY.mm.dd_amd64.deb nimf-m17n_YYYY.mm.dd_amd64.deb \
       nimf-rime_YYYY.mm.dd_amd64.deb
 
@@ -132,7 +130,7 @@ Compiling and installing
     sudo yum install gcc-c++ libtool glib2-devel pkgconfig intltool \
       gtk3-devel gtk2-devel qt5-qtbase-devel qt5-qtbase-private-devel \
       libappindicator-gtk3-devel librsvg2-tools google-noto-cjk-fonts \
-      libhangul-devel anthy-devel anthy libxkbcommon-devel wayland-devel \
+      libhangul-devel libxkbcommon-devel wayland-devel \
       libxklavier-devel gtk-doc
 
     rpmbuild -bb nimf/nimf.spec
@@ -146,8 +144,8 @@ Compiling and installing
     There are configuration options. Use it for your situation.
 
       --disable-hardening     Disable hardening
-      --disable-nimf-anthy    Disable nimf-anthy
       --disable-nimf-m17n     Disable nimf-m17n
+      --disable-nimf-mozc     Disable nimf-mozc
       --disable-nimf-rime     Disable nimf-rime
       --with-im-config-data   Install im-config data
       --with-imsettings-data  Install imsettings data
@@ -257,7 +255,7 @@ References
 
   * Language Engines (alphabetically listed)
 
-    http://anonscm.debian.org/cgit/collab-maint/anthy.git
+    https://github.com/google/mozc
     https://github.com/libhangul/libhangul
     https://github.com/rime/librime
     https://www.nongnu.org/m17n/

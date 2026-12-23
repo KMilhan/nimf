@@ -68,22 +68,6 @@ msgstr "Nimf Einstellungen"
 msgid "Nimf"
 msgstr ""
 
-#: ../modules/engines/nimf-anthy/nimf-anthy.c:1674
-msgid "Romaji"
-msgstr ""
-
-#: ../modules/engines/nimf-anthy/nimf-anthy.c:1675
-msgid "English Keyboard (pc104)"
-msgstr ""
-
-#: ../modules/engines/nimf-anthy/nimf-anthy.c:1703
-msgid "Common practice"
-msgstr ""
-
-#: ../modules/engines/nimf-anthy/nimf-anthy.c:1704
-msgid "Explicitly type nn"
-msgstr ""
-
 #: ../modules/engines/nimf-libhangul/nimf-libhangul.c:73
 msgid "Dubeolsik"
 msgstr ""
@@ -169,7 +153,6 @@ msgstr ""
 #: ../libnimf/org.nimf.gschema.xml.h:2
 #: ../modules/clients/gtk/org.nimf.clients.gtk.gschema.xml.h:2
 #: ../modules/clients/qt5/org.nimf.clients.qt5.gschema.xml.h:2
-#: ../modules/engines/nimf-anthy/org.nimf.engines.nimf-anthy.gschema.xml.h:2
 #: ../modules/engines/nimf-libhangul/org.nimf.engines.nimf-libhangul.gschema.xml.h:2
 #: ../modules/engines/nimf-m17n/org.nimf.engines.nimf-m17n.gschema.xml.h:2
 #: ../modules/engines/nimf-m17n/org.nimf.engines.nimf-m17n-hi.gschema.xml.h:2
@@ -186,7 +169,6 @@ msgstr "nimf-settings Schema name"
 #: ../libnimf/org.nimf.gschema.xml.h:3
 #: ../modules/clients/gtk/org.nimf.clients.gtk.gschema.xml.h:3
 #: ../modules/clients/qt5/org.nimf.clients.qt5.gschema.xml.h:3
-#: ../modules/engines/nimf-anthy/org.nimf.engines.nimf-anthy.gschema.xml.h:3
 #: ../modules/engines/nimf-libhangul/org.nimf.engines.nimf-libhangul.gschema.xml.h:3
 #: ../modules/engines/nimf-m17n/org.nimf.engines.nimf-m17n.gschema.xml.h:3
 #: ../modules/engines/nimf-m17n/org.nimf.engines.nimf-m17n-hi.gschema.xml.h:3
@@ -281,11 +263,6 @@ msgstr "Zurücksetzen bei Mausklick"
 msgid "'Qt5'"
 msgstr ""
 
-#: ../modules/engines/nimf-anthy/org.nimf.engines.nimf-anthy.gschema.xml.h:1
-msgid "'Japanese (anthy)'"
-msgstr "'Japanisch (Anthy)'"
-
-#: ../modules/engines/nimf-anthy/org.nimf.engines.nimf-anthy.gschema.xml.h:4
 #: ../modules/engines/nimf-libhangul/org.nimf.engines.nimf-libhangul.gschema.xml.h:4
 #: ../modules/engines/nimf-m17n/org.nimf.engines.nimf-m17n.gschema.xml.h:4
 #: ../modules/engines/nimf-m17n/org.nimf.engines.nimf-m17n-hi.gschema.xml.h:4
@@ -298,35 +275,14 @@ msgstr "'Japanisch (Anthy)'"
 msgid "Active engine"
 msgstr "Aktive Engine"
 
-#: ../modules/engines/nimf-anthy/org.nimf.engines.nimf-anthy.gschema.xml.h:5
+#: ../modules/engines/nimf-mozc/org.nimf.engines.nimf-mozc.gschema.xml.h:5
 msgid "Shortcuts to switch to Japanese"
 msgstr ""
 
-#: ../modules/engines/nimf-anthy/org.nimf.engines.nimf-anthy.gschema.xml.h:6
-msgid "Shortcuts to switch to Japanese (anthy)"
-msgstr ""
-
-#: ../modules/engines/nimf-anthy/org.nimf.engines.nimf-anthy.gschema.xml.h:7
+#: ../modules/engines/nimf-mozc/org.nimf.engines.nimf-mozc.gschema.xml.h:7
 msgid "Shortcuts from Japanese to system keyboard"
 msgstr ""
 
-#: ../modules/engines/nimf-anthy/org.nimf.engines.nimf-anthy.gschema.xml.h:8
-msgid "Hotkey for Hiragana"
-msgstr ""
-
-#: ../modules/engines/nimf-anthy/org.nimf.engines.nimf-anthy.gschema.xml.h:9
-msgid "Hotkeys for converting to Hiragana"
-msgstr ""
-
-#: ../modules/engines/nimf-anthy/org.nimf.engines.nimf-anthy.gschema.xml.h:10
-msgid "Hotkey for Katakana"
-msgstr ""
-
-#: ../modules/engines/nimf-anthy/org.nimf.engines.nimf-anthy.gschema.xml.h:11
-msgid "Hotkeys for converting to Katakana"
-msgstr ""
-
-#: ../modules/engines/nimf-anthy/org.nimf.engines.nimf-anthy.gschema.xml.h:12
 #: ../modules/engines/nimf-libhangul/org.nimf.engines.nimf-libhangul.gschema.xml.h:5
 #: ../modules/engines/nimf-m17n/org.nimf.engines.nimf-m17n.gschema.xml.h:8
 #: ../modules/engines/nimf-m17n/org.nimf.engines.nimf-m17n-hi.gschema.xml.h:8
@@ -336,14 +292,6 @@ msgstr ""
 #: ../modules/engines/nimf-m17n/org.nimf.engines.nimf-m17n-mr.gschema.xml.h:8
 #: ../modules/engines/nimf-m17n/org.nimf.engines.nimf-m17n-ne.gschema.xml.h:8
 msgid "Input method"
-msgstr ""
-
-#: ../modules/engines/nimf-anthy/org.nimf.engines.nimf-anthy.gschema.xml.h:13
-msgid "n input mode"
-msgstr ""
-
-#: ../modules/engines/nimf-anthy/org.nimf.engines.nimf-anthy.gschema.xml.h:14
-msgid "Choose how you type Hiragana letter n."
 msgstr ""
 
 #: ../modules/engines/nimf-libhangul/org.nimf.engines.nimf-libhangul.gschema.xml.h:1

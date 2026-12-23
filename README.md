@@ -18,7 +18,7 @@ This repository is based on the work of the [HamoniKR Team](https://hamonikr.org
 - The settings window, candidate window and preedit window use GTK4.
 - The Wayland service supports `zwp_input_method_v2` and falls back to `zwp_input_method_v1`.
 - An IBus engine reaches apps that accept input only through GNOME, such as JetBrains IDEs in Wayland mode.
-- Mozc is available as a second Japanese engine.
+- Mozc replaces Anthy as the Japanese engine.
 - The tray icon uses StatusNotifierItem over D-Bus and no longer needs `libayatana-appindicator`.
 - The GTK2 and Qt5 input modules are gone.
 
@@ -27,7 +27,6 @@ This repository is based on the work of the [HamoniKR Team](https://hamonikr.org
 | Language | Engine | Notes |
 |---|---|---|
 | Korean | `libhangul` | Dubeolsik, Sebeolsik and custom layouts |
-| Japanese | `anthy-unicode` or `anthy` | |
 | Japanese | Mozc | Off by default. Install `mozc_emacs_helper` (`emacs-mozc-bin` on Debian and Ubuntu), then turn Mozc on in `nimf-settings`. |
 | Chinese | `librime` | Traditional and simplified |
 

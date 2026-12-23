@@ -30,7 +30,7 @@ for pattern in \
     /immodules/im-nimf-gtk3.so /immodules/libim-nimf-gtk4.so \
     /platforminputcontexts/libqt6im-nimf.so \
     /nimf-ibus /ibus/component/nimf.xml \
-    /modules/libnimf-{system-keyboard,libhangul,anthy,rime,mozc}.so \
+    /modules/libnimf-{system-keyboard,libhangul,rime,mozc}.so \
     /services/libnimf-{candidate,indicator,nim,preedit-window,wayland,xim}.so \
     /org.nimf.gschema.xml /applications/nimf-settings.desktop \
     /xdg/autostart/nimf-settings-autostart.desktop; do

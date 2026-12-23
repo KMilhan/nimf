@@ -119,7 +119,7 @@ translate_xkey_event (XEvent *xevent)
   nimf_event->key.keyval = NIMF_KEY_VoidSymbol;
 
   /* Keep consumed modifiers in event->key.state: engines such as libhangul
-   * and anthy read NIMF_SHIFT_MASK from state, matching translate_gdk_event_key. */
+   * read NIMF_SHIFT_MASK from state, matching translate_gdk_event_key. */
   gdk_keymap_translate_keyboard_state (keymap,
                                        nimf_event->key.hardware_keycode,
                                        nimf_event->key.state,

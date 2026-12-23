@@ -5,7 +5,6 @@ export NIMF_TEST_STATE=/results/shutdown-$mode.state
 gsettings set org.nimf setup-environment-variables false
 gsettings set org.nimf.engines.nimf-mozc active-engine false
 gsettings set org.nimf.engines.nimf-rime active-engine false
-gsettings set org.nimf.engines.nimf-anthy active-engine false
 gsettings set org.nimf.engines.nimf-libhangul active-engine false
 gsettings set org.nimf.engines default-engine nimf-system-keyboard
 nimf --no-daemon --debug > "/results/shutdown-$mode.log" 2>&1 &

@@ -39,8 +39,6 @@ RUN apt-get install --no-install-recommends -y \
         libxkbfile-dev \
         libhangul-dev \
         libhangul-data \
-        libanthy-dev \
-        anthy \
         librime-dev \
         librsvg2-bin \
         fonts-noto-cjk \

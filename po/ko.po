@@ -127,22 +127,6 @@ msgstr ""
 msgid "Nimf"
 msgstr "입력기(님프)"
 
-#: ../modules/engines/nimf-anthy/nimf-anthy.c:1689
-msgid "Romaji"
-msgstr "로마지"
-
-#: ../modules/engines/nimf-anthy/nimf-anthy.c:1690
-msgid "English Keyboard (pc104)"
-msgstr "영문 키보드 (pc104)"
-
-#: ../modules/engines/nimf-anthy/nimf-anthy.c:1718
-msgid "Common practice"
-msgstr "일반적인 관행"
-
-#: ../modules/engines/nimf-anthy/nimf-anthy.c:1719
-msgid "Explicitly type nn"
-msgstr "명시적으로 nn을 누릅니다"
-
 #: ../modules/engines/nimf-libhangul/nimf-libhangul.c:73
 msgid "Dubeolsik"
 msgstr "두벌식"
@@ -233,7 +217,6 @@ msgstr "'기본 설정'"
 #: ../libnimf/org.nimf.gschema.xml.h:2
 #: ../modules/clients/gtk/org.nimf.clients.gtk.gschema.xml.h:2
 #: ../modules/clients/qt5/org.nimf.clients.qt5.gschema.xml.h:2
-#: ../modules/engines/nimf-anthy/org.nimf.engines.nimf-anthy.gschema.xml.h:2
 #: ../modules/engines/nimf-libhangul/org.nimf.engines.nimf-libhangul.gschema.xml.h:2
 #: ../modules/engines/nimf-m17n/org.nimf.engines.nimf-m17n.gschema.xml.h:2
 #: ../modules/engines/nimf-m17n/org.nimf.engines.nimf-m17n-hi.gschema.xml.h:2
@@ -251,7 +234,6 @@ msgstr "nimf-settings 를 위한 스키마 이름"
 #: ../libnimf/org.nimf.gschema.xml.h:3
 #: ../modules/clients/gtk/org.nimf.clients.gtk.gschema.xml.h:3
 #: ../modules/clients/qt5/org.nimf.clients.qt5.gschema.xml.h:3
-#: ../modules/engines/nimf-anthy/org.nimf.engines.nimf-anthy.gschema.xml.h:3
 #: ../modules/engines/nimf-libhangul/org.nimf.engines.nimf-libhangul.gschema.xml.h:3
 #: ../modules/engines/nimf-m17n/org.nimf.engines.nimf-m17n.gschema.xml.h:3
 #: ../modules/engines/nimf-m17n/org.nimf.engines.nimf-m17n-hi.gschema.xml.h:3
@@ -355,11 +337,6 @@ msgstr "마우스 버튼을 클릭할 때 리셋합니다"
 msgid "'Qt5'"
 msgstr ""
 
-#: ../modules/engines/nimf-anthy/org.nimf.engines.nimf-anthy.gschema.xml.h:1
-msgid "'Japanese (anthy)'"
-msgstr "'일본어 (anthy)'"
-
-#: ../modules/engines/nimf-anthy/org.nimf.engines.nimf-anthy.gschema.xml.h:4
 #: ../modules/engines/nimf-libhangul/org.nimf.engines.nimf-libhangul.gschema.xml.h:4
 #: ../modules/engines/nimf-m17n/org.nimf.engines.nimf-m17n.gschema.xml.h:4
 #: ../modules/engines/nimf-m17n/org.nimf.engines.nimf-m17n-hi.gschema.xml.h:4
@@ -373,41 +350,14 @@ msgstr "'일본어 (anthy)'"
 msgid "Active engine"
 msgstr "엔진 활성화"
 
-#: ../modules/engines/nimf-anthy/org.nimf.engines.nimf-anthy.gschema.xml.h:5
 #: ../modules/engines/nimf-mozc/org.nimf.engines.nimf-mozc.gschema.xml.h:5
 msgid "Shortcuts to switch to Japanese"
 msgstr "일본어로 전환하기 위한 단축키"
 
-#: ../modules/engines/nimf-anthy/org.nimf.engines.nimf-anthy.gschema.xml.h:6
-msgid "Shortcuts to switch to Japanese (anthy)"
-msgstr "일본어로 전환하기 위한 단축키 (anthy)"
-
-#: ../modules/engines/nimf-anthy/org.nimf.engines.nimf-anthy.gschema.xml.h:7
 #: ../modules/engines/nimf-mozc/org.nimf.engines.nimf-mozc.gschema.xml.h:7
 msgid "Shortcuts from Japanese to system keyboard"
 msgstr "일본어에서 시스템 키보드로 전환하기 위한 단축키"
 
-#: ../modules/engines/nimf-anthy/org.nimf.engines.nimf-anthy.gschema.xml.h:8
-#: ../modules/engines/nimf-mozc/org.nimf.engines.nimf-mozc.gschema.xml.h:8
-msgid "Hotkey for Hiragana"
-msgstr "히라가나 단축키"
-
-#: ../modules/engines/nimf-anthy/org.nimf.engines.nimf-anthy.gschema.xml.h:9
-#: ../modules/engines/nimf-mozc/org.nimf.engines.nimf-mozc.gschema.xml.h:9
-msgid "Hotkeys for converting to Hiragana"
-msgstr "히라가나로 변환하기 위한 단축키"
-
-#: ../modules/engines/nimf-anthy/org.nimf.engines.nimf-anthy.gschema.xml.h:10
-#: ../modules/engines/nimf-mozc/org.nimf.engines.nimf-mozc.gschema.xml.h:10
-msgid "Hotkey for Katakana"
-msgstr "가타카나 단축키"
-
-#: ../modules/engines/nimf-anthy/org.nimf.engines.nimf-anthy.gschema.xml.h:11
-#: ../modules/engines/nimf-mozc/org.nimf.engines.nimf-mozc.gschema.xml.h:11
-msgid "Hotkeys for converting to Katakana"
-msgstr "가타카나로 변환하기 위한 단축키"
-
-#: ../modules/engines/nimf-anthy/org.nimf.engines.nimf-anthy.gschema.xml.h:12
 #: ../modules/engines/nimf-libhangul/org.nimf.engines.nimf-libhangul.gschema.xml.h:5
 #: ../modules/engines/nimf-m17n/org.nimf.engines.nimf-m17n.gschema.xml.h:8
 #: ../modules/engines/nimf-m17n/org.nimf.engines.nimf-m17n-hi.gschema.xml.h:8
@@ -418,14 +368,6 @@ msgstr "가타카나로 변환하기 위한 단축키"
 #: ../modules/engines/nimf-m17n/org.nimf.engines.nimf-m17n-ne.gschema.xml.h:8
 msgid "Input method"
 msgstr "입력 방법"
-
-#: ../modules/engines/nimf-anthy/org.nimf.engines.nimf-anthy.gschema.xml.h:13
-msgid "n input mode"
-msgstr "n 입력 모드"
-
-#: ../modules/engines/nimf-anthy/org.nimf.engines.nimf-anthy.gschema.xml.h:14
-msgid "Choose how you type Hiragana letter n."
-msgstr "히라가나 문자 n을 입력하는 방법을 선택하세요."
 
 #: ../modules/engines/nimf-libhangul/org.nimf.engines.nimf-libhangul.gschema.xml.h:1
 msgid "'Korean (libhangul)'"

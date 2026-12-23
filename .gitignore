@@ -91,7 +91,6 @@ test-suite.log
 test-nimf-m17n
 test-nimf-mozc
 test-nimf-libhangul
-test-nimf-anthy
 test-nimf-rime
 test-nimf-system-keyboard
 test-gtk-preedit

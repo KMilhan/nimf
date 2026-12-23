@@ -1,6 +1,3 @@
 # Fontconfig retains process-wide font caches in the GTK/Pango shutdown path.
 # Do not suppress GLib, GTK, Nimf, or allocation functions: that hides our leaks.
 leak:libfontconfig.so
-# libanthy 9100h leaks split_context memory in anthy_init_split_context when
-# anthy_set_string receives converted text, even after anthy_reset_context.
-leak:anthy_do_context_set_str

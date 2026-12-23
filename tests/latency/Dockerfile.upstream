@@ -1,6 +1,7 @@
 # Upstream hamonikr/nimf for fork-versus-upstream comparison. Layered on the Nimf latency image.
 # The pinned revision matches the 2026-11-08 archive so both records stay comparable.
 # Upstream has no Mozc engine, so this image only serves INPUT_LANGUAGE=ko.
+# The base image has no libanthy, so the build leaves out the Anthy engine of upstream.
 ARG BASE_IMAGE=nimf-latency-ubuntu:test
 FROM ${BASE_IMAGE}
 ARG UPSTREAM_REPOSITORY=https://github.com/hamonikr/nimf.git
@@ -14,7 +15,7 @@ RUN git init /opt/upstream-nimf \
 WORKDIR /opt/upstream-nimf
 ENV CFLAGS="-g -O2" CXXFLAGS="-g -O2" LDFLAGS=""
 RUN mkdir -p m4 && gtkdocize && autoreconf --force --install \
- && ./configure --prefix=/usr --enable-gtk4 --disable-gtk2 --disable-nimf-m17n \
+ && ./configure --prefix=/usr --enable-gtk4 --disable-gtk2 --disable-nimf-anthy --disable-nimf-m17n \
  && make -j8 && make install && ldconfig \
  && glib-compile-schemas /usr/share/glib-2.0/schemas && make update-gtk-im-cache \
  && printf "repository=%s\\nrevision=%s\\ncflags=%s\\n" "$UPSTREAM_REPOSITORY" "$(cat /opt/upstream-revision)" "$CFLAGS" > /opt/upstream-info

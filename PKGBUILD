@@ -9,10 +9,10 @@ url="https://github.com/hamonikr/nimf"
 license=('LGPL-3.0-or-later')
 makedepends=('base-devel' 'git' 'glib2' 'glib2-devel' 'gettext'
              'gtk3' 'gtk4' 'qt6-base' 'libibus' 'librsvg'
-             'noto-fonts-cjk' 'libhangul' 'anthy' 'librime'
+             'noto-fonts-cjk' 'libhangul' 'librime'
              'libxkbcommon' 'libxkbfile' 'wayland' 'wayland-protocols' 'gtk-doc')
 depends=('glib2' 'gtk3' 'gtk4' 'qt6-base' 'libibus'
-         'libhangul' 'anthy' 'librime' 'libxkbcommon' 'libxkbfile' 'wayland')
+         'libhangul' 'librime' 'libxkbcommon' 'libxkbfile' 'wayland')
 provides=('nimf-git')
 conflicts=('nimf-git')         
 optdepends=('brise: Rime schema repository'

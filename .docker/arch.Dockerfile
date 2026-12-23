@@ -14,7 +14,6 @@ RUN pacman -Syu --noconfirm \
     librsvg \
     noto-fonts-cjk \
     libhangul \
-    anthy \
     librime \
     libxkbcommon \
     libxkbfile \

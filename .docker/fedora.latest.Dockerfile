@@ -22,8 +22,6 @@ RUN dnf install -y \
     libxkbfile-devel \
     librsvg2-tools \
     google-noto-cjk-fonts \
-    anthy-unicode \
-    anthy-unicode-devel \
     qt6-qtbase-devel \
     qt6-qttools-devel \
     qt6-qtbase-private-devel \
