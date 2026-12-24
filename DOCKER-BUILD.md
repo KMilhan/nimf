@@ -1,6 +1,6 @@
 # Podman 기반 다중 플랫폼 패키지 빌드 가이드
 
-이 문서는 Podman을 사용하여 Nimf를 다양한 Linux 배포판용 패키지로 빌드하는 방법을 설명합니다.
+이 문서는 Podman을 사용하여 Nimfx를 다양한 Linux 배포판용 패키지로 빌드하는 방법을 설명합니다.
 
 ## 지원 플랫폼
 
@@ -57,10 +57,10 @@ mkdir -p dist
 #### Ubuntu 24.04 DEB 패키지
 ```bash
 # 이미지 빌드
-podman build -f .docker/ubuntu.2404.Dockerfile -t nimf-builder:ubuntu2404 .
+podman build -f .docker/ubuntu.2404.Dockerfile -t nimfx-builder:ubuntu2404 .
 
 # 패키지 빌드
-podman run --rm --security-opt label=disable -v $PWD/dist:/packages --entrypoint="/bin/bash" nimf-builder:ubuntu2404 -c "
+podman run --rm --security-opt label=disable -v $PWD/dist:/packages --entrypoint="/bin/bash" nimfx-builder:ubuntu2404 -c "
     cd /src
     export DEBIAN_FRONTEND=noninteractive
     debchange --newversion '1.3.8-1' --distribution unstable 'Release version 1.3.8'
@@ -73,17 +73,17 @@ podman run --rm --security-opt label=disable -v $PWD/dist:/packages --entrypoint
 #### Fedora RPM 패키지
 ```bash
 # 이미지 빌드
-podman build -f .docker/fedora.latest.Dockerfile -t nimf-builder:fedora .
+podman build -f .docker/fedora.latest.Dockerfile -t nimfx-builder:fedora .
 
 # 패키지 빌드
-podman run --rm --security-opt label=disable -v $PWD/dist:/packages --entrypoint="/bin/bash" nimf-builder:fedora -c "
+podman run --rm --security-opt label=disable -v $PWD/dist:/packages --entrypoint="/bin/bash" nimfx-builder:fedora -c "
     cd /src
     dnf install -y rpm-build rpmdevtools
     mkdir -p ~/rpmbuild/{BUILD,RPMS,SOURCES,SPECS,SRPMS}
     VERSION=1.3.8
-    tar czf ~/rpmbuild/SOURCES/nimf-\${VERSION}.tar.gz --transform 's,^,nimf-\${VERSION}/,' --exclude=dist --exclude=.git *
-    cp nimf.spec ~/rpmbuild/SPECS/
-    rpmbuild -ba ~/rpmbuild/SPECS/nimf.spec
+    tar czf ~/rpmbuild/SOURCES/nimfx-\${VERSION}.tar.gz --transform 's,^,nimfx-\${VERSION}/,' --exclude=dist --exclude=.git *
+    cp nimfx.spec ~/rpmbuild/SPECS/
+    rpmbuild -ba ~/rpmbuild/SPECS/nimfx.spec
     mkdir -p /packages/fedora.latest
     find ~/rpmbuild/RPMS -name '*.rpm' -exec cp {} /packages/fedora.latest/ \;
 "
@@ -92,10 +92,10 @@ podman run --rm --security-opt label=disable -v $PWD/dist:/packages --entrypoint
 #### Arch Linux 패키지
 ```bash
 # 이미지 빌드
-podman build -f .docker/arch.Dockerfile -t nimf-builder:arch .
+podman build -f .docker/arch.Dockerfile -t nimfx-builder:arch .
 
 # 패키지 빌드
-podman run --rm --security-opt label=disable -v $PWD/dist:/packages --entrypoint="/bin/bash" nimf-builder:arch -c "
+podman run --rm --security-opt label=disable -v $PWD/dist:/packages --entrypoint="/bin/bash" nimfx-builder:arch -c "
     cd /home/builduser/src
     pacman -Sy --noconfirm base-devel
     chown -R builduser:builduser /home/builduser/src
@@ -127,46 +127,46 @@ podman run --rm --security-opt label=disable -v $PWD/dist:/packages --entrypoint
 ```
 dist/
 ├── debian.bookworm/     # Debian Bookworm DEB 패키지들
-│   ├── nimf_1.3.8-1_amd64.deb
-│   └── nimf-i18n_1.3.8-1_amd64.deb
+│   ├── nimfx_1.3.8-1_amd64.deb
+│   └── nimfx-i18n_1.3.8-1_amd64.deb
 ├── debian.trixie/       # Debian Trixie DEB 패키지들
-│   ├── nimf_1.3.8-1_amd64.deb
-│   └── nimf-i18n_1.3.8-1_amd64.deb
+│   ├── nimfx_1.3.8-1_amd64.deb
+│   └── nimfx-i18n_1.3.8-1_amd64.deb
 ├── ubuntu.2404/         # Ubuntu 24.04 DEB 패키지들
-│   ├── nimf_1.3.8-1_amd64.deb
-│   └── nimf-i18n_1.3.8-1_amd64.deb
+│   ├── nimfx_1.3.8-1_amd64.deb
+│   └── nimfx-i18n_1.3.8-1_amd64.deb
 ├── fedora.latest/       # Fedora RPM 패키지들
-│   ├── nimf-1.3.8-1.fc40.x86_64.rpm
-│   └── nimf-1.3.8-1.fc40.src.rpm
+│   ├── nimfx-1.3.8-1.fc40.x86_64.rpm
+│   └── nimfx-1.3.8-1.fc40.src.rpm
 ├── opensuse/            # OpenSUSE RPM 패키지들
-│   └── nimf-1.3.8-1.x86_64.rpm
+│   └── nimfx-1.3.8-1.x86_64.rpm
 └── arch/                # Arch 패키지들
-    └── nimf-1.3.8-1-any.pkg.tar.zst
+    └── nimfx-1.3.8-1-any.pkg.tar.zst
 ```
 
 ## 패키지 설치
 
 ### Ubuntu/Debian
 ```bash
-sudo apt install ./dist/ubuntu.2404/nimf_*.deb
+sudo apt install ./dist/ubuntu.2404/nimfx_*.deb
 # 또는
-sudo apt install ./dist/debian.bookworm/nimf_*.deb
+sudo apt install ./dist/debian.bookworm/nimfx_*.deb
 sudo apt-get install -f  # 의존성 해결
 ```
 
 ### Fedora
 ```bash
-sudo dnf install dist/fedora.latest/nimf-*.rpm
+sudo dnf install dist/fedora.latest/nimfx-*.rpm
 ```
 
 ### OpenSUSE
 ```bash
-sudo zypper install dist/opensuse/nimf-*.rpm
+sudo zypper install dist/opensuse/nimfx-*.rpm
 ```
 
 ### Arch Linux
 ```bash
-sudo pacman -U dist/arch/nimf-*.pkg.tar.zst
+sudo pacman -U dist/arch/nimfx-*.pkg.tar.zst
 ```
 
 ## 문제 해결
@@ -214,4 +214,4 @@ ls -la dist/arch/
 
 ## 라이선스
 
-이 빌드 시스템은 Nimf 프로젝트와 동일한 라이선스를 따릅니다.
+이 빌드 시스템은 Nimfx 프로젝트와 동일한 라이선스를 따릅니다.

@@ -1,10 +1,10 @@
-nimf for Debian
+nimfx for Debian
 ===============
 
 Startup Methods
 ---------------
 
-By default, nimf starts automatically using XDG autostart when you log in to your
+By default, nimfx starts automatically using XDG autostart when you log in to your
 desktop environment. This works with GNOME, KDE, XFCE, and most other desktop
 environments.
 
@@ -15,21 +15,21 @@ processes.
 If you want to use systemd instead of XDG autostart:
 
 1. Remove or disable the XDG autostart file:
-   sudo rm /etc/xdg/autostart/nimf-autostart.desktop
-   (or move it to /etc/xdg/autostart/nimf-autostart.desktop.disabled)
+   sudo rm /etc/xdg/autostart/nimfx-autostart.desktop
+   (or move it to /etc/xdg/autostart/nimfx-autostart.desktop.disabled)
 
 2. Enable and start the systemd user service:
-   systemctl --user enable nimf.service
-   systemctl --user start nimf.service
+   systemctl --user enable nimfx.service
+   systemctl --user start nimfx.service
 
-Important: Use only ONE startup method to avoid running multiple nimf instances.
+Important: Use only ONE startup method to avoid running multiple nimfx instances.
 
 Manual Start
 ------------
 
-You can also start nimf manually:
-   nimf --no-daemon    # Run in foreground
-   nimf                # Run as daemon (background)
+You can also start nimfx manually:
+   nimfx --no-daemon    # Run in foreground
+   nimfx                # Run as daemon (background)
 
 Troubleshooting
 ---------------
@@ -37,7 +37,7 @@ Troubleshooting
 If applications crash with GSettings schema errors:
    sudo glib-compile-schemas /usr/share/glib-2.0/schemas
 
-To check if nimf is running:
-   ps aux | grep nimf
+To check if nimfx is running:
+   ps aux | grep nimfx
 
- -- Nimf Maintainers <hamonikr@gmail.com>
+ -- Nimfx Maintainers <hamonikr@gmail.com>

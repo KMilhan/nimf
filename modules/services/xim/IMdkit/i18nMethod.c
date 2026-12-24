@@ -63,14 +63,14 @@ puts set.to_a.join(",")
   "tn,to,tpi,tr,ts,tt,ug,uk,unm,ur,uz,ve,vi,wa,wae,wal,wo,xh,yi,yo,yue,yuw,"  \
   "zh,zu"
 
-extern Xi18nClient *_Xi18nFindClient (NimfXim *, CARD16);
+extern Xi18nClient *_Xi18nFindClient (NimfxXim *, CARD16);
 
 #ifndef XIM_SERVERS
 #define XIM_SERVERS "XIM_SERVERS"
 #endif
 static Atom XIM_Servers = None;
 
-static int SetXi18nSelectionOwner (NimfXim *xim, Window im_window)
+static int SetXi18nSelectionOwner (NimfxXim *xim, Window im_window)
 {
     Window root = RootWindow (xim->display, DefaultScreen (xim->display));
     Atom realtype;
@@ -83,7 +83,7 @@ static int SetXi18nSelectionOwner (NimfXim *xim, Window im_window)
     int found;
     int forse = False;
 
-    if ((atom = XInternAtom (xim->display, "@server=nimf", False)) == 0)
+    if ((atom = XInternAtom (xim->display, "@server=nimfx", False)) == 0)
         return False;
 
     xim->address.selection = atom;
@@ -161,7 +161,7 @@ static int SetXi18nSelectionOwner (NimfXim *xim, Window im_window)
     return (XGetSelectionOwner (xim->display, atom) == im_window);
 }
 
-static int DeleteXi18nAtom (NimfXim *xim)
+static int DeleteXi18nAtom (NimfxXim *xim)
 {
     Window root = RootWindow (xim->display, DefaultScreen (xim->display));
     Atom realtype;
@@ -173,7 +173,7 @@ static int DeleteXi18nAtom (NimfXim *xim)
     int i, ret;
     int found;
 
-    if ((atom = XInternAtom (xim->display, "@server=nimf", False)) == 0)
+    if ((atom = XInternAtom (xim->display, "@server=nimfx", False)) == 0)
         return False;
 
     xim->address.selection = atom;
@@ -236,7 +236,7 @@ static int DeleteXi18nAtom (NimfXim *xim)
 }
 
 static void
-ReturnSelectionNotify (NimfXim *xim, XSelectionRequestEvent *ev)
+ReturnSelectionNotify (NimfxXim *xim, XSelectionRequestEvent *ev)
 {
   XEvent event;
   const char *data = NULL;
@@ -275,8 +275,8 @@ ReturnSelectionNotify (NimfXim *xim, XSelectionRequestEvent *ev)
 }
 
 Bool
-WaitXSelectionRequest (NimfXim *xim,
-                       XEvent  *ev)
+WaitXSelectionRequest (NimfxXim *xim,
+                       XEvent   *ev)
 {
     if (((XSelectionRequestEvent *) ev)->selection == xim->address.selection)
     {
@@ -288,7 +288,7 @@ WaitXSelectionRequest (NimfXim *xim,
 }
 
 Status
-xi18n_openIM (NimfXim *xim, Window im_window)
+xi18n_openIM (NimfxXim *xim, Window im_window)
 {
   if (!SetXi18nSelectionOwner (xim, im_window))
     return False;
@@ -300,7 +300,7 @@ xi18n_openIM (NimfXim *xim, Window im_window)
   return True;
 }
 
-Status xi18n_closeIM (NimfXim *xim)
+Status xi18n_closeIM (NimfxXim *xim)
 {
     while (xim->address.clients)
         Xi18nXDisconnect (xim, xim->address.clients->connect_id);
@@ -362,7 +362,7 @@ static void EventToWireEvent (XEvent *ev, xEvent *event,
     FrameMgrFree(fm);
 }
 
-Status xi18n_forwardEvent (NimfXim *xim, XPointer xp)
+Status xi18n_forwardEvent (NimfxXim *xim, XPointer xp)
 {
     IMForwardEventStruct *call_data = (IMForwardEventStruct *)xp;
     FrameMgr fm;
@@ -429,7 +429,7 @@ Status xi18n_forwardEvent (NimfXim *xim, XPointer xp)
     return True;
 }
 
-Status xi18n_commit (NimfXim *xim, XPointer xp)
+Status xi18n_commit (NimfxXim *xim, XPointer xp)
 {
     IMCommitStruct *call_data = (IMCommitStruct *)xp;
     FrameMgr fm;
@@ -524,7 +524,7 @@ Status xi18n_commit (NimfXim *xim, XPointer xp)
     return True;
 }
 
-int nimf_xim_call_callback (NimfXim *xim, XPointer xp)
+int nimfx_xim_call_callback (NimfxXim *xim, XPointer xp)
 {
     IMProtocol *call_data = (IMProtocol *)xp;
     switch (call_data->major_code)

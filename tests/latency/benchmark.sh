@@ -10,7 +10,7 @@ trap cleanup EXIT
 for ((attempt=0; attempt<100; attempt++)); do
     kill -0 "$server"
     case "$framework" in
-        nimf|upstream) [[ -S $XDG_RUNTIME_DIR/nimf/socket ]] && break ;;
+        nimfx|upstream) [[ -S $XDG_RUNTIME_DIR/$name/socket ]] && break ;;
         ibus) ibus engine "$engine" 2>/dev/null && break ;;
         fcitx5)
             # Query the bus itself to avoid activating a competing daemon.
@@ -26,7 +26,7 @@ kill -0 "$server"
 if ((attempt == 100)); then echo 'Input framework did not become ready' >&2; exit 1; fi
 # The indicator creates its status icon three seconds after startup.
 sleep 4
-nimf-latency-driver --probe "/usr/local/bin/nimf-latency-$toolkit" \
+nimfx-latency-driver --probe "/usr/local/bin/nimfx-latency-$toolkit" \
     --language "$language" \
     --output "/results/$toolkit" --iterations "${ITERATIONS:-100}" \
     --warmup "${WARMUP:-10}" --poll-us "${POLL_US:-500}" \
@@ -40,9 +40,9 @@ preedit=あ
 ascii=a
 if [[ $language == ko ]]; then first_step='preedit-initial'; preedit=ㅎ; ascii=g; fi
 # An invisible entry still processes input. It must not pass the screen endpoint.
-if NIMF_LATENCY_HIDE_ENTRY=1 nimf-latency-driver \
+if NIMFX_LATENCY_HIDE_ENTRY=1 nimfx-latency-driver \
     --language "$language" \
-    --probe "/usr/local/bin/nimf-latency-$toolkit" --output "/results/$toolkit/negative" \
+    --probe "/usr/local/bin/nimfx-latency-$toolkit" --output "/results/$toolkit/negative" \
     --iterations 1 --warmup 0 --timeout-ms 500 \
     > "/results/$toolkit/negative.log" 2>&1; then
     echo 'FAIL: invisible input passed screen detection' >&2
@@ -53,9 +53,9 @@ grep -Fq "preedit='$preedit' text=''" "/results/$toolkit/negative.log"
 grep -Fq 'final_pixel_change=0' "/results/$toolkit/negative.log"
 echo 'PASS: semantic input without pixels is rejected'
 # Visible ASCII from a different input context must not count as engine output.
-if GTK_IM_MODULE=gtk-im-context-simple nimf-latency-driver \
+if GTK_IM_MODULE=gtk-im-context-simple nimfx-latency-driver \
     --language "$language" \
-    --probe "/usr/local/bin/nimf-latency-$toolkit" --output "/results/$toolkit/wrong-context" \
+    --probe "/usr/local/bin/nimfx-latency-$toolkit" --output "/results/$toolkit/wrong-context" \
     --iterations 1 --warmup 0 --timeout-ms 500 \
     > "/results/$toolkit/wrong-context.log" 2>&1; then
     echo 'FAIL: incorrect text passed semantic validation' >&2

@@ -61,33 +61,33 @@ assert_stderr() {
         status=1
     fi
 }
-check 0 nimf ubuntu
-assert_call nimf "-e IM_FRAMEWORK=nimf"
-assert_call nimf "-e INPUT_LANGUAGE=ja"
-assert_call nimf "-t nimf-latency-ubuntu:test"
-assert_no_call nimf "Dockerfile.frameworks"
+check 0 nimfx ubuntu
+assert_call nimfx "-e IM_FRAMEWORK=nimfx"
+assert_call nimfx "-e INPUT_LANGUAGE=ja"
+assert_call nimfx "-t nimfx-latency-ubuntu:test"
+assert_no_call nimfx "Dockerfile.frameworks"
 check 0 profile ubuntu PROFILE=1
-assert_call profile "-t nimf-latency-ubuntu:profile"
-assert_call profile "--build-arg NIMF_BUILD_PROFILING=1"
+assert_call profile "-t nimfx-latency-ubuntu:profile"
+assert_call profile "--build-arg NIMFX_BUILD_PROFILING=1"
 assert_no_call profile "Dockerfile.frameworks"
 check 0 ibus ubuntu IM_FRAMEWORK=ibus
 assert_call ibus "-e IM_FRAMEWORK=ibus"
 assert_call ibus "-f tests/latency/Dockerfile.frameworks.ubuntu"
-assert_call ibus "--build-arg BASE_IMAGE=nimf-latency-ubuntu:test"
-assert_call ibus "-t nimf-latency-ubuntu:frameworks-ibus"
+assert_call ibus "--build-arg BASE_IMAGE=nimfx-latency-ubuntu:test"
+assert_call ibus "-t nimfx-latency-ubuntu:frameworks-ibus"
 check 0 arch-fcitx5 arch IM_FRAMEWORK=fcitx5 INPUT_LANGUAGE=ko
 assert_call arch-fcitx5 "-f tests/latency/Dockerfile.frameworks.arch"
 assert_call arch-fcitx5 "--build-arg INPUT_LANGUAGE=ko"
-assert_call arch-fcitx5 "-t nimf-latency-arch:frameworks-fcitx5"
+assert_call arch-fcitx5 "-t nimfx-latency-arch:frameworks-fcitx5"
 assert_call arch-fcitx5 "-e IM_FRAMEWORK=fcitx5"
 assert_call arch-fcitx5 "-e INPUT_LANGUAGE=ko"
 check 0 upstream ubuntu IM_FRAMEWORK=upstream INPUT_LANGUAGE=ko
 assert_call upstream "-e IM_FRAMEWORK=upstream"
 assert_call upstream "-e INPUT_LANGUAGE=ko"
 assert_call upstream "-f tests/latency/Dockerfile.upstream"
-assert_call upstream "--build-arg BASE_IMAGE=nimf-latency-ubuntu:test"
+assert_call upstream "--build-arg BASE_IMAGE=nimfx-latency-ubuntu:test"
 assert_call upstream "--build-arg UPSTREAM_REVISION=b4a141aec1c833541f163da8b1beb9ab1e0c0615"
-assert_call upstream "-t nimf-latency-ubuntu:upstream"
+assert_call upstream "-t nimfx-latency-ubuntu:upstream"
 assert_no_call upstream "Dockerfile.frameworks"
 check 2 upstream-ja ubuntu IM_FRAMEWORK=upstream INPUT_LANGUAGE=ja
 assert_no_podman upstream-ja
@@ -98,7 +98,7 @@ check 2 bad-language ubuntu INPUT_LANGUAGE=en
 assert_no_podman bad-language
 check 2 profile-ibus ubuntu PROFILE=1 IM_FRAMEWORK=ibus
 assert_no_podman profile-ibus
-assert_stderr profile-ibus "Profiling supports nimf only"
+assert_stderr profile-ibus "Profiling supports nimfx only"
 check 2 profile-fcitx5 arch PROFILE=1 IM_FRAMEWORK=fcitx5
 assert_no_podman profile-fcitx5
 check 0 cpuset ubuntu CPUSET=0-3
@@ -106,7 +106,7 @@ assert_call cpuset "--cpuset-cpus 0-3"
 check 2 bad-cpuset ubuntu CPUSET=0-3,all
 assert_no_podman bad-cpuset
 assert_stderr bad-cpuset "CPUSET must list CPU numbers"
-assert_no_call nimf "--cpuset-cpus"
+assert_no_call nimfx "--cpuset-cpus"
 actual=0
 env PROFILE=1 IM_FRAMEWORK=ibus bash tests/latency/session.sh \
     > "$output/session.out" 2> "$output/session.err" || actual=$?
@@ -114,7 +114,7 @@ if [ "$actual" != 2 ]; then
     echo "FAIL: session guard expected exit 2, got $actual" >&2
     status=1
 fi
-assert_stderr session "Profiling supports nimf only"
+assert_stderr session "Profiling supports nimfx only"
 actual=0
 env IM_FRAMEWORK=upstream INPUT_LANGUAGE=ja bash tests/latency/session.sh \
     > "$output/session-upstream.out" 2> "$output/session-upstream.err" || actual=$?

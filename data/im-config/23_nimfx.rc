@@ -1,0 +1,11 @@
+if [ "$IM_CONFIG_PHASE" = 2 ]; then
+    nimfx
+fi
+
+if [ "$IM_CONFIG_PHASE" = 1 ]; then
+    XMODIFIERS="@im=nimfx"
+    GTK_IM_MODULE=nimfx
+    GTK4_IM_MODULE=nimfx
+    QT_IM_MODULE=nimfx
+    CLUTTER_IM_MODULE=xim
+fi

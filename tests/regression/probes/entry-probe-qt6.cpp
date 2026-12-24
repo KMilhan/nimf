@@ -29,7 +29,7 @@ int main(int argc, char **argv)
     QObject::connect(&entry, &QLineEdit::textChanged, [](const QString &text) {
         std::printf("text %s\n", qPrintable(text));
     });
-    entry.setWindowTitle("nimf-entry-probe");
+    entry.setWindowTitle("nimfx-entry-probe");
     entry.resize(400, 100);
     entry.show();
     return app.exec();

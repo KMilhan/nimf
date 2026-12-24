@@ -16,7 +16,7 @@ PROJECT_ROOT="$( cd "$SCRIPT_DIR/.." && pwd )"
 # 프로젝트 루트 디렉토리로 이동
 cd "$PROJECT_ROOT"
 
-echo -e "${YELLOW}NIMF 멀티 아키텍처 Podman 빌드 스크립트${NC}"
+echo -e "${YELLOW}NIMFX 멀티 아키텍처 Podman 빌드 스크립트${NC}"
 echo -e "${YELLOW}프로젝트 디렉토리: ${NC}$PROJECT_ROOT"
 
 # 함수: 사용법 출력
@@ -64,7 +64,7 @@ if [ "$ARCH" = "arm64" ] && [ "$(uname -m)" != "aarch64" ] &&
     exit 1
 fi
 
-IMAGE_NAME="nimf-test-${DOCKERFILE_NAME}"
+IMAGE_NAME="nimfx-test-${DOCKERFILE_NAME}"
 
 echo -e "\n${BLUE}=== $DOCKERFILE_NAME 환경 테스트 시작 ===${NC}"
 echo -e "${YELLOW}플랫폼: $PLATFORM${NC}"

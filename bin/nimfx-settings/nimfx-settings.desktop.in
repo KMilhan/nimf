@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Nimfx Settings
+Exec=nimfx-settings-wrapper
+Icon=nimfx-logo
+Terminal=false
+Categories=Settings;

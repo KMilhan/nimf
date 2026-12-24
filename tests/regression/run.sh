@@ -35,15 +35,15 @@ build() {
         exit 1
     fi
 }
-base=nimf-regression-$distro:base
-image=nimf-regression-$distro:test
+base=nimfx-regression-$distro:base
+image=nimfx-regression-$distro:test
 build "$base" base-build.log --pull -f ".docker/$distro.Dockerfile"
 build "$image" build.log --build-arg "BASE_IMAGE=$base" -f tests/regression/Dockerfile
 
 container=$(podman create --init --network none --cap-drop ALL \
     --security-opt no-new-privileges --shm-size 256m \
-    --env "NIMF_OPTIONAL_SUITES=$optional" \
-    "$image" bash /nimf/tests/regression/run-suites.sh "$@")
+    --env "NIMFX_OPTIONAL_SUITES=$optional" \
+    "$image" bash /nimfx/tests/regression/run-suites.sh "$@")
 # Called by the EXIT trap, including after interrupts.
 # shellcheck disable=SC2329
 cleanup() {

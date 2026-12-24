@@ -33,10 +33,10 @@ IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 #include "Xi18n.h"
 #include "FrameMgr.h"
 #include "XimFunc.h"
-#include "nimf-xim.h"
+#include "nimfx-xim.h"
 #include "i18nX.h"
 
-int _Xi18nGeometryCallback (NimfXim *xim, IMProtocol *call_data)
+int _Xi18nGeometryCallback (NimfxXim *xim, IMProtocol *call_data)
 {
     FrameMgr fm;
     extern XimFrameRec geometry_fr[];
@@ -78,7 +78,7 @@ int _Xi18nGeometryCallback (NimfXim *xim, IMProtocol *call_data)
     return True;
 }
 
-int _Xi18nPreeditStartCallback (NimfXim *xim, IMProtocol *call_data)
+int _Xi18nPreeditStartCallback (NimfxXim *xim, IMProtocol *call_data)
 {
     FrameMgr fm;
     extern XimFrameRec preedit_start_fr[];
@@ -118,7 +118,7 @@ int _Xi18nPreeditStartCallback (NimfXim *xim, IMProtocol *call_data)
     return True;
 }
 
-int _Xi18nPreeditDrawCallback (NimfXim *xim, IMProtocol *call_data)
+int _Xi18nPreeditDrawCallback (NimfxXim *xim, IMProtocol *call_data)
 {
     FrameMgr fm;
     extern XimFrameRec preedit_draw_fr[];
@@ -189,7 +189,7 @@ int _Xi18nPreeditDrawCallback (NimfXim *xim, IMProtocol *call_data)
     return True;
 }
 
-int _Xi18nPreeditCaretCallback (NimfXim *xim, IMProtocol *call_data)
+int _Xi18nPreeditCaretCallback (NimfxXim *xim, IMProtocol *call_data)
 {
     FrameMgr fm;
     extern XimFrameRec preedit_caret_fr[];
@@ -234,7 +234,7 @@ int _Xi18nPreeditCaretCallback (NimfXim *xim, IMProtocol *call_data)
     return True;
 }
 
-int _Xi18nPreeditDoneCallback (NimfXim *xim, IMProtocol *call_data)
+int _Xi18nPreeditDoneCallback (NimfxXim *xim, IMProtocol *call_data)
 {
     FrameMgr fm;
     extern XimFrameRec preedit_done_fr[];
@@ -275,7 +275,7 @@ int _Xi18nPreeditDoneCallback (NimfXim *xim, IMProtocol *call_data)
     return True;
 }
 
-int _Xi18nStatusStartCallback (NimfXim *xim, IMProtocol *call_data)
+int _Xi18nStatusStartCallback (NimfxXim *xim, IMProtocol *call_data)
 {
     FrameMgr fm;
     extern XimFrameRec status_start_fr[];
@@ -315,7 +315,7 @@ int _Xi18nStatusStartCallback (NimfXim *xim, IMProtocol *call_data)
     return True;
 }
 
-int _Xi18nStatusDrawCallback (NimfXim *xim, IMProtocol *call_data)
+int _Xi18nStatusDrawCallback (NimfxXim *xim, IMProtocol *call_data)
 {
     FrameMgr fm = (FrameMgr)0;
     extern XimFrameRec status_draw_text_fr[];
@@ -410,7 +410,7 @@ int _Xi18nStatusDrawCallback (NimfXim *xim, IMProtocol *call_data)
     return True;
 }
 
-int _Xi18nStatusDoneCallback (NimfXim *xim, IMProtocol *call_data)
+int _Xi18nStatusDoneCallback (NimfxXim *xim, IMProtocol *call_data)
 {
     FrameMgr fm;
     extern XimFrameRec status_done_fr[];
@@ -451,7 +451,7 @@ int _Xi18nStatusDoneCallback (NimfXim *xim, IMProtocol *call_data)
     return True;
 }
 
-int _Xi18nStringConversionCallback (NimfXim *xim, IMProtocol *call_data)
+int _Xi18nStringConversionCallback (NimfxXim *xim, IMProtocol *call_data)
 {
     FrameMgr fm;
     extern XimFrameRec str_conversion_fr[];

@@ -1,6 +1,6 @@
 # Input-path profiling
 
-This diagnostic locates elapsed time inside Nimf before attempting a 100 us
+This diagnostic locates elapsed time inside Nimfx before attempting a 100 us
 input-processing target. It does not change the input algorithm or IPC protocol.
 The existing screen benchmark polls every 500 us, so it cannot establish a
 100 us display target. Physical keyboard, compositor, scanout, and panel latency
@@ -20,25 +20,25 @@ REUSE_BASE=1 PROFILE=1 INPUT_LANGUAGE=ja bash tests/latency/run.sh ubuntu
 
 Omit `REUSE_BASE=1` to build fresh dependencies. `PROFILE=1` selects
 `--enable-profiling`; normal builds compile out all scopes and the collector.
-Profiling images use the separate `nimf-latency-<distro>:profile` tag.
+Profiling images use the separate `nimfx-latency-<distro>:profile` tag.
 Set `PROFILE_CPU=1` to also record thread CPU time. This costs more than wall
 timestamps alone. `ITERATIONS`, `WARMUP`, and `TOOLKIT` retain their existing
-latency-runner meanings. Profiling is Nimf only. `PROFILE=1` with another
+latency-runner meanings. Profiling is Nimfx only. `PROFILE=1` with another
 `IM_FRAMEWORK` fails before the runner builds an image, and the container session
 rejects the same combination.
 
 For a custom isolated session, build with `--enable-profiling` and set
-`NIMF_PROFILE_DIR` to an existing writable directory before starting Nimf and
+`NIMFX_PROFILE_DIR` to an existing writable directory before starting Nimfx and
 its clients. Each thread creates a separate file with mode 0600 and refuses to
-overwrite an existing file. `NIMF_PROFILE_CPU=1` enables CPU clocks.
+overwrite an existing file. `NIMFX_PROFILE_CPU=1` enables CPU clocks.
 The default buffer holds 65,536 spans per thread, about 3 MiB on x86-64.
-`NIMF_PROFILE_CAPACITY` accepts 256 through 1,048,576 spans.
+`NIMFX_PROFILE_CAPACITY` accepts 256 through 1,048,576 spans.
 
 ## Outputs
 
 Each toolkit result directory includes:
 
-- `profile/nimf-<pid>-<thread>.csv`: bounded raw spans with completion metadata.
+- `profile/nimfx-<pid>-<thread>.csv`: bounded raw spans with completion metadata.
 - `profile-keys.csv`: paired client/server durations for each accepted key press.
 - `profile-summary.json`: per-phase, step, role, span, and message distributions.
 - `profile.md`: measured-key timings and hotspots sorted by total exclusive wall time.
@@ -68,12 +68,12 @@ No key values, input strings, surrounding text, or object pointers are recorded.
 
 | Span | Measured work |
 |---|---|
-| `client.filter` | `nimf_im_filter_event`, including its lock and synchronous request |
+| `client.filter` | `nimfx_im_filter_event`, including its lock and synchronous request |
 | `client.lock` | Acquisition of the client transport lock |
 | `client.request` | Send and wait for a client request |
 | `client.dispatch` | Callback delivery to the toolkit and reply acknowledgement |
-| `client.state` | Copying a received preedit string and attributes into `NimfIM` |
-| `client.signal` | `NimfIM` signal emission, including toolkit and application handlers |
+| `client.state` | Copying a received preedit string and attributes into `NimfxIM` |
+| `client.signal` | `NimfxIM` signal emission, including toolkit and application handlers |
 | `gtk.preedit` | GTK module conversion of the preedit to a Pango attribute list |
 | `gtk.cursor` | GTK module conversion of the cursor area to root coordinates |
 | `server.filter` | Shortcut dispatch and language-engine filtering |
@@ -86,7 +86,7 @@ No key values, input strings, surrounding text, or object pointers are recorded.
 
 `detail` identifies message type for transport/request/dispatch spans, and
 press (0) or release (1) for filter spans. Message numbers are defined in
-`libnimf/nimf-message-private.h`: for example, filter/reply are 5/6,
+`libnimfx/nimfx-message-private.h`: for example, filter/reply are 5/6,
 preedit-start/reply 19/20, preedit-changed/reply 23/24, and commit/reply 25/26.
 No message contents are captured.
 

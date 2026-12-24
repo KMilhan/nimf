@@ -40,15 +40,15 @@ IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 #include <X11/Xproto.h>
 #undef NEED_EVENTS
 
-#include "nimf-xim.h"
+#include "nimfx-xim.h"
 
-Bool WaitXSelectionRequest (NimfXim *xim, XEvent *ev);
-int  nimf_xim_call_callback (NimfXim *, XPointer);
+Bool WaitXSelectionRequest (NimfxXim *xim, XEvent *ev);
+int  nimfx_xim_call_callback (NimfxXim *, XPointer);
 
-Status xi18n_openIM (NimfXim *, Window);
-Status xi18n_closeIM (NimfXim *);
-Status xi18n_forwardEvent (NimfXim *, XPointer);
-Status xi18n_commit (NimfXim *, XPointer);
-int    xi18n_syncXlib (NimfXim *, XPointer);
+Status xi18n_openIM (NimfxXim *, Window);
+Status xi18n_closeIM (NimfxXim *);
+Status xi18n_forwardEvent (NimfxXim *, XPointer);
+Status xi18n_commit (NimfxXim *, XPointer);
+int    xi18n_syncXlib (NimfxXim *, XPointer);
 
 #endif /* I18N_METHOD_H */

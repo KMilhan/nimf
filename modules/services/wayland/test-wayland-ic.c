@@ -1,14 +1,14 @@
 /* -*- Mode: C; indent-tabs-mode: nil; c-basic-offset: 2; tab-width: 2 -*- */
 /*
  * test-wayland-ic.c
- * This file is part of Nimf.
+ * This file is part of Nimfx.
  *
- * Nimf is free software: you can redistribute it and/or modify it
+ * Nimfx is free software: you can redistribute it and/or modify it
  * under the terms of the GNU Lesser General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
  *
- * Nimf is distributed in the hope that it will be useful, but
+ * Nimfx is distributed in the hope that it will be useful, but
  * WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
  * See the GNU Lesser General Public License for more details.
@@ -18,15 +18,15 @@
  */
 
 #include <string.h>
-#include "nimf-wayland-helpers.h"
+#include "nimfx-wayland-helpers.h"
 
 #ifdef HAVE_WAYLAND_SERVER_TESTS
 #include <fcntl.h>
 #include <glib/gstdio.h>
 #include <unistd.h>
 #include <wayland-server.h>
-#include "nimf-module-private.h"
-#include "nimf-server-private.h"
+#include "nimfx-module-private.h"
+#include "nimfx-server-private.h"
 #include "input-method-unstable-v1-server-protocol.h"
 #include "input-method-unstable-v2-server-protocol.h"
 #include "virtual-keyboard-unstable-v1-server-protocol.h"
@@ -73,43 +73,43 @@ test_v2_surrounding_and_delete (void)
   uint32_t after = 0;
 
   /* Valid UTF-8 cursor boundaries: 0, 1, 4, 8, 9 */
-  g_assert_true (nimf_wayland_surrounding_is_valid (text, 0));
-  g_assert_true (nimf_wayland_surrounding_is_valid (text, 1));
-  g_assert_true (nimf_wayland_surrounding_is_valid (text, 4));
-  g_assert_true (nimf_wayland_surrounding_is_valid (text, 8));
-  g_assert_true (nimf_wayland_surrounding_is_valid (text, 9));
+  g_assert_true (nimfx_wayland_surrounding_is_valid (text, 0));
+  g_assert_true (nimfx_wayland_surrounding_is_valid (text, 1));
+  g_assert_true (nimfx_wayland_surrounding_is_valid (text, 4));
+  g_assert_true (nimfx_wayland_surrounding_is_valid (text, 8));
+  g_assert_true (nimfx_wayland_surrounding_is_valid (text, 9));
 
   /* Mid-character byte offsets and out-of-bounds must be rejected. */
-  g_assert_false (nimf_wayland_surrounding_is_valid (text, 2));
-  g_assert_false (nimf_wayland_surrounding_is_valid (text, 5));
-  g_assert_false (nimf_wayland_surrounding_is_valid (text, 10));
-  g_assert_false (nimf_wayland_surrounding_is_valid (NULL, 0));
+  g_assert_false (nimfx_wayland_surrounding_is_valid (text, 2));
+  g_assert_false (nimfx_wayland_surrounding_is_valid (text, 5));
+  g_assert_false (nimfx_wayland_surrounding_is_valid (text, 10));
+  g_assert_false (nimfx_wayland_surrounding_is_valid (NULL, 0));
 
   /* Cursor at char 2 (byte 4, right after "a한"): delete 1 char before and 1 after. */
-  g_assert_true (nimf_wayland_v2_delete_lengths (text, 4, -1, 2, &before, &after));
+  g_assert_true (nimfx_wayland_v2_delete_lengths (text, 4, -1, 2, &before, &after));
   g_assert_cmpuint (before, ==, 3);
   g_assert_cmpuint (after, ==, 4);
 
   /* Delete strictly before cursor (offset -2, n_chars 2 -> "a한" = 4 bytes). */
-  g_assert_true (nimf_wayland_v2_delete_lengths (text, 4, -2, 2, &before, &after));
+  g_assert_true (nimfx_wayland_v2_delete_lengths (text, 4, -2, 2, &before, &after));
   g_assert_cmpuint (before, ==, 4);
   g_assert_cmpuint (after, ==, 0);
 
   /* Disjoint ranges that do not touch the cursor are rejected by v2 semantics. */
-  g_assert_false (nimf_wayland_v2_delete_lengths (text, 4, 1, 1, &before, &after));
-  g_assert_false (nimf_wayland_v2_delete_lengths (text, 4, -2, 1, &before, &after));
-  g_assert_false (nimf_wayland_v2_delete_lengths (text, 4, -3, 3, &before, &after));
+  g_assert_false (nimfx_wayland_v2_delete_lengths (text, 4, 1, 1, &before, &after));
+  g_assert_false (nimfx_wayland_v2_delete_lengths (text, 4, -2, 1, &before, &after));
+  g_assert_false (nimfx_wayland_v2_delete_lengths (text, 4, -3, 3, &before, &after));
 }
 
 static void
 test_xkb_locked_modifiers (void)
 {
-  struct xkb_context *ctx;
-  struct xkb_keymap  *keymap;
-  struct xkb_state   *state;
-  NimfWaylandModMasks masks;
-  xkb_mod_mask_t      locked;
-  NimfModifierType    mods;
+  struct xkb_context  *ctx;
+  struct xkb_keymap   *keymap;
+  struct xkb_state    *state;
+  NimfxWaylandModMasks masks;
+  xkb_mod_mask_t       locked;
+  NimfxModifierType    mods;
 
   ctx = xkb_context_new (XKB_CONTEXT_NO_FLAGS);
   g_assert_nonnull (ctx);
@@ -120,7 +120,7 @@ test_xkb_locked_modifiers (void)
   state = xkb_state_new (keymap);
   g_assert_nonnull (state);
 
-  nimf_wayland_mod_masks_init (&masks, keymap);
+  nimfx_wayland_mod_masks_init (&masks, keymap);
   g_assert_cmpuint (masks.lock_mask, !=, 0);
   g_assert_cmpuint (masks.mod2_mask, !=, 0);
 
@@ -141,19 +141,19 @@ test_xkb_locked_modifiers (void)
   locked = masks.lock_mask | masks.mod2_mask;
   xkb_state_update_mask (state, masks.shift_mask, masks.control_mask, locked,
                          0, 0, 0);
-  mods = nimf_wayland_modifiers_from_xkb_state (state, &masks);
-  g_assert_true ((mods & NIMF_SHIFT_MASK) != 0);
-  g_assert_true ((mods & NIMF_CONTROL_MASK) != 0);
-  g_assert_true ((mods & NIMF_LOCK_MASK) != 0);
-  g_assert_true ((mods & NIMF_MOD2_MASK) != 0);
+  mods = nimfx_wayland_modifiers_from_xkb_state (state, &masks);
+  g_assert_true ((mods & NIMFX_SHIFT_MASK) != 0);
+  g_assert_true ((mods & NIMFX_CONTROL_MASK) != 0);
+  g_assert_true ((mods & NIMFX_LOCK_MASK) != 0);
+  g_assert_true ((mods & NIMFX_MOD2_MASK) != 0);
 
   xkb_state_update_mask (state, 0, 0, masks.lock_mask, 0, 0, 0);
-  mods = nimf_wayland_modifiers_from_xkb_state (state, &masks);
-  g_assert_cmpuint (mods, ==, NIMF_LOCK_MASK);
+  mods = nimfx_wayland_modifiers_from_xkb_state (state, &masks);
+  g_assert_cmpuint (mods, ==, NIMFX_LOCK_MASK);
 
   xkb_state_update_mask (state, 0, 0, masks.mod2_mask, 0, 0, 0);
-  mods = nimf_wayland_modifiers_from_xkb_state (state, &masks);
-  g_assert_cmpuint (mods, ==, NIMF_MOD2_MASK);
+  mods = nimfx_wayland_modifiers_from_xkb_state (state, &masks);
+  g_assert_cmpuint (mods, ==, NIMFX_MOD2_MASK);
 
   xkb_state_unref (state);
   xkb_keymap_unref (keymap);
@@ -326,7 +326,7 @@ mock_open_keymap (uint32_t *size)
                                                           XKB_KEYMAP_COMPILE_NO_FLAGS);
   char *keymap_str = xkb_keymap_get_as_string (keymap, XKB_KEYMAP_FORMAT_TEXT_V1);
   size_t len = strlen (keymap_str) + 1;
-  gchar *tmpl = g_build_filename (g_get_tmp_dir (), "nimf-wl-keymap-XXXXXX", NULL);
+  gchar *tmpl = g_build_filename (g_get_tmp_dir (), "nimfx-wl-keymap-XXXXXX", NULL);
   int fd = g_mkstemp (tmpl);
 
   g_assert_cmpint (fd, >=, 0);
@@ -591,63 +591,63 @@ serve_v2 (gpointer data)
 /* Composes one jamo per "z" like a Hangul engine and leaves other keys alone. */
 typedef struct
 {
-  NimfEngine parent_instance;
-  gboolean   composing;
-  gboolean   consume_releases;
+  NimfxEngine parent_instance;
+  gboolean    composing;
+  gboolean    consume_releases;
 } TestEngine;
 
 typedef struct
 {
-  NimfEngineClass parent_class;
+  NimfxEngineClass parent_class;
 } TestEngineClass;
 
 static GType test_engine_get_type (void);
-G_DEFINE_TYPE (TestEngine, test_engine, NIMF_TYPE_ENGINE)
+G_DEFINE_TYPE (TestEngine, test_engine, NIMFX_TYPE_ENGINE)
 
 #define TEST_KEY_BACKSPACE 14
 #define TEST_KEY_ENTER     28
 #define TEST_KEY_Z         44
 
 static void
-test_engine_set_composing (TestEngine    *self,
-                           NimfServiceIC *ic,
-                           gboolean       composing)
+test_engine_set_composing (TestEngine     *self,
+                           NimfxServiceIC *ic,
+                           gboolean        composing)
 {
-  NimfPreeditAttr *attrs[] = { NULL };
+  NimfxPreeditAttr *attrs[] = { NULL };
 
   self->composing = composing;
-  nimf_engine_emit_preedit_changed (NIMF_ENGINE (self), ic,
-                                    composing ? "ㅋ" : "", attrs,
-                                    composing ? 1 : 0);
+  nimfx_engine_emit_preedit_changed (NIMFX_ENGINE (self), ic,
+                                     composing ? "ㅋ" : "", attrs,
+                                     composing ? 1 : 0);
 }
 
 static void
-test_engine_reset (NimfEngine    *engine,
-                   NimfServiceIC *ic)
+test_engine_reset (NimfxEngine    *engine,
+                   NimfxServiceIC *ic)
 {
   TestEngine *self = (TestEngine *) engine;
 
   if (!self->composing)
     return;
 
-  nimf_engine_emit_commit (engine, ic, "ㅋ");
+  nimfx_engine_emit_commit (engine, ic, "ㅋ");
   test_engine_set_composing (self, ic, FALSE);
 }
 
 static gboolean
-test_engine_filter_event (NimfEngine    *engine,
-                          NimfServiceIC *ic,
-                          NimfEvent     *event)
+test_engine_filter_event (NimfxEngine    *engine,
+                          NimfxServiceIC *ic,
+                          NimfxEvent     *event)
 {
   TestEngine *self = (TestEngine *) engine;
 
-  if (event->key.type == NIMF_EVENT_KEY_RELEASE)
+  if (event->key.type == NIMFX_EVENT_KEY_RELEASE)
     return self->consume_releases;
 
   if (event->key.hardware_keycode == TEST_KEY_Z + 8)
   {
     if (self->composing)
-      nimf_engine_emit_commit (engine, ic, "ㅋ");
+      nimfx_engine_emit_commit (engine, ic, "ㅋ");
     test_engine_set_composing (self, ic, TRUE);
     return TRUE;
   }
@@ -664,9 +664,9 @@ test_engine_filter_event (NimfEngine    *engine,
 
 /* The default value of the default-engine setting. */
 static const gchar *
-test_engine_get_id (G_GNUC_UNUSED NimfEngine *engine)
+test_engine_get_id (G_GNUC_UNUSED NimfxEngine *engine)
 {
-  return "nimf-system-keyboard";
+  return "nimfx-system-keyboard";
 }
 
 static void
@@ -677,7 +677,7 @@ test_engine_init (G_GNUC_UNUSED TestEngine *self)
 static void
 test_engine_class_init (TestEngineClass *klass)
 {
-  NimfEngineClass *engine_class = NIMF_ENGINE_CLASS (klass);
+  NimfxEngineClass *engine_class = NIMFX_ENGINE_CLASS (klass);
 
   engine_class->filter_event  = test_engine_filter_event;
   engine_class->reset         = test_engine_reset;
@@ -692,8 +692,8 @@ static struct
   gboolean          started;
   gchar            *runtime_dir;
   gchar            *schema_dir;
-  NimfServer       *server;
-  NimfService      *service;
+  NimfxServer      *server;
+  NimfxService     *service;
   TestEngine       *engine;
   MockV2Compositor  comp;
   GThread          *thread;
@@ -826,14 +826,14 @@ v2_session_start (void)
   if (v2.started)
     return TRUE;
 
-  if (!g_file_test (NIMF_WAYLAND_MODULE_PATH, G_FILE_TEST_EXISTS))
+  if (!g_file_test (NIMFX_WAYLAND_MODULE_PATH, G_FILE_TEST_EXISTS))
   {
-    g_test_skip ("libnimf-wayland.so not built yet");
+    g_test_skip ("libnimfx-wayland.so not built yet");
     return FALSE;
   }
 
   v2.started = TRUE;
-  v2.runtime_dir = g_dir_make_tmp ("nimf-wl-v2-test-XXXXXX", NULL);
+  v2.runtime_dir = g_dir_make_tmp ("nimfx-wl-v2-test-XXXXXX", NULL);
   g_assert_nonnull (v2.runtime_dir);
   v2.schema_dir = g_build_filename (v2.runtime_dir, "schemas", NULL);
   g_assert_cmpint (g_mkdir_with_parents (v2.schema_dir, 0700), ==, 0);
@@ -841,7 +841,7 @@ v2_session_start (void)
   gchar *compile_argv[] = {
     "glib-compile-schemas",
     "--targetdir", v2.schema_dir,
-    LIBNIMF_SCHEMA_SRCDIR,
+    LIBNIMFX_SCHEMA_SRCDIR,
     NULL
   };
   gint exit_status = 0;
@@ -854,7 +854,7 @@ v2_session_start (void)
   g_setenv ("XDG_RUNTIME_DIR", v2.runtime_dir, TRUE);
   g_setenv ("XDG_SESSION_TYPE", "wayland", TRUE);
 
-  v2.server = g_object_new (NIMF_TYPE_SERVER, NULL);
+  v2.server = g_object_new (NIMFX_TYPE_SERVER, NULL);
   g_assert_nonnull (v2.server);
   v2.engine = g_object_new (test_engine_get_type (), NULL);
   v2.server->priv->engines = g_list_append (v2.server->priv->engines, v2.engine);
@@ -877,12 +877,12 @@ v2_session_start (void)
 
   v2.thread = g_thread_new ("mock-wl-v2", serve_v2, &v2.comp);
 
-  NimfModule *module = nimf_module_new (NIMF_WAYLAND_MODULE_PATH);
+  NimfxModule *module = nimfx_module_new (NIMFX_WAYLAND_MODULE_PATH);
   g_assert_true (g_type_module_use (G_TYPE_MODULE (module)));
 
   v2.service = g_object_new (module->type, NULL);
-  g_assert_true (nimf_service_start (v2.service));
-  g_assert_true (nimf_service_is_active (v2.service));
+  g_assert_true (nimfx_service_start (v2.service));
+  g_assert_true (nimfx_service_is_active (v2.service));
 
   return TRUE;
 }
@@ -893,8 +893,8 @@ v2_session_stop (void)
   if (!v2.started)
     return;
 
-  nimf_service_stop (v2.service);
-  g_assert_false (nimf_service_is_active (v2.service));
+  nimfx_service_stop (v2.service);
+  g_assert_false (nimfx_service_is_active (v2.service));
   g_object_unref (v2.service);
   g_object_unref (v2.server);
 
@@ -1110,10 +1110,10 @@ v1_test_begin (void)
 
   if (g_atomic_int_get (&v2.comp.got_keyboard) == 0)
   {
-    nimf_service_stop (v2.service);
+    nimfx_service_stop (v2.service);
     on_compositor (switch_to_v1);
     pump (50);
-    g_assert_true (nimf_service_start (v2.service));
+    g_assert_true (nimfx_service_start (v2.service));
     for (gint i = 0; i < 400 && g_atomic_int_get (&v2.comp.got_keyboard) == 0; i++)
       pump (5);
   }

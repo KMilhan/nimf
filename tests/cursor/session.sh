@@ -1,5 +1,5 @@
 #!/bin/bash
-# Runs inside a benchmark image. The GTK3 and GTK4 Nimf modules must report a
+# Runs inside a benchmark image. The GTK3 and GTK4 Nimfx modules must report a
 # fresh cursor location when the application window moves, even if the
 # application reports the same area. The module log shows how many reports each
 # toolkit sent.
@@ -7,29 +7,29 @@ set -euo pipefail
 export LANG=C.UTF-8 GDK_BACKEND=x11 NO_AT_BRIDGE=1 GTK_A11Y=none
 result=/results
 mkdir -p "$result"
-export XDG_RUNTIME_DIR=$(mktemp -d /tmp/nimf-cursor-runtime-XXXXXX)
-export XDG_CONFIG_HOME=$(mktemp -d /tmp/nimf-cursor-config-XXXXXX)
+export XDG_RUNTIME_DIR=$(mktemp -d /tmp/nimfx-cursor-runtime-XXXXXX)
+export XDG_CONFIG_HOME=$(mktemp -d /tmp/nimfx-cursor-config-XXXXXX)
 chmod 700 "$XDG_RUNTIME_DIR" "$XDG_CONFIG_HOME"
 
 run_inner ()
 {
-    export GTK_IM_MODULE=nimf
-    gsettings set org.nimf setup-environment-variables false
+    export GTK_IM_MODULE=nimfx
+    gsettings set org.nimfx setup-environment-variables false
     for candidate in rime libhangul mozc; do
         active=false
         if [[ $candidate == libhangul ]]; then active=true; fi
-        gsettings set "org.nimf.engines.nimf-$candidate" active-engine "$active"
+        gsettings set "org.nimfx.engines.nimfx-$candidate" active-engine "$active"
     done
-    gsettings set org.nimf.engines default-engine nimf-libhangul
+    gsettings set org.nimfx.engines default-engine nimfx-libhangul
 
-    nimf --no-daemon > "$result/nimf.log" 2>&1 &
+    nimfx --no-daemon > "$result/nimfx.log" 2>&1 &
     daemon=$!
     for ((attempt = 0; attempt < 100; attempt++)); do
-        [[ -S $XDG_RUNTIME_DIR/nimf/socket ]] && break
+        [[ -S $XDG_RUNTIME_DIR/nimfx/socket ]] && break
         sleep 0.1
     done
     if ((attempt == 100)); then
-        echo "Nimf did not become ready" >&2
+        echo "Nimfx did not become ready" >&2
         kill "$daemon" 2>/dev/null || true
         exit 1
     fi
@@ -68,9 +68,9 @@ dbus-run-session -- bash /tmp/session.sh --inner
 # One report before the move and one after it is the correct result.
 status=0
 for toolkit in gtk3 gtk4; do
-    count=$(grep -c "send: NIMF_MESSAGE_SET_CURSOR_LOCATION" "$result/$toolkit-app.log" || true)
+    count=$(grep -c "send: NIMFX_MESSAGE_SET_CURSOR_LOCATION" "$result/$toolkit-app.log" || true)
     printf "%s_set_cursor_location_messages=%s\n" "$toolkit" "$count" >> "$result/summary.txt"
-    grep "NIMF_MESSAGE_SET_CURSOR_LOCATION" "$result/$toolkit-app.log" >> "$result/summary.txt" || true
+    grep "NIMFX_MESSAGE_SET_CURSOR_LOCATION" "$result/$toolkit-app.log" >> "$result/summary.txt" || true
     if [[ $count == 2 ]]; then
         echo "PASS: $toolkit reports a fresh cursor location after a move"
     else

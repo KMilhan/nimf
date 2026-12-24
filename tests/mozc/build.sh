@@ -7,14 +7,14 @@ mkdir -p m4
 gtkdocize
 autoreconf --force --install
 profile_option=--disable-profiling
-if [[ ${NIMF_BUILD_PROFILING:-0} == 1 ]]; then profile_option=--enable-profiling; fi
+if [[ ${NIMFX_BUILD_PROFILING:-0} == 1 ]]; then profile_option=--enable-profiling; fi
 ./configure --prefix=/usr --enable-gtk4 "$profile_option"
 make -j8
 if ! make check; then
-    cat libnimf/test-suite.log modules/*/*/test-suite.log 2>/dev/null || true
+    cat libnimfx/test-suite.log modules/*/*/test-suite.log 2>/dev/null || true
     exit 1
 fi
-if [[ ${NIMF_BUILD_PROFILING:-0} == 1 ]]; then
+if [[ ${NIMFX_BUILD_PROFILING:-0} == 1 ]]; then
     bash tests/profile/check.sh
 fi
 make install
@@ -27,18 +27,18 @@ read -r -a cflags <<< "${CFLAGS:-}"
 read -r -a cxxflags <<< "${CXXFLAGS:-}"
 read -r -a ldflags <<< "${LDFLAGS:-}"
 read -r -a flags <<< "$(pkg-config --cflags --libs gio-unix-2.0)"
-"${CC:-cc}" "${cflags[@]}" -Wall -Wextra -Ilibnimf -Imodules/engines/nimf-mozc tests/mozc/helper-probe.c \
-    modules/engines/nimf-mozc/nimf-mozc-helper.c \
-    modules/engines/nimf-mozc/nimf-mozc-sexp.c \
-    -o /usr/local/bin/nimf-helper-probe "${flags[@]}" "${ldflags[@]}"
+"${CC:-cc}" "${cflags[@]}" -Wall -Wextra -Ilibnimfx -Imodules/engines/nimfx-mozc tests/mozc/helper-probe.c \
+    modules/engines/nimfx-mozc/nimfx-mozc-helper.c \
+    modules/engines/nimfx-mozc/nimfx-mozc-sexp.c \
+    -o /usr/local/bin/nimfx-helper-probe "${flags[@]}" "${ldflags[@]}"
 
 for version in 3 4; do
     package=gtk+-3.0
     if [[ $version == 4 ]]; then package=gtk4; fi
     read -r -a flags <<< "$(pkg-config --cflags --libs "$package")"
-    "${CC:-cc}" "${cflags[@]}" -Wall -Wextra tests/mozc/gtk-probe.c -o /usr/local/bin/nimf-gtk$version-probe "${flags[@]}" "${ldflags[@]}"
+    "${CC:-cc}" "${cflags[@]}" -Wall -Wextra tests/mozc/gtk-probe.c -o /usr/local/bin/nimfx-gtk$version-probe "${flags[@]}" "${ldflags[@]}"
 done
 read -r -a flags <<< "$(pkg-config --cflags --libs Qt6Widgets)"
-"${CXX:-c++}" "${cxxflags[@]}" -Wall -Wextra -fPIC tests/mozc/qt-probe.cpp -o /usr/local/bin/nimf-qt6-probe "${flags[@]}" "${ldflags[@]}"
+"${CXX:-c++}" "${cxxflags[@]}" -Wall -Wextra -fPIC tests/mozc/qt-probe.cpp -o /usr/local/bin/nimfx-qt6-probe "${flags[@]}" "${ldflags[@]}"
 if ! id tester >/dev/null 2>&1; then useradd --create-home tester; fi
 install -d -o tester -g tester /results

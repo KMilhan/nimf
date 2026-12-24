@@ -1,36 +1,36 @@
-DOC_MODULE = nimf
+DOC_MODULE = nimfx
 
 DOC_MAIN_SGML_FILE = $(DOC_MODULE)-docs.xml
 
 DOC_SOURCE_DIR = \
-	$(top_srcdir)/libnimf \
+	$(top_srcdir)/libnimfx \
 	$(top_srcdir)/bin
 
-MKDB_OPTIONS = --xml-mode --output-format=xml --name-space=nimf
+MKDB_OPTIONS = --xml-mode --output-format=xml --name-space=nimfx
 
 SCAN_OPTIONS = --rebuild-types
 
 HFILE_GLOB = \
-	$(top_srcdir)/libnimf/*.h \
-	$(top_builddir)/libnimf/*.h
+	$(top_srcdir)/libnimfx/*.h \
+	$(top_builddir)/libnimfx/*.h
 
 CFILE_GLOB = \
-	$(top_srcdir)/libnimf/*.c \
-	$(top_srcdir)/bin/nimf/nimf.c \
-	$(top_srcdir)/bin/nimf-settings/nimf-settings.c
+	$(top_srcdir)/libnimfx/*.c \
+	$(top_srcdir)/bin/nimfx/nimfx.c \
+	$(top_srcdir)/bin/nimfx-settings/nimfx-settings.c
 
 IGNORE_HFILES = \
-	nimf-enum-types-private.h \
-	nimf-marshalers-private.h \
-	nimf-message-enum-types-private.h \
-	nimf-message-private.h \
-	nimf-module-private.h \
-	nimf-profile-private.h \
-	nimf-server-private.h \
-	nimf-utils-private.h \
-	nimf-xkb-private.h
+	nimfx-enum-types-private.h \
+	nimfx-marshalers-private.h \
+	nimfx-message-enum-types-private.h \
+	nimfx-message-private.h \
+	nimfx-module-private.h \
+	nimfx-profile-private.h \
+	nimfx-server-private.h \
+	nimfx-utils-private.h \
+	nimfx-xkb-private.h
 
-GTKDOC_LIBS = $(top_builddir)/libnimf/libnimf.la
+GTKDOC_LIBS = $(top_builddir)/libnimfx/libnimfx.la
 
 include $(top_srcdir)/gtk-doc.make
 

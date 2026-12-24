@@ -24,11 +24,11 @@ RPMS_DIR="${BUILD_DIR}/RPMS"
 DEBS_DIR="${BUILD_DIR}/DEBS"
 ARCH_DIR="${BUILD_DIR}/ARCH"
 SOURCES_DIR="${BUILD_DIR}/SOURCES"
-NIMF_SRC="${PROJECT_ROOT}"
+NIMFX_SRC="${PROJECT_ROOT}"
 
 # Function to build RPM package
 build_rpm() {
-    SPEC_FILE="${PROJECT_ROOT}/nimf.spec"
+    SPEC_FILE="${PROJECT_ROOT}/nimfx.spec"
     SPECS_DIR="${BUILD_DIR}/SPECS"
 
     # Create required directories
@@ -50,19 +50,19 @@ build_rpm() {
 
     # Prepare sources
     cd "${SOURCES_DIR}"
-    if [ -d "nimf" ]; then
-        rm -rf nimf
+    if [ -d "nimfx" ]; then
+        rm -rf nimfx
     fi
-    mkdir nimf
+    mkdir nimfx
     # Copy all contents except the build directory
-    cp -r ${NIMF_SRC}/!(build) nimf/
-    tar -czf nimf-1.3.8.tar.gz -C "${SOURCES_DIR}" nimf
+    cp -r ${NIMFX_SRC}/!(build) nimfx/
+    tar -czf nimfx-1.3.8.tar.gz -C "${SOURCES_DIR}" nimfx
 
     # Return to the project root directory
     cd "${PROJECT_ROOT}"
 
     # Build the RPM
-    rpmbuild --define "_topdir ${BUILD_DIR}" -ba "${SPECS_DIR}/nimf.spec"
+    rpmbuild --define "_topdir ${BUILD_DIR}" -ba "${SPECS_DIR}/nimfx.spec"
 
     # Output the location of the built RPMs
     echo "RPMs have been built and are located in: ${RPMS_DIR}"
@@ -81,15 +81,15 @@ build_deb() {
 
     # Prepare sources
     cd "${BUILD_DIR}"
-    if [ -d "nimf" ]; then
-        rm -rf nimf
+    if [ -d "nimfx" ]; then
+        rm -rf nimfx
     fi
-    mkdir nimf
+    mkdir nimfx
     # Copy all contents except the build directory
-    cp -r ${NIMF_SRC}/!(build) nimf/
+    cp -r ${NIMFX_SRC}/!(build) nimfx/
 
     # Build the DEB package
-    cd nimf
+    cd nimfx
     debuild -us -uc
 
     # Move DEB files to DEBS_DIR
@@ -114,15 +114,15 @@ build_arch() {
 
     # Prepare sources
     cd "${BUILD_DIR}"
-    if [ -d "nimf" ]; then
-        rm -rf nimf
+    if [ -d "nimfx" ]; then
+        rm -rf nimfx
     fi
-    mkdir nimf
+    mkdir nimfx
     # Copy all contents except the build directory
-    cp -r ${NIMF_SRC}/!(build) nimf/
+    cp -r ${NIMFX_SRC}/!(build) nimfx/
 
     # Build the Arch package
-    cd nimf
+    cd nimfx
     makepkg -si
 
     # Move package files to ARCH_DIR

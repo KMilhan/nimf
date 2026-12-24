@@ -36,21 +36,21 @@ IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 #include "Xi18n.h"
 #include "FrameMgr.h"
 #include "XimFunc.h"
-#include "nimf-xim.h"
+#include "nimfx-xim.h"
 #include "i18nX.h"
 
-Xi18nClient *_Xi18nFindClient (NimfXim *, CARD16);
+Xi18nClient *_Xi18nFindClient (NimfxXim *, CARD16);
 void _Xi18nInitOffsetCache (Xi18nOffsetCache *);
 
 int
-_Xi18nNeedSwap (NimfXim *xim, CARD16 connect_id)
+_Xi18nNeedSwap (NimfxXim *xim, CARD16 connect_id)
 {
     Xi18nClient *client = _Xi18nFindClient (xim, connect_id);
 
     return client && (client->byte_order != xim->byte_order);
 }
 
-Xi18nClient *_Xi18nNewClient (NimfXim *xim)
+Xi18nClient *_Xi18nNewClient (NimfxXim *xim)
 {
     static CARD16 connect_id = 0;
     int new_connect_id;
@@ -81,7 +81,7 @@ Xi18nClient *_Xi18nNewClient (NimfXim *xim)
     return (Xi18nClient *) client;
 }
 
-Xi18nClient *_Xi18nFindClient (NimfXim *xim, CARD16 connect_id)
+Xi18nClient *_Xi18nFindClient (NimfxXim *xim, CARD16 connect_id)
 {
     Xi18nClient *client = xim->address.clients;
 
@@ -96,7 +96,7 @@ Xi18nClient *_Xi18nFindClient (NimfXim *xim, CARD16 connect_id)
     return NULL;
 }
 
-void _Xi18nDeleteClient (NimfXim *xim, CARD16 connect_id)
+void _Xi18nDeleteClient (NimfxXim *xim, CARD16 connect_id)
 {
     Xi18nClient *target = _Xi18nFindClient (xim, connect_id);
     Xi18nClient *ccp;
@@ -132,7 +132,7 @@ void _Xi18nDeleteClient (NimfXim *xim, CARD16 connect_id)
     /*endfor*/
 }
 
-void _Xi18nSendMessage (NimfXim *xim,
+void _Xi18nSendMessage (NimfxXim *xim,
                         CARD16 connect_id,
                         CARD8 major_opcode,
                         CARD8 minor_opcode,
@@ -183,7 +183,7 @@ void _Xi18nSendMessage (NimfXim *xim,
     FrameMgrFree (fm);
 }
 
-void _Xi18nSetEventMask (NimfXim *xim,
+void _Xi18nSetEventMask (NimfxXim *xim,
                          CARD16 connect_id,
                          CARD16 im_id,
                          CARD16 ic_id,

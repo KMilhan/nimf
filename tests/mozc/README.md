@@ -45,4 +45,4 @@ not silently change the helper protocol under test.
 
 These checks cover X11 toolkit input modules. They do not validate native
 Wayland compositor integration, global desktop shortcuts, browser-specific
-input behavior, or installation of the distributable Nimf packages.
+input behavior, or installation of the distributable Nimfx packages.

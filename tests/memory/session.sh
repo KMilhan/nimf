@@ -3,8 +3,8 @@ set -euo pipefail
 # shellcheck source=tests/memory/flags.sh
 source /src/tests/memory/flags.sh
 cp /src/memory-analysis.log /results/analysis.log
-cp /src/libnimf/test-memory.log /results/core-unit.log
-if [[ $NIMF_CHECK_MODE == analyze ]]; then
+cp /src/libnimfx/test-memory.log /results/core-unit.log
+if [[ $NIMFX_CHECK_MODE == analyze ]]; then
     echo 'PASS static analysis and unit tests'
     exit
 fi
@@ -16,7 +16,7 @@ if ! pkg-config --atleast-version=4.18 gtk4; then
 fi
 status=0
 bash /src/tests/mozc/session.sh || status=1
-profile=$(mktemp -d /tmp/nimf-memory-XXXXXX)
+profile=$(mktemp -d /tmp/nimfx-memory-XXXXXX)
 mkdir -m 700 "$profile/config" "$profile/runtime"
 xvfb-run -a -s '-screen 0 1280x800x24 -nolisten tcp' \
     env XDG_CONFIG_HOME="$profile/config" XDG_RUNTIME_DIR="$profile/runtime" \

@@ -2,9 +2,9 @@
 # Helpers shared by the suites. Each suite runs in its own D-Bus session.
 
 suite=$(basename "$0" .sh)
-results=${NIMF_RESULTS:-/results}/$suite
+results=${NIMFX_RESULTS:-/results}/$suite
 mkdir -p "$results"
-session=$(mktemp -d "/tmp/nimf-$suite-XXXXXX")
+session=$(mktemp -d "/tmp/nimfx-$suite-XXXXXX")
 export HOME=$session/home XDG_RUNTIME_DIR=$session/runtime
 export XDG_CONFIG_HOME=$HOME/.config XDG_CACHE_HOME=$HOME/.cache XDG_DATA_HOME=$HOME/.local/share
 mkdir -p "$XDG_CONFIG_HOME"
@@ -56,21 +56,21 @@ wait_for() {
     return 1
 }
 
-configure_nimf() {
-    gsettings set org.nimf.engines default-engine nimf-libhangul
+configure_nimfx() {
+    gsettings set org.nimfx.engines default-engine nimfx-libhangul
     # Rime deploys its dictionaries on the first run, which is slow.
-    gsettings set org.nimf.engines.nimf-rime active-engine false
+    gsettings set org.nimfx.engines.nimfx-rime active-engine false
 }
 
-# start_nimf [ENVIRONMENT...]
-start_nimf() {
-    configure_nimf
-    env "$@" nimf --debug --no-daemon > "$results/nimf.log" 2>&1 &
-    nimf_pid=$!
-    pids+=("$nimf_pid")
+# start_nimfx [ENVIRONMENT...]
+start_nimfx() {
+    configure_nimfx
+    env "$@" nimfx --debug --no-daemon > "$results/nimfx.log" 2>&1 &
+    nimfx_pid=$!
+    pids+=("$nimfx_pid")
 }
 
-nimf_is_ready() { [[ -S $XDG_RUNTIME_DIR/nimf/socket ]] && grep -q "$1" "$results/nimf.log"; }
+nimfx_is_ready() { [[ -S $XDG_RUNTIME_DIR/nimfx/socket ]] && grep -q "$1" "$results/nimfx.log"; }
 
 start_xvfb() {
     Xvfb -displayfd 5 -screen 0 1024x768x24 -nolisten tcp \
@@ -92,7 +92,7 @@ start_commands() {
     read -r -t 15 -u 4 reply && [[ $reply != failed ]]
 }
 
-start_injector() { start_commands "$results/inject.log" "$@" nimf-inject; }
+start_injector() { start_commands "$results/inject.log" "$@" nimfx-inject; }
 
 inject() {
     local reply

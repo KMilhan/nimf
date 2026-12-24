@@ -1,0 +1,265 @@
+<?xml version="1.0"?>
+<!DOCTYPE refentry PUBLIC "-//OASIS//DTD DocBook XML V4.3//EN"
+               "http://www.oasis-open.org/docbook/xml/4.3/docbookx.dtd"
+[
+  <!ENTITY % local.common.attrib "xmlns:xi  CDATA  #FIXED 'http://www.w3.org/2003/XInclude'">
+  <!ENTITY % gtkdocentities SYSTEM "../xml/gtkdocentities.ent">
+  %gtkdocentities;
+]>
+<refentry id="NimfxPreeditable">
+<refmeta>
+<refentrytitle role="top_of_page" id="NimfxPreeditable.top_of_page">NimfxPreeditable</refentrytitle>
+<manvolnum>3</manvolnum>
+<refmiscinfo>NIMFX Library</refmiscinfo>
+</refmeta>
+<refnamediv>
+<refname>NimfxPreeditable</refname>
+<refpurpose></refpurpose>
+</refnamediv>
+
+<refsect1 id="NimfxPreeditable.functions" role="functions_proto">
+<title role="functions_proto.title">Functions</title>
+<informaltable pgwide="1" frame="none">
+<tgroup cols="2">
+<colspec colname="functions_proto_type" colwidth="150px"/>
+<colspec colname="functions_proto_name"/>
+<tbody>
+<row><entry role="function_type"><link linkend="void"><returnvalue>void</returnvalue></link>
+</entry><entry role="function_name"><link linkend="nimfx-preeditable-show">nimfx_preeditable_show</link>&#160;<phrase role="c_punctuation">()</phrase></entry></row>
+<row><entry role="function_type"><link linkend="void"><returnvalue>void</returnvalue></link>
+</entry><entry role="function_name"><link linkend="nimfx-preeditable-hide">nimfx_preeditable_hide</link>&#160;<phrase role="c_punctuation">()</phrase></entry></row>
+<row><entry role="function_type"><link linkend="gboolean"><returnvalue>gboolean</returnvalue></link>
+</entry><entry role="function_name"><link linkend="nimfx-preeditable-is-visible">nimfx_preeditable_is_visible</link>&#160;<phrase role="c_punctuation">()</phrase></entry></row>
+<row><entry role="function_type"><link linkend="void"><returnvalue>void</returnvalue></link>
+</entry><entry role="function_name"><link linkend="nimfx-preeditable-set-text">nimfx_preeditable_set_text</link>&#160;<phrase role="c_punctuation">()</phrase></entry></row>
+<row><entry role="function_type"><link linkend="void"><returnvalue>void</returnvalue></link>
+</entry><entry role="function_name"><link linkend="nimfx-preeditable-set-cursor-location">nimfx_preeditable_set_cursor_location</link>&#160;<phrase role="c_punctuation">()</phrase></entry></row>
+
+</tbody>
+</tgroup>
+</informaltable>
+</refsect1>
+<refsect1 id="NimfxPreeditable.other" role="other_proto">
+<title role="other_proto.title">Types and Values</title>
+<informaltable pgwide="1" frame="none">
+<tgroup cols="2">
+<colspec colname="other_proto_type" colwidth="150px"/>
+<colspec colname="other_proto_name"/>
+<tbody>
+<row><entry role="define_keyword">#define</entry><entry role="function_name"><link linkend="NIMFX-TYPE-PREEDITABLE:CAPS">NIMFX_TYPE_PREEDITABLE</link></entry></row>
+<row><entry role="datatype_keyword">struct</entry><entry role="function_name"><link linkend="NimfxPreeditableInterface">NimfxPreeditableInterface</link></entry></row>
+<row><entry role="datatype_keyword"></entry><entry role="function_name"><link linkend="NimfxPreeditable-struct">NimfxPreeditable</link></entry></row>
+
+</tbody>
+</tgroup>
+</informaltable>
+</refsect1>
+<refsect1 id="NimfxPreeditable.object-hierarchy" role="object_hierarchy">
+<title role="object_hierarchy.title">Object Hierarchy</title>
+<screen>    <link linkend="GInterface">GInterface</link>
+    <phrase role="lineart">&#9584;&#9472;&#9472;</phrase> NimfxPreeditable
+</screen>
+</refsect1>
+<refsect1 id="NimfxPreeditable.prerequisites" role="prerequisites">
+<title role="prerequisites.title">Prerequisites</title>
+<para>
+NimfxPreeditable requires
+ <link linkend="GObject">GObject</link>.</para>
+
+</refsect1>
+
+
+<refsect1 id="NimfxPreeditable.description" role="desc">
+<title role="desc.title">Description</title>
+
+</refsect1>
+<refsect1 id="NimfxPreeditable.functions_details" role="details">
+<title role="details.title">Functions</title>
+<refsect2 id="nimfx-preeditable-show" role="function">
+<title>nimfx_preeditable_show&#160;()</title>
+<indexterm zone="nimfx-preeditable-show"><primary sortas="preeditable_show">nimfx_preeditable_show</primary></indexterm>
+<programlisting language="C"><link linkend="void"><returnvalue>void</returnvalue></link>
+nimfx_preeditable_show (<parameter><link linkend="NimfxPreeditable"><type>NimfxPreeditable</type></link> *preeditable</parameter>);</programlisting>
+<para>Shows <parameter>preeditable</parameter>
+</para>
+<refsect3 id="nimfx-preeditable-show.parameters" role="parameters">
+<title>Parameters</title>
+<informaltable role="parameters_table" pgwide="1" frame="none">
+<tgroup cols="3">
+<colspec colname="parameters_name" colwidth="150px"/>
+<colspec colname="parameters_description"/>
+<colspec colname="parameters_annotations" colwidth="200px"/>
+<tbody>
+<row><entry role="parameter_name"><para>preeditable</para></entry>
+<entry role="parameter_description"><para>a <link linkend="NimfxPreeditable"><type>NimfxPreeditable</type></link></para></entry>
+<entry role="parameter_annotations"></entry></row>
+</tbody></tgroup></informaltable>
+</refsect3></refsect2>
+<refsect2 id="nimfx-preeditable-hide" role="function">
+<title>nimfx_preeditable_hide&#160;()</title>
+<indexterm zone="nimfx-preeditable-hide"><primary sortas="preeditable_hide">nimfx_preeditable_hide</primary></indexterm>
+<programlisting language="C"><link linkend="void"><returnvalue>void</returnvalue></link>
+nimfx_preeditable_hide (<parameter><link linkend="NimfxPreeditable"><type>NimfxPreeditable</type></link> *preeditable</parameter>);</programlisting>
+<para>Hides the <parameter>preeditable</parameter>
+</para>
+<refsect3 id="nimfx-preeditable-hide.parameters" role="parameters">
+<title>Parameters</title>
+<informaltable role="parameters_table" pgwide="1" frame="none">
+<tgroup cols="3">
+<colspec colname="parameters_name" colwidth="150px"/>
+<colspec colname="parameters_description"/>
+<colspec colname="parameters_annotations" colwidth="200px"/>
+<tbody>
+<row><entry role="parameter_name"><para>preeditable</para></entry>
+<entry role="parameter_description"><para>a <link linkend="NimfxPreeditable"><type>NimfxPreeditable</type></link></para></entry>
+<entry role="parameter_annotations"></entry></row>
+</tbody></tgroup></informaltable>
+</refsect3></refsect2>
+<refsect2 id="nimfx-preeditable-is-visible" role="function">
+<title>nimfx_preeditable_is_visible&#160;()</title>
+<indexterm zone="nimfx-preeditable-is-visible"><primary sortas="preeditable_is_visible">nimfx_preeditable_is_visible</primary></indexterm>
+<programlisting language="C"><link linkend="gboolean"><returnvalue>gboolean</returnvalue></link>
+nimfx_preeditable_is_visible (<parameter><link linkend="NimfxPreeditable"><type>NimfxPreeditable</type></link> *preeditable</parameter>);</programlisting>
+<refsect3 id="nimfx-preeditable-is-visible.parameters" role="parameters">
+<title>Parameters</title>
+<informaltable role="parameters_table" pgwide="1" frame="none">
+<tgroup cols="3">
+<colspec colname="parameters_name" colwidth="150px"/>
+<colspec colname="parameters_description"/>
+<colspec colname="parameters_annotations" colwidth="200px"/>
+<tbody>
+<row><entry role="parameter_name"><para>preeditable</para></entry>
+<entry role="parameter_description"><para>a <link linkend="NimfxPreeditable"><type>NimfxPreeditable</type></link></para></entry>
+<entry role="parameter_annotations"></entry></row>
+</tbody></tgroup></informaltable>
+</refsect3><refsect3 id="nimfx-preeditable-is-visible.returns" role="returns">
+<title>Returns</title>
+<para> <link linkend="TRUE:CAPS"><literal>TRUE</literal></link> if the <parameter>preeditable</parameter>
+is visible</para>
+</refsect3></refsect2>
+<refsect2 id="nimfx-preeditable-set-text" role="function">
+<title>nimfx_preeditable_set_text&#160;()</title>
+<indexterm zone="nimfx-preeditable-set-text"><primary sortas="preeditable_set_text">nimfx_preeditable_set_text</primary></indexterm>
+<programlisting language="C"><link linkend="void"><returnvalue>void</returnvalue></link>
+nimfx_preeditable_set_text (<parameter><link linkend="NimfxPreeditable"><type>NimfxPreeditable</type></link> *preeditable</parameter>,
+                           <parameter>const <link linkend="gchar"><type>gchar</type></link> *text</parameter>,
+                           <parameter><link linkend="gint"><type>gint</type></link> cursor_pos</parameter>);</programlisting>
+<para>Sets <parameter>text</parameter>
+ to <parameter>preeditable</parameter>
+.</para>
+<refsect3 id="nimfx-preeditable-set-text.parameters" role="parameters">
+<title>Parameters</title>
+<informaltable role="parameters_table" pgwide="1" frame="none">
+<tgroup cols="3">
+<colspec colname="parameters_name" colwidth="150px"/>
+<colspec colname="parameters_description"/>
+<colspec colname="parameters_annotations" colwidth="200px"/>
+<tbody>
+<row><entry role="parameter_name"><para>preeditable</para></entry>
+<entry role="parameter_description"><para>a <link linkend="NimfxPreeditable"><type>NimfxPreeditable</type></link></para></entry>
+<entry role="parameter_annotations"></entry></row>
+<row><entry role="parameter_name"><para>text</para></entry>
+<entry role="parameter_description"><para>text</para></entry>
+<entry role="parameter_annotations"></entry></row>
+<row><entry role="parameter_name"><para>cursor_pos</para></entry>
+<entry role="parameter_description"><para>cursor position</para></entry>
+<entry role="parameter_annotations"></entry></row>
+</tbody></tgroup></informaltable>
+</refsect3></refsect2>
+<refsect2 id="nimfx-preeditable-set-cursor-location" role="function">
+<title>nimfx_preeditable_set_cursor_location&#160;()</title>
+<indexterm zone="nimfx-preeditable-set-cursor-location"><primary sortas="preeditable_set_cursor_location">nimfx_preeditable_set_cursor_location</primary></indexterm>
+<programlisting language="C"><link linkend="void"><returnvalue>void</returnvalue></link>
+nimfx_preeditable_set_cursor_location (<parameter><link linkend="NimfxPreeditable"><type>NimfxPreeditable</type></link> *preeditable</parameter>,
+                                      <parameter>const <link linkend="NimfxRectangle"><type>NimfxRectangle</type></link> *area</parameter>);</programlisting>
+<para>Notifies the <parameter>preeditable</parameter>
+ that a change in cursor position has been made.
+The location is the position of a window position in root window coordinates.</para>
+<refsect3 id="nimfx-preeditable-set-cursor-location.parameters" role="parameters">
+<title>Parameters</title>
+<informaltable role="parameters_table" pgwide="1" frame="none">
+<tgroup cols="3">
+<colspec colname="parameters_name" colwidth="150px"/>
+<colspec colname="parameters_description"/>
+<colspec colname="parameters_annotations" colwidth="200px"/>
+<tbody>
+<row><entry role="parameter_name"><para>preeditable</para></entry>
+<entry role="parameter_description"><para>a <link linkend="NimfxPreeditable"><type>NimfxPreeditable</type></link></para></entry>
+<entry role="parameter_annotations"></entry></row>
+<row><entry role="parameter_name"><para>area</para></entry>
+<entry role="parameter_description"><para>a <link linkend="NimfxRectangle"><type>NimfxRectangle</type></link></para></entry>
+<entry role="parameter_annotations"></entry></row>
+</tbody></tgroup></informaltable>
+</refsect3></refsect2>
+
+</refsect1>
+<refsect1 id="NimfxPreeditable.other_details" role="details">
+<title role="details.title">Types and Values</title>
+<refsect2 id="NIMFX-TYPE-PREEDITABLE:CAPS" role="macro">
+<title>NIMFX_TYPE_PREEDITABLE</title>
+<indexterm zone="NIMFX-TYPE-PREEDITABLE:CAPS"><primary sortas="TYPE_PREEDITABLE">NIMFX_TYPE_PREEDITABLE</primary></indexterm>
+<programlisting language="C">#define NIMFX_TYPE_PREEDITABLE nimfx_preeditable_get_type ()
+</programlisting>
+</refsect2>
+<refsect2 id="NimfxPreeditableInterface" role="struct">
+<title>struct NimfxPreeditableInterface</title>
+<indexterm zone="NimfxPreeditableInterface"><primary sortas="PreeditableInterface">NimfxPreeditableInterface</primary></indexterm>
+<programlisting language="C">struct NimfxPreeditableInterface {
+  GTypeInterface parent;
+
+  void     (* show)                (NimfxPreeditable     *preeditable);
+  void     (* hide)                (NimfxPreeditable     *preeditable);
+  gboolean (* is_visible)          (NimfxPreeditable     *preeditable);
+  void     (* set_text)            (NimfxPreeditable     *preeditable,
+                                    const gchar         *text,
+                                    gint                 cursor_pos);
+  void     (* set_cursor_location) (NimfxPreeditable     *preeditable,
+                                    const NimfxRectangle *area);
+};
+</programlisting>
+<para>Provides an interface for preedit gadget.</para>
+<refsect3 id="NimfxPreeditableInterface.members" role="struct_members">
+<title>Members</title>
+<informaltable role="struct_members_table" pgwide="1" frame="none">
+<tgroup cols="3">
+<colspec colname="struct_members_name" colwidth="300px"/>
+<colspec colname="struct_members_description"/>
+<colspec colname="struct_members_annotations" colwidth="200px"/>
+<tbody>
+<row role="member"><entry role="struct_member_name"><para><link linkend="GTypeInterface"><type>GTypeInterface</type></link>&#160;<structfield id="NimfxPreeditableInterface.parent">parent</structfield>;</para></entry>
+<entry role="struct_member_description"><para>The parent interface.</para></entry>
+<entry role="struct_member_annotations"></entry>
+</row>
+<row role="member"><entry role="struct_member_name"><para><structfield id="NimfxPreeditableInterface.show">show</structfield>&#160;()</para></entry>
+<entry role="struct_member_description"><para>Shows the preeditable.</para></entry>
+<entry role="struct_member_annotations"></entry>
+</row>
+<row role="member"><entry role="struct_member_name"><para><structfield id="NimfxPreeditableInterface.hide">hide</structfield>&#160;()</para></entry>
+<entry role="struct_member_description"><para>Hides the preeditable.</para></entry>
+<entry role="struct_member_annotations"></entry>
+</row>
+<row role="member"><entry role="struct_member_name"><para><structfield id="NimfxPreeditableInterface.is-visible">is_visible</structfield>&#160;()</para></entry>
+<entry role="struct_member_description"><para>Checks if the preeditable is visible.</para></entry>
+<entry role="struct_member_annotations"></entry>
+</row>
+<row role="member"><entry role="struct_member_name"><para><structfield id="NimfxPreeditableInterface.set-text">set_text</structfield>&#160;()</para></entry>
+<entry role="struct_member_description"><para>Sets the text in the preeditable to the given value, replacing
+the current contents.</para></entry>
+<entry role="struct_member_annotations"></entry>
+</row>
+<row role="member"><entry role="struct_member_name"><para><structfield id="NimfxPreeditableInterface.set-cursor-location">set_cursor_location</structfield>&#160;()</para></entry>
+<entry role="struct_member_description"><para>Sets the cursor position.</para></entry>
+<entry role="struct_member_annotations"></entry>
+</row>
+</tbody></tgroup></informaltable>
+</refsect3>
+</refsect2>
+<refsect2 id="NimfxPreeditable-struct" role="struct">
+<title>NimfxPreeditable</title>
+<indexterm zone="NimfxPreeditable-struct"><primary sortas="Preeditable">NimfxPreeditable</primary></indexterm>
+<programlisting language="C">typedef struct _NimfxPreeditable NimfxPreeditable;</programlisting>
+</refsect2>
+
+</refsect1>
+
+</refentry>

@@ -41,12 +41,12 @@ IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 #include "FrameMgr.h"
 #include "Xi18n.h"
 #include "XimFunc.h"
-#include "nimf-xim.h"
+#include "nimfx-xim.h"
 #include "i18nX.h"
 
-extern Xi18nClient *_Xi18nFindClient (NimfXim *, CARD16);
+extern Xi18nClient *_Xi18nFindClient (NimfxXim *, CARD16);
 extern int
-on_incoming_message (NimfXim    *xim,
+on_incoming_message (NimfxXim   *xim,
                      IMProtocol *data);
 
 static void GetProtocolVersion (CARD16 client_major,
@@ -58,7 +58,7 @@ static void GetProtocolVersion (CARD16 client_major,
     *server_minor = client_minor;
 }
 
-static void ConnectMessageProc (NimfXim *xim,
+static void ConnectMessageProc (NimfxXim *xim,
                                 IMProtocol *call_data,
                                 unsigned char *p)
 {
@@ -116,7 +116,7 @@ static void ConnectMessageProc (NimfXim *xim,
     XFree (reply);
 }
 
-static void DisConnectMessageProc (NimfXim *xim, IMProtocol *call_data)
+static void DisConnectMessageProc (NimfxXim *xim, IMProtocol *call_data)
 {
     unsigned char *reply = NULL;
     CARD16 connect_id = call_data->any.connect_id;
@@ -132,7 +132,7 @@ static void DisConnectMessageProc (NimfXim *xim, IMProtocol *call_data)
 }
 
 static void
-OpenMessageProc (NimfXim *xim, IMProtocol *call_data, unsigned char *p)
+OpenMessageProc (NimfxXim *xim, IMProtocol *call_data, unsigned char *p)
 {
     FrameMgr fm;
     extern XimFrameRec open_fr[];
@@ -232,7 +232,7 @@ OpenMessageProc (NimfXim *xim, IMProtocol *call_data, unsigned char *p)
     XFree (reply);
 }
 
-static void CloseMessageProc (NimfXim *xim,
+static void CloseMessageProc (NimfxXim *xim,
                               IMProtocol *call_data,
                               unsigned char *p)
 {
@@ -287,7 +287,7 @@ static void CloseMessageProc (NimfXim *xim,
     XFree (reply);
 }
 
-static XIMExt *MakeExtensionList (NimfXim *xim,
+static XIMExt *MakeExtensionList (NimfxXim *xim,
                                   XIMStr *lib_extension,
                                   int number,
                                   int *reply_number)
@@ -374,7 +374,7 @@ static XIMExt *MakeExtensionList (NimfXim *xim,
     return ext_list;
 }
 
-static void QueryExtensionMessageProc (NimfXim *xim,
+static void QueryExtensionMessageProc (NimfxXim *xim,
                                        IMProtocol *call_data,
                                        unsigned char *p)
 {
@@ -533,7 +533,7 @@ static void QueryExtensionMessageProc (NimfXim *xim,
     XFree ((char *) ext_list);
 }
 
-static void SyncReplyMessageProc (NimfXim *xim,
+static void SyncReplyMessageProc (NimfxXim *xim,
                                   IMProtocol *call_data,
                                   unsigned char *p)
 {
@@ -566,7 +566,7 @@ static void SyncReplyMessageProc (NimfXim *xim,
     }
 }
 
-static void GetIMValueFromName (NimfXim *xim,
+static void GetIMValueFromName (NimfxXim *xim,
                                 CARD16 connect_id,
                                 char *buf,
                                 char *name,
@@ -622,7 +622,7 @@ static void GetIMValueFromName (NimfXim *xim,
     }
 }
 
-static XIMAttribute *MakeIMAttributeList (NimfXim *xim,
+static XIMAttribute *MakeIMAttributeList (NimfxXim *xim,
                                           CARD16 connect_id,
                                           CARD16 *list,
                                           int *number,
@@ -698,7 +698,7 @@ static XIMAttribute *MakeIMAttributeList (NimfXim *xim,
     return attrib_list;
 }
 
-static void GetIMValuesMessageProc (NimfXim *xim,
+static void GetIMValuesMessageProc (NimfxXim *xim,
                                     IMProtocol *call_data,
                                     unsigned char *p)
 {
@@ -824,28 +824,28 @@ static void GetIMValuesMessageProc (NimfXim *xim,
     XFree (im_attribute_list);
 }
 
-static void CreateICMessageProc (NimfXim *xim,
+static void CreateICMessageProc (NimfxXim *xim,
                                  IMProtocol *call_data,
                                  unsigned char *p)
 {
     _Xi18nChangeIC (xim, call_data, p, True);
 }
 
-static void SetICValuesMessageProc (NimfXim *xim,
+static void SetICValuesMessageProc (NimfxXim *xim,
                                     IMProtocol *call_data,
                                     unsigned char *p)
 {
     _Xi18nChangeIC (xim, call_data, p, False);
 }
 
-static void GetICValuesMessageProc (NimfXim *xim,
+static void GetICValuesMessageProc (NimfxXim *xim,
                                     IMProtocol *call_data,
                                     unsigned char *p)
 {
     _Xi18nGetIC (xim, call_data, p);
 }
 
-static void SetICFocusMessageProc (NimfXim *xim,
+static void SetICFocusMessageProc (NimfxXim *xim,
                                    IMProtocol *call_data,
                                    unsigned char *p)
 {
@@ -870,7 +870,7 @@ static void SetICFocusMessageProc (NimfXim *xim,
     on_incoming_message (xim, call_data);
 }
 
-static void UnsetICFocusMessageProc (NimfXim *xim,
+static void UnsetICFocusMessageProc (NimfxXim *xim,
                                      IMProtocol *call_data,
                                      unsigned char *p)
 {
@@ -895,7 +895,7 @@ static void UnsetICFocusMessageProc (NimfXim *xim,
     on_incoming_message (xim, call_data);
 }
 
-static void DestroyICMessageProc (NimfXim *xim,
+static void DestroyICMessageProc (NimfxXim *xim,
                                   IMProtocol *call_data,
                                   unsigned char *p)
 {
@@ -949,7 +949,7 @@ static void DestroyICMessageProc (NimfXim *xim,
     FrameMgrFree (fm);
 }
 
-static void ResetICMessageProc (NimfXim *xim,
+static void ResetICMessageProc (NimfxXim *xim,
                                 IMProtocol *call_data,
                                 unsigned char *p)
 {
@@ -1009,7 +1009,7 @@ static void ResetICMessageProc (NimfXim *xim,
     XFree(reply);
 }
 
-static int WireEventToEvent (NimfXim *xim,
+static int WireEventToEvent (NimfxXim *xim,
                              xEvent *event,
                              CARD16 serial,
                              XEvent *ev,
@@ -1072,7 +1072,7 @@ static int WireEventToEvent (NimfXim *xim,
     return ret;
 }
 
-static void ForwardEventMessageProc (NimfXim *xim,
+static void ForwardEventMessageProc (NimfxXim *xim,
                                      IMProtocol *call_data,
                                      unsigned char *p,
                                      size_t payload_len)
@@ -1114,7 +1114,7 @@ static void ForwardEventMessageProc (NimfXim *xim,
     }
 }
 
-static void ExtForwardKeyEventMessageProc (NimfXim *xim,
+static void ExtForwardKeyEventMessageProc (NimfxXim *xim,
                                            IMProtocol *call_data,
                                            unsigned char *p)
 {
@@ -1170,7 +1170,7 @@ static void ExtForwardKeyEventMessageProc (NimfXim *xim,
     on_incoming_message (xim, call_data);
 }
 
-static void ExtMoveMessageProc (NimfXim *xim,
+static void ExtMoveMessageProc (NimfxXim *xim,
                                 IMProtocol *call_data,
                                 unsigned char *p)
 {
@@ -1195,7 +1195,7 @@ static void ExtMoveMessageProc (NimfXim *xim,
     on_incoming_message (xim, call_data);
 }
 
-static void ExtensionMessageProc (NimfXim *xim,
+static void ExtensionMessageProc (NimfxXim *xim,
                                   IMProtocol *call_data,
                                   unsigned char *p)
 {
@@ -1212,7 +1212,7 @@ static void ExtensionMessageProc (NimfXim *xim,
     /*endswitch*/
 }
 
-static INT16 ChooseEncoding (NimfXim *xim,
+static INT16 ChooseEncoding (NimfxXim *xim,
                              IMEncodingNegotiationStruct *enc_nego)
 {
     int i;
@@ -1230,7 +1230,7 @@ static INT16 ChooseEncoding (NimfXim *xim,
     return (INT16) enc_index;
 }
 
-static void EncodingNegotiatonMessageProc (NimfXim *xim,
+static void EncodingNegotiatonMessageProc (NimfxXim *xim,
                                            IMProtocol *call_data,
                                            unsigned char *p)
 {
@@ -1353,7 +1353,7 @@ static void EncodingNegotiatonMessageProc (NimfXim *xim,
     FrameMgrFree (fm);
 }
 
-void PreeditStartReplyMessageProc (NimfXim *xim,
+void PreeditStartReplyMessageProc (NimfxXim *xim,
                                    IMProtocol *call_data,
                                    unsigned char *p)
 {
@@ -1377,7 +1377,7 @@ void PreeditStartReplyMessageProc (NimfXim *xim,
     on_incoming_message (xim, call_data);
 }
 
-void PreeditCaretReplyMessageProc (NimfXim *xim,
+void PreeditCaretReplyMessageProc (NimfxXim *xim,
                                    IMProtocol *call_data,
                                    unsigned char *p)
 {
@@ -1428,7 +1428,7 @@ static void AddQueue (Xi18nClient *client, unsigned char *p)
     return;
 }
 
-static void ProcessQueue (NimfXim *xim, CARD16 connect_id)
+static void ProcessQueue (NimfxXim *xim, CARD16 connect_id)
 {
     Xi18nClient *client = (Xi18nClient *) _Xi18nFindClient (xim,
                                                             connect_id);
@@ -1465,7 +1465,7 @@ static void ProcessQueue (NimfXim *xim, CARD16 connect_id)
 }
 
 
-void _Xi18nMessageHandler (NimfXim *xim,
+void _Xi18nMessageHandler (NimfxXim *xim,
                            CARD16 connect_id,
                            unsigned char *p,
                            Bool *delete)

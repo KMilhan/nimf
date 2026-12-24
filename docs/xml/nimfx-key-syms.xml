@@ -1,0 +1,931 @@
+<?xml version="1.0"?>
+<!DOCTYPE refentry PUBLIC "-//OASIS//DTD DocBook XML V4.3//EN"
+               "http://www.oasis-open.org/docbook/xml/4.3/docbookx.dtd"
+[
+  <!ENTITY % local.common.attrib "xmlns:xi  CDATA  #FIXED 'http://www.w3.org/2003/XInclude'">
+  <!ENTITY % gtkdocentities SYSTEM "../xml/gtkdocentities.ent">
+  %gtkdocentities;
+]>
+<refentry id="nimfx-key-syms">
+<refmeta>
+<refentrytitle role="top_of_page" id="nimfx-key-syms.top_of_page">Key symbols</refentrytitle>
+<manvolnum>3</manvolnum>
+<refmiscinfo>NIMFX Library</refmiscinfo>
+</refmeta>
+<refnamediv>
+<refname>Key symbols</refname>
+<refpurpose></refpurpose>
+</refnamediv>
+
+<refsect1 id="nimfx-key-syms.other" role="other_proto">
+<title role="other_proto.title">Types and Values</title>
+<informaltable pgwide="1" frame="none">
+<tgroup cols="2">
+<colspec colname="other_proto_type" colwidth="150px"/>
+<colspec colname="other_proto_name"/>
+<tbody>
+<row><entry role="datatype_keyword">enum</entry><entry role="function_name"><link linkend="NimfxKeySym">NimfxKeySym</link></entry></row>
+
+</tbody>
+</tgroup>
+</informaltable>
+</refsect1>
+
+
+<refsect1 id="nimfx-key-syms.description" role="desc">
+<title role="desc.title">Description</title>
+
+</refsect1>
+<refsect1 id="nimfx-key-syms.functions_details" role="details">
+<title role="details.title">Functions</title>
+<para />
+</refsect1>
+<refsect1 id="nimfx-key-syms.other_details" role="details">
+<title role="details.title">Types and Values</title>
+<refsect2 id="NimfxKeySym" role="enum">
+<title>enum NimfxKeySym</title>
+<indexterm zone="NimfxKeySym"><primary sortas="KeySym">NimfxKeySym</primary></indexterm>
+<refsect3 id="NimfxKeySym.members" role="enum_members">
+<title>Members</title>
+<informaltable role="enum_members_table" pgwide="1" frame="none">
+<tgroup cols="3">
+<colspec colname="enum_members_name" colwidth="300px"/>
+<colspec colname="enum_members_description"/>
+<colspec colname="enum_members_annotations" colwidth="200px"/>
+<tbody>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-space">NIMFX_KEY_space</para></entry>
+<entry role="enum_member_description"><para>space</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-exclam">NIMFX_KEY_exclam</para></entry>
+<entry role="enum_member_description"><para>exclam</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-quotedbl">NIMFX_KEY_quotedbl</para></entry>
+<entry role="enum_member_description"><para>quotedbl</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-numbersign">NIMFX_KEY_numbersign</para></entry>
+<entry role="enum_member_description"><para>numbersign</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-dollar">NIMFX_KEY_dollar</para></entry>
+<entry role="enum_member_description"><para>dollar</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-percent">NIMFX_KEY_percent</para></entry>
+<entry role="enum_member_description"><para>percent</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-ampersand">NIMFX_KEY_ampersand</para></entry>
+<entry role="enum_member_description"><para>ampersand</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-apostrophe">NIMFX_KEY_apostrophe</para></entry>
+<entry role="enum_member_description"><para>apostrophe</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-parenleft">NIMFX_KEY_parenleft</para></entry>
+<entry role="enum_member_description"><para>parenleft</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-parenright">NIMFX_KEY_parenright</para></entry>
+<entry role="enum_member_description"><para>parenright</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-asterisk">NIMFX_KEY_asterisk</para></entry>
+<entry role="enum_member_description"><para>asterisk</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-plus">NIMFX_KEY_plus</para></entry>
+<entry role="enum_member_description"><para>plus</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-comma">NIMFX_KEY_comma</para></entry>
+<entry role="enum_member_description"><para>comma</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-minus">NIMFX_KEY_minus</para></entry>
+<entry role="enum_member_description"><para>minus</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-period">NIMFX_KEY_period</para></entry>
+<entry role="enum_member_description"><para>period</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-slash">NIMFX_KEY_slash</para></entry>
+<entry role="enum_member_description"><para>slash</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-0:CAPS">NIMFX_KEY_0</para></entry>
+<entry role="enum_member_description"><para>0</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-1:CAPS">NIMFX_KEY_1</para></entry>
+<entry role="enum_member_description"><para>1</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-2:CAPS">NIMFX_KEY_2</para></entry>
+<entry role="enum_member_description"><para>2</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-3:CAPS">NIMFX_KEY_3</para></entry>
+<entry role="enum_member_description"><para>3</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-4:CAPS">NIMFX_KEY_4</para></entry>
+<entry role="enum_member_description"><para>4</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-5:CAPS">NIMFX_KEY_5</para></entry>
+<entry role="enum_member_description"><para>5</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-6:CAPS">NIMFX_KEY_6</para></entry>
+<entry role="enum_member_description"><para>6</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-7:CAPS">NIMFX_KEY_7</para></entry>
+<entry role="enum_member_description"><para>7</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-8:CAPS">NIMFX_KEY_8</para></entry>
+<entry role="enum_member_description"><para>8</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-9:CAPS">NIMFX_KEY_9</para></entry>
+<entry role="enum_member_description"><para>9</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-colon">NIMFX_KEY_colon</para></entry>
+<entry role="enum_member_description"><para>colon</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-semicolon">NIMFX_KEY_semicolon</para></entry>
+<entry role="enum_member_description"><para>semicolon</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-less">NIMFX_KEY_less</para></entry>
+<entry role="enum_member_description"><para>less</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-equal">NIMFX_KEY_equal</para></entry>
+<entry role="enum_member_description"><para>equal</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-greater">NIMFX_KEY_greater</para></entry>
+<entry role="enum_member_description"><para>greater</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-question">NIMFX_KEY_question</para></entry>
+<entry role="enum_member_description"><para>question</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-at">NIMFX_KEY_at</para></entry>
+<entry role="enum_member_description"><para>at</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-A:CAPS">NIMFX_KEY_A</para></entry>
+<entry role="enum_member_description"><para>A</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-B:CAPS">NIMFX_KEY_B</para></entry>
+<entry role="enum_member_description"><para>B</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-C:CAPS">NIMFX_KEY_C</para></entry>
+<entry role="enum_member_description"><para>C</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-D:CAPS">NIMFX_KEY_D</para></entry>
+<entry role="enum_member_description"><para>D</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-E:CAPS">NIMFX_KEY_E</para></entry>
+<entry role="enum_member_description"><para>E</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-F:CAPS">NIMFX_KEY_F</para></entry>
+<entry role="enum_member_description"><para>F</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-G:CAPS">NIMFX_KEY_G</para></entry>
+<entry role="enum_member_description"><para>G</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-H:CAPS">NIMFX_KEY_H</para></entry>
+<entry role="enum_member_description"><para>H</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-I:CAPS">NIMFX_KEY_I</para></entry>
+<entry role="enum_member_description"><para>I</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-J:CAPS">NIMFX_KEY_J</para></entry>
+<entry role="enum_member_description"><para>J</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-K:CAPS">NIMFX_KEY_K</para></entry>
+<entry role="enum_member_description"><para>K</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-L:CAPS">NIMFX_KEY_L</para></entry>
+<entry role="enum_member_description"><para>L</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-M:CAPS">NIMFX_KEY_M</para></entry>
+<entry role="enum_member_description"><para>M</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-N:CAPS">NIMFX_KEY_N</para></entry>
+<entry role="enum_member_description"><para>N</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-O:CAPS">NIMFX_KEY_O</para></entry>
+<entry role="enum_member_description"><para>O</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-P:CAPS">NIMFX_KEY_P</para></entry>
+<entry role="enum_member_description"><para>P</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-Q:CAPS">NIMFX_KEY_Q</para></entry>
+<entry role="enum_member_description"><para>Q</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-R:CAPS">NIMFX_KEY_R</para></entry>
+<entry role="enum_member_description"><para>R</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-S:CAPS">NIMFX_KEY_S</para></entry>
+<entry role="enum_member_description"><para>S</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-T:CAPS">NIMFX_KEY_T</para></entry>
+<entry role="enum_member_description"><para>T</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-U:CAPS">NIMFX_KEY_U</para></entry>
+<entry role="enum_member_description"><para>U</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-V:CAPS">NIMFX_KEY_V</para></entry>
+<entry role="enum_member_description"><para>V</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-W:CAPS">NIMFX_KEY_W</para></entry>
+<entry role="enum_member_description"><para>W</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-X:CAPS">NIMFX_KEY_X</para></entry>
+<entry role="enum_member_description"><para>X</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-Y:CAPS">NIMFX_KEY_Y</para></entry>
+<entry role="enum_member_description"><para>Y</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-Z:CAPS">NIMFX_KEY_Z</para></entry>
+<entry role="enum_member_description"><para>Z</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-bracketleft">NIMFX_KEY_bracketleft</para></entry>
+<entry role="enum_member_description"><para>bracketleft</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-backslash">NIMFX_KEY_backslash</para></entry>
+<entry role="enum_member_description"><para>backslash</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-bracketright">NIMFX_KEY_bracketright</para></entry>
+<entry role="enum_member_description"><para>bracketright</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-asciicircum">NIMFX_KEY_asciicircum</para></entry>
+<entry role="enum_member_description"><para>asciicircum</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-underscore">NIMFX_KEY_underscore</para></entry>
+<entry role="enum_member_description"><para>underscore</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-grave">NIMFX_KEY_grave</para></entry>
+<entry role="enum_member_description"><para>grave</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-a">NIMFX_KEY_a</para></entry>
+<entry role="enum_member_description"><para>a</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-b">NIMFX_KEY_b</para></entry>
+<entry role="enum_member_description"><para>b</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-c">NIMFX_KEY_c</para></entry>
+<entry role="enum_member_description"><para>c</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-d">NIMFX_KEY_d</para></entry>
+<entry role="enum_member_description"><para>d</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-e">NIMFX_KEY_e</para></entry>
+<entry role="enum_member_description"><para>e</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-f">NIMFX_KEY_f</para></entry>
+<entry role="enum_member_description"><para>f</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-g">NIMFX_KEY_g</para></entry>
+<entry role="enum_member_description"><para>g</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-h">NIMFX_KEY_h</para></entry>
+<entry role="enum_member_description"><para>h</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-i">NIMFX_KEY_i</para></entry>
+<entry role="enum_member_description"><para>i</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-j">NIMFX_KEY_j</para></entry>
+<entry role="enum_member_description"><para>j</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-k">NIMFX_KEY_k</para></entry>
+<entry role="enum_member_description"><para>k</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-l">NIMFX_KEY_l</para></entry>
+<entry role="enum_member_description"><para>l</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-m">NIMFX_KEY_m</para></entry>
+<entry role="enum_member_description"><para>m</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-n">NIMFX_KEY_n</para></entry>
+<entry role="enum_member_description"><para>n</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-o">NIMFX_KEY_o</para></entry>
+<entry role="enum_member_description"><para>o</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-p">NIMFX_KEY_p</para></entry>
+<entry role="enum_member_description"><para>p</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-q">NIMFX_KEY_q</para></entry>
+<entry role="enum_member_description"><para>q</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-r">NIMFX_KEY_r</para></entry>
+<entry role="enum_member_description"><para>r</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-s">NIMFX_KEY_s</para></entry>
+<entry role="enum_member_description"><para>s</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-t">NIMFX_KEY_t</para></entry>
+<entry role="enum_member_description"><para>t</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-u">NIMFX_KEY_u</para></entry>
+<entry role="enum_member_description"><para>u</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-v">NIMFX_KEY_v</para></entry>
+<entry role="enum_member_description"><para>v</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-w">NIMFX_KEY_w</para></entry>
+<entry role="enum_member_description"><para>w</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-x">NIMFX_KEY_x</para></entry>
+<entry role="enum_member_description"><para>x</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-y">NIMFX_KEY_y</para></entry>
+<entry role="enum_member_description"><para>y</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-z">NIMFX_KEY_z</para></entry>
+<entry role="enum_member_description"><para>z</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-braceleft">NIMFX_KEY_braceleft</para></entry>
+<entry role="enum_member_description"><para>braceleft</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-bar">NIMFX_KEY_bar</para></entry>
+<entry role="enum_member_description"><para>bar</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-braceright">NIMFX_KEY_braceright</para></entry>
+<entry role="enum_member_description"><para>braceright</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-asciitilde">NIMFX_KEY_asciitilde</para></entry>
+<entry role="enum_member_description"><para>asciitilde</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-ISO-Level3-Shift">NIMFX_KEY_ISO_Level3_Shift</para></entry>
+<entry role="enum_member_description"><para>ISO_Level3_Shift</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-ISO-Left-Tab">NIMFX_KEY_ISO_Left_Tab</para></entry>
+<entry role="enum_member_description"><para>ISO_Left_Tab</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-BackSpace">NIMFX_KEY_BackSpace</para></entry>
+<entry role="enum_member_description"><para>BackSpace</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-Tab">NIMFX_KEY_Tab</para></entry>
+<entry role="enum_member_description"><para>Tab</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-Return">NIMFX_KEY_Return</para></entry>
+<entry role="enum_member_description"><para>Return</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-Pause">NIMFX_KEY_Pause</para></entry>
+<entry role="enum_member_description"><para>Pause</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-Scroll-Lock">NIMFX_KEY_Scroll_Lock</para></entry>
+<entry role="enum_member_description"><para>Scroll_Lock</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-Sys-Req">NIMFX_KEY_Sys_Req</para></entry>
+<entry role="enum_member_description"><para>Sys_Req</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-Escape">NIMFX_KEY_Escape</para></entry>
+<entry role="enum_member_description"><para>Escape</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-Multi-key">NIMFX_KEY_Multi_key</para></entry>
+<entry role="enum_member_description"><para>Multi_key</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-Kanji">NIMFX_KEY_Kanji</para></entry>
+<entry role="enum_member_description"><para>Kanji</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-Kana-Shift">NIMFX_KEY_Kana_Shift</para></entry>
+<entry role="enum_member_description"><para>Kana_Shift</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-Hangul">NIMFX_KEY_Hangul</para></entry>
+<entry role="enum_member_description"><para>Hangul</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-Hangul-Hanja">NIMFX_KEY_Hangul_Hanja</para></entry>
+<entry role="enum_member_description"><para>Hangul_Hanja</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-Home">NIMFX_KEY_Home</para></entry>
+<entry role="enum_member_description"><para>Home</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-Left">NIMFX_KEY_Left</para></entry>
+<entry role="enum_member_description"><para>Left</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-Up">NIMFX_KEY_Up</para></entry>
+<entry role="enum_member_description"><para>Up</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-Right">NIMFX_KEY_Right</para></entry>
+<entry role="enum_member_description"><para>Right</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-Down">NIMFX_KEY_Down</para></entry>
+<entry role="enum_member_description"><para>Down</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-Page-Up">NIMFX_KEY_Page_Up</para></entry>
+<entry role="enum_member_description"><para>Page_Up</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-Page-Down">NIMFX_KEY_Page_Down</para></entry>
+<entry role="enum_member_description"><para>Page_Down</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-End">NIMFX_KEY_End</para></entry>
+<entry role="enum_member_description"><para>End</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-Print">NIMFX_KEY_Print</para></entry>
+<entry role="enum_member_description"><para>Print</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-Execute">NIMFX_KEY_Execute</para></entry>
+<entry role="enum_member_description"><para>Execut</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-Insert">NIMFX_KEY_Insert</para></entry>
+<entry role="enum_member_description"><para>Insert</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-Menu">NIMFX_KEY_Menu</para></entry>
+<entry role="enum_member_description"><para>Menu</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-Break">NIMFX_KEY_Break</para></entry>
+<entry role="enum_member_description"><para>Break</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-KP-Enter">NIMFX_KEY_KP_Enter</para></entry>
+<entry role="enum_member_description"><para>KP_Enter</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-KP-Left">NIMFX_KEY_KP_Left</para></entry>
+<entry role="enum_member_description"><para>KP_Left</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-KP-Up">NIMFX_KEY_KP_Up</para></entry>
+<entry role="enum_member_description"><para>KP_Up</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-KP-Right">NIMFX_KEY_KP_Right</para></entry>
+<entry role="enum_member_description"><para>KP_Right</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-KP-Down">NIMFX_KEY_KP_Down</para></entry>
+<entry role="enum_member_description"><para>KP_Down</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-KP-Page-Up">NIMFX_KEY_KP_Page_Up</para></entry>
+<entry role="enum_member_description"><para>KP_Page_Up</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-KP-Page-Down">NIMFX_KEY_KP_Page_Down</para></entry>
+<entry role="enum_member_description"><para>KP_Page_Down</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-KP-Delete">NIMFX_KEY_KP_Delete</para></entry>
+<entry role="enum_member_description"><para>KP_Delete</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-KP-Multiply">NIMFX_KEY_KP_Multiply</para></entry>
+<entry role="enum_member_description"><para>KP_Multiply</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-KP-Add">NIMFX_KEY_KP_Add</para></entry>
+<entry role="enum_member_description"><para>KP_Add</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-KP-Subtract">NIMFX_KEY_KP_Subtract</para></entry>
+<entry role="enum_member_description"><para>KP_Subtract</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-KP-Decimal">NIMFX_KEY_KP_Decimal</para></entry>
+<entry role="enum_member_description"><para>KP_Decimal</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-KP-Divide">NIMFX_KEY_KP_Divide</para></entry>
+<entry role="enum_member_description"><para>KP_Divide</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-KP-0:CAPS">NIMFX_KEY_KP_0</para></entry>
+<entry role="enum_member_description"><para>KP_0</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-KP-1:CAPS">NIMFX_KEY_KP_1</para></entry>
+<entry role="enum_member_description"><para>KP_1</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-KP-2:CAPS">NIMFX_KEY_KP_2</para></entry>
+<entry role="enum_member_description"><para>KP_2</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-KP-3:CAPS">NIMFX_KEY_KP_3</para></entry>
+<entry role="enum_member_description"><para>KP_3</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-KP-4:CAPS">NIMFX_KEY_KP_4</para></entry>
+<entry role="enum_member_description"><para>KP_4</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-KP-5:CAPS">NIMFX_KEY_KP_5</para></entry>
+<entry role="enum_member_description"><para>KP_5</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-KP-6:CAPS">NIMFX_KEY_KP_6</para></entry>
+<entry role="enum_member_description"><para>KP_6</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-KP-7:CAPS">NIMFX_KEY_KP_7</para></entry>
+<entry role="enum_member_description"><para>KP_7</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-KP-8:CAPS">NIMFX_KEY_KP_8</para></entry>
+<entry role="enum_member_description"><para>KP_8</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-KP-9:CAPS">NIMFX_KEY_KP_9</para></entry>
+<entry role="enum_member_description"><para>KP_9</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-F1:CAPS">NIMFX_KEY_F1</para></entry>
+<entry role="enum_member_description"><para>F1</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-F2:CAPS">NIMFX_KEY_F2</para></entry>
+<entry role="enum_member_description"><para>F2</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-F3:CAPS">NIMFX_KEY_F3</para></entry>
+<entry role="enum_member_description"><para>F3</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-F4:CAPS">NIMFX_KEY_F4</para></entry>
+<entry role="enum_member_description"><para>F4</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-F5:CAPS">NIMFX_KEY_F5</para></entry>
+<entry role="enum_member_description"><para>F5</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-F6:CAPS">NIMFX_KEY_F6</para></entry>
+<entry role="enum_member_description"><para>F6</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-F7:CAPS">NIMFX_KEY_F7</para></entry>
+<entry role="enum_member_description"><para>F7</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-F8:CAPS">NIMFX_KEY_F8</para></entry>
+<entry role="enum_member_description"><para>F8</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-F9:CAPS">NIMFX_KEY_F9</para></entry>
+<entry role="enum_member_description"><para>F9</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-F10:CAPS">NIMFX_KEY_F10</para></entry>
+<entry role="enum_member_description"><para>F10</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-F11:CAPS">NIMFX_KEY_F11</para></entry>
+<entry role="enum_member_description"><para>F11</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-F12:CAPS">NIMFX_KEY_F12</para></entry>
+<entry role="enum_member_description"><para>F12</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-Shift-L">NIMFX_KEY_Shift_L</para></entry>
+<entry role="enum_member_description"><para>Shift_L</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-Shift-R">NIMFX_KEY_Shift_R</para></entry>
+<entry role="enum_member_description"><para>Shift_R</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-Control-L">NIMFX_KEY_Control_L</para></entry>
+<entry role="enum_member_description"><para>Control_L</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-Control-R">NIMFX_KEY_Control_R</para></entry>
+<entry role="enum_member_description"><para>Control_R</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-Caps-Lock">NIMFX_KEY_Caps_Lock</para></entry>
+<entry role="enum_member_description"><para>Caps_Lock</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-Shift-Lock">NIMFX_KEY_Shift_Lock</para></entry>
+<entry role="enum_member_description"><para>Shift_Lock</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-Meta-L">NIMFX_KEY_Meta_L</para></entry>
+<entry role="enum_member_description"><para>Meta_L</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-Meta-R">NIMFX_KEY_Meta_R</para></entry>
+<entry role="enum_member_description"><para>Meta_R</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-Alt-L">NIMFX_KEY_Alt_L</para></entry>
+<entry role="enum_member_description"><para>Alt_L</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-Alt-R">NIMFX_KEY_Alt_R</para></entry>
+<entry role="enum_member_description"><para>Alt_R</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-Super-L">NIMFX_KEY_Super_L</para></entry>
+<entry role="enum_member_description"><para>Super_L</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-Super-R">NIMFX_KEY_Super_R</para></entry>
+<entry role="enum_member_description"><para>Super_R</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-Delete">NIMFX_KEY_Delete</para></entry>
+<entry role="enum_member_description"><para>Delete</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-VoidSymbol">NIMFX_KEY_VoidSymbol</para></entry>
+<entry role="enum_member_description"><para>VoidSymbol</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-WakeUp">NIMFX_KEY_WakeUp</para></entry>
+<entry role="enum_member_description"><para>WakeUp</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-WebCam">NIMFX_KEY_WebCam</para></entry>
+<entry role="enum_member_description"><para>WebCam</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-KEY-WLAN:CAPS">NIMFX_KEY_WLAN</para></entry>
+<entry role="enum_member_description"><para>WLAN</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+</tbody></tgroup></informaltable>
+</refsect3></refsect2>
+
+</refsect1>
+
+</refentry>

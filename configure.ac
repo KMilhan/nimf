@@ -1,6 +1,6 @@
 dnl Process this file with autoconf to produce a configure script.
 
-AC_INIT([nimf], [1.4.19])
+AC_INIT([nimfx], [1.4.19])
 
 AC_CONFIG_HEADERS([config.h])
 AC_CONFIG_MACRO_DIR([m4])
@@ -32,7 +32,7 @@ AC_ARG_ENABLE([profiling],
   [AS_HELP_STRING([--enable-profiling], [Enable private input-path profiling])],
   [], [enable_profiling=no])
 AS_IF([test "x$enable_profiling" = "xyes"],
-  [AC_DEFINE([NIMF_ENABLE_PROFILING], [1], [Enable input-path profiling])])
+  [AC_DEFINE([NIMFX_ENABLE_PROFILING], [1], [Enable input-path profiling])])
 
 dnl ***************************************************************************
 dnl Internationalization (GNU gettext)
@@ -40,7 +40,7 @@ dnl ***************************************************************************
 
 AM_GNU_GETTEXT([external])
 AM_GNU_GETTEXT_VERSION([0.21])
-GETTEXT_PACKAGE=nimf
+GETTEXT_PACKAGE=nimfx
 AC_DEFINE_UNQUOTED([GETTEXT_PACKAGE], ["$GETTEXT_PACKAGE"], [gettext package name])
 AC_SUBST([GETTEXT_PACKAGE])
 
@@ -50,79 +50,79 @@ AS_IF([test "x$MSGFMT" = "x:" -o "x$MSGFMT" = "x"],
 LT_INIT([disable-static])
 
 dnl ***************************************************************************
-dnl libnimf
+dnl libnimfx
 dnl ***************************************************************************
 
-LIBNIMF_LT_VERSION=1:0:0
-AC_SUBST([LIBNIMF_LT_VERSION])
+LIBNIMFX_LT_VERSION=1:0:0
+AC_SUBST([LIBNIMFX_LT_VERSION])
 
-LIBNIMF_REQUIRES="glib-2.0 >= 2.72 gio-2.0 gio-unix-2.0 gmodule-2.0"
-AC_SUBST([LIBNIMF_REQUIRES])
-PKG_CHECK_MODULES([LIBNIMF_DEPS], [$LIBNIMF_REQUIRES])
-
-dnl ***************************************************************************
-dnl nimf-libhangul  nimf-system-keyboard
-dnl ***************************************************************************
-
-AC_ARG_ENABLE([nimf-libhangul],
-  [AS_HELP_STRING([--disable-nimf-libhangul], [Disable nimf-libhangul])])
-
-AS_IF([test "x$enable_nimf_libhangul" != "xno"],
-      [PKG_CHECK_MODULES([NIMF_LIBHANGUL_DEPS], [libhangul >= 0.1.0 $LIBNIMF_REQUIRES])])
-
-AM_CONDITIONAL([ENABLE_NIMF_LIBHANGUL], [test "x$enable_nimf_libhangul" != "xno"])
-
-PKG_CHECK_MODULES([NIMF_SYSTEM_KEYBOARD_DEPS],
-                  [xkbcommon >= 1.0.0 $LIBNIMF_REQUIRES])
+LIBNIMFX_REQUIRES="glib-2.0 >= 2.72 gio-2.0 gio-unix-2.0 gmodule-2.0"
+AC_SUBST([LIBNIMFX_REQUIRES])
+PKG_CHECK_MODULES([LIBNIMFX_DEPS], [$LIBNIMFX_REQUIRES])
 
 dnl ***************************************************************************
-dnl nimf-m17n
+dnl nimfx-libhangul  nimfx-system-keyboard
 dnl ***************************************************************************
 
-AC_ARG_ENABLE([nimf-m17n],
-  [AS_HELP_STRING([--enable-nimf-m17n], [Build the legacy m17n engine (default: no)])],
-  [], [enable_nimf_m17n=no])
+AC_ARG_ENABLE([nimfx-libhangul],
+  [AS_HELP_STRING([--disable-nimfx-libhangul], [Disable nimfx-libhangul])])
 
-AS_IF([test "x$enable_nimf_m17n" = "xyes"],
-      [PKG_CHECK_MODULES([NIMF_M17N_DEPS], [m17n-shell >= 1.7.0 m17n-db >= 1.7.0 $LIBNIMF_REQUIRES])
+AS_IF([test "x$enable_nimfx_libhangul" != "xno"],
+      [PKG_CHECK_MODULES([NIMFX_LIBHANGUL_DEPS], [libhangul >= 0.1.0 $LIBNIMFX_REQUIRES])])
+
+AM_CONDITIONAL([ENABLE_NIMFX_LIBHANGUL], [test "x$enable_nimfx_libhangul" != "xno"])
+
+PKG_CHECK_MODULES([NIMFX_SYSTEM_KEYBOARD_DEPS],
+                  [xkbcommon >= 1.0.0 $LIBNIMFX_REQUIRES])
+
+dnl ***************************************************************************
+dnl nimfx-m17n
+dnl ***************************************************************************
+
+AC_ARG_ENABLE([nimfx-m17n],
+  [AS_HELP_STRING([--enable-nimfx-m17n], [Build the legacy m17n engine (default: no)])],
+  [], [enable_nimfx_m17n=no])
+
+AS_IF([test "x$enable_nimfx_m17n" = "xyes"],
+      [PKG_CHECK_MODULES([NIMFX_M17N_DEPS], [m17n-shell >= 1.7.0 m17n-db >= 1.7.0 $LIBNIMFX_REQUIRES])
        PKG_CHECK_EXISTS([m17n-db >= 1.8.0], [m17n_1_8_0_available=yes])])
 
-AM_CONDITIONAL([ENABLE_NIMF_M17N], [test "x$enable_nimf_m17n" = "xyes"])
+AM_CONDITIONAL([ENABLE_NIMFX_M17N], [test "x$enable_nimfx_m17n" = "xyes"])
 AM_CONDITIONAL([M17N_1_8_0_AVAILABLE], [test "x$m17n_1_8_0_available" = "xyes"])
 
 dnl ***************************************************************************
-dnl nimf-rime
+dnl nimfx-rime
 dnl ***************************************************************************
 
-AC_ARG_ENABLE([nimf-rime],
-  [AS_HELP_STRING([--disable-nimf-rime], [Disable nimf-rime])])
+AC_ARG_ENABLE([nimfx-rime],
+  [AS_HELP_STRING([--disable-nimfx-rime], [Disable nimfx-rime])])
 
-AS_IF([test "x$enable_nimf_rime" != "xno"],
-      [PKG_CHECK_MODULES([NIMF_RIME_DEPS], [rime >= 1.7.0 $LIBNIMF_REQUIRES])
+AS_IF([test "x$enable_nimfx_rime" != "xno"],
+      [PKG_CHECK_MODULES([NIMFX_RIME_DEPS], [rime >= 1.7.0 $LIBNIMFX_REQUIRES])
        saved_CPPFLAGS="$CPPFLAGS"
-       CPPFLAGS="$CPPFLAGS $NIMF_RIME_DEPS_CFLAGS"
+       CPPFLAGS="$CPPFLAGS $NIMFX_RIME_DEPS_CFLAGS"
        AC_CHECK_MEMBER([RimeApi.set_log_handler],
          [AC_DEFINE([HAVE_RIME_SET_LOG_HANDLER], [1],
                     [Define if RimeApi provides set_log_handler])],
          [], [[#include <rime_api.h>]])
        CPPFLAGS="$saved_CPPFLAGS"])
 
-AM_CONDITIONAL([ENABLE_NIMF_RIME], [test "x$enable_nimf_rime" != "xno"])
+AM_CONDITIONAL([ENABLE_NIMFX_RIME], [test "x$enable_nimfx_rime" != "xno"])
 
 dnl ***************************************************************************
-dnl nimf-mozc
+dnl nimfx-mozc
 dnl ***************************************************************************
 
-AC_ARG_ENABLE([nimf-mozc],
-  [AS_HELP_STRING([--disable-nimf-mozc], [Disable nimf-mozc])])
+AC_ARG_ENABLE([nimfx-mozc],
+  [AS_HELP_STRING([--disable-nimfx-mozc], [Disable nimfx-mozc])])
 
-AS_IF([test "x$enable_nimf_mozc" != "xno"],
-      [PKG_CHECK_MODULES([NIMF_MOZC_DEPS], [$LIBNIMF_REQUIRES])])
+AS_IF([test "x$enable_nimfx_mozc" != "xno"],
+      [PKG_CHECK_MODULES([NIMFX_MOZC_DEPS], [$LIBNIMFX_REQUIRES])])
 
-AM_CONDITIONAL([ENABLE_NIMF_MOZC], [test "x$enable_nimf_mozc" != "xno"])
+AM_CONDITIONAL([ENABLE_NIMFX_MOZC], [test "x$enable_nimfx_mozc" != "xno"])
 
 dnl ***************************************************************************
-dnl im-nimf-qt6
+dnl im-nimfx-qt6
 dnl ***************************************************************************
 
 AC_ARG_ENABLE([qt6],
@@ -132,7 +132,7 @@ AC_ARG_ENABLE([qt6],
 
 has_qt6=no
 AS_IF([test "x$enable_qt6" != "xno"], [
-  PKG_CHECK_MODULES([IM_NIMF_QT6_DEPS], [Qt6Core Qt6Gui Qt6Widgets], [
+  PKG_CHECK_MODULES([IM_NIMFX_QT6_DEPS], [Qt6Core Qt6Gui Qt6Widgets], [
     has_qt6=yes
     QT6_VERSION=`$PKG_CONFIG --modversion Qt6Core`
     QT6_INCLUDE_DIR=`$PKG_CONFIG --variable=includedir Qt6Core`
@@ -148,8 +148,8 @@ AS_IF([test "x$enable_qt6" != "xno"], [
       QT6_HOST_BINS=`$QMAKE6 -query QT_HOST_LIBEXECS`
       AC_CHECK_FILE([$QT6_INCLUDE_DIR/QtWidgets/qwidget.h], [
         has_qt6=yes
-        IM_NIMF_QT6_DEPS_CFLAGS="-DQT_WIDGETS_LIB -DQT_GUI_LIB -DQT_CORE_LIB -I$QT6_INCLUDE_DIR -I$QT6_INCLUDE_DIR/QtWidgets -I$QT6_INCLUDE_DIR/QtGui -I$QT6_INCLUDE_DIR/QtCore"
-        IM_NIMF_QT6_DEPS_LIBS="-L$QT6_LIB_DIR -lQt6Widgets -lQt6Gui -lQt6Core"
+        IM_NIMFX_QT6_DEPS_CFLAGS="-DQT_WIDGETS_LIB -DQT_GUI_LIB -DQT_CORE_LIB -I$QT6_INCLUDE_DIR -I$QT6_INCLUDE_DIR/QtWidgets -I$QT6_INCLUDE_DIR/QtGui -I$QT6_INCLUDE_DIR/QtCore"
+        IM_NIMFX_QT6_DEPS_LIBS="-L$QT6_LIB_DIR -lQt6Widgets -lQt6Gui -lQt6Core"
       ])
     ])
   ])
@@ -161,8 +161,8 @@ AM_CONDITIONAL([HAVE_QT6], [test "x$has_qt6" = "xyes"])
 AS_IF([test "x$has_qt6" = "xyes"], [
   QT6_CORE_PRIVATE_INCLUDE_PATH=$QT6_INCLUDE_DIR/QtCore/$QT6_VERSION
   QT6_GUI_PRIVATE_INCLUDE_PATH=$QT6_INCLUDE_DIR/QtGui/$QT6_VERSION
-  QT6_CFLAGS=$IM_NIMF_QT6_DEPS_CFLAGS
-  QT6_LIBS=$IM_NIMF_QT6_DEPS_LIBS
+  QT6_CFLAGS=$IM_NIMFX_QT6_DEPS_CFLAGS
+  QT6_LIBS=$IM_NIMFX_QT6_DEPS_LIBS
 
   AC_CHECK_FILES(
      [$QT6_GUI_PRIVATE_INCLUDE_PATH/QtGui/qpa/qplatforminputcontext.h
@@ -200,7 +200,7 @@ AS_IF([test "x$has_qt6" = "xyes"], [
 ])
 
 dnl ***************************************************************************
-dnl im-nimf-ibus / im-nimf-gtk3 / im-nimf-gtk4
+dnl im-nimfx-ibus / im-nimfx-gtk3 / im-nimfx-gtk4
 dnl ***************************************************************************
 
 AC_ARG_ENABLE([ibus],
@@ -210,7 +210,7 @@ AC_ARG_ENABLE([ibus],
 
 have_ibus=no
 AS_IF([test "x$enable_ibus" != "xno"], [
-  PKG_CHECK_MODULES([IM_NIMF_IBUS_DEPS], [ibus-1.0],
+  PKG_CHECK_MODULES([IM_NIMFX_IBUS_DEPS], [ibus-1.0],
                     [have_ibus=yes], [have_ibus=no])
   AS_IF([test "x$enable_ibus" = "xyes" -a "x$have_ibus" = "xno"],
         [AC_MSG_ERROR([IBus support requested but not found])])
@@ -223,7 +223,7 @@ AC_ARG_ENABLE([gtk3],
   [enable_gtk3=auto])
 
 AS_IF([test "x$enable_gtk3" != "xno"],
-      [PKG_CHECK_MODULES([IM_NIMF_GTK3_DEPS], [gtk+-3.0 gdk-x11-3.0],
+      [PKG_CHECK_MODULES([IM_NIMFX_GTK3_DEPS], [gtk+-3.0 gdk-x11-3.0],
                          [have_gtk3=yes], [have_gtk3=no])
        AS_IF([test "x$enable_gtk3" = "xyes" -a "x$have_gtk3" = "xno"],
              [AC_MSG_ERROR([GTK3 client support requested but not found])])],
@@ -239,7 +239,7 @@ AC_ARG_ENABLE([gtk4],
 PKG_CHECK_MODULES([GTK4_DEPS], [gtk4 >= 4.6])
 
 AS_IF([test "x$enable_gtk4" != "xno"],
-      [PKG_CHECK_MODULES([IM_NIMF_GTK4_DEPS], [gtk4 >= 4.6], [have_gtk4=yes], [have_gtk4=no])],
+      [PKG_CHECK_MODULES([IM_NIMFX_GTK4_DEPS], [gtk4 >= 4.6], [have_gtk4=yes], [have_gtk4=no])],
       [have_gtk4=no])
 
 AM_CONDITIONAL([HAVE_GTK4], [test "x$have_gtk4" = "xyes"])
@@ -257,10 +257,10 @@ AS_IF([test "x$enable_x11" != "xno"], [
 ])
 AS_IF([test "x$have_gtk4_x11" = "xyes"], [
   AC_DEFINE([HAVE_GTK4_X11], [1], [Define if GTK4 X11 backend and libX11 are enabled])
-  IM_NIMF_GTK4_X11_DEPS_CFLAGS="$GTK4_X11_DEPS_CFLAGS"
-  IM_NIMF_GTK4_X11_DEPS_LIBS="$GTK4_X11_DEPS_LIBS"
-  AC_SUBST([IM_NIMF_GTK4_X11_DEPS_CFLAGS])
-  AC_SUBST([IM_NIMF_GTK4_X11_DEPS_LIBS])
+  IM_NIMFX_GTK4_X11_DEPS_CFLAGS="$GTK4_X11_DEPS_CFLAGS"
+  IM_NIMFX_GTK4_X11_DEPS_LIBS="$GTK4_X11_DEPS_LIBS"
+  AC_SUBST([IM_NIMFX_GTK4_X11_DEPS_CFLAGS])
+  AC_SUBST([IM_NIMFX_GTK4_X11_DEPS_LIBS])
 ])
 
 case `uname -m` in
@@ -311,7 +311,7 @@ dnl ***************************************************************************
 
 have_x11_xkb=no
 AS_IF([test "x$enable_x11" != "xno"], [
-  PKG_CHECK_MODULES([NIMF_X11_XKB_DEPS], [x11 xkbfile], [have_x11_xkb=yes], [have_x11_xkb=no])
+  PKG_CHECK_MODULES([NIMFX_X11_XKB_DEPS], [x11 xkbfile], [have_x11_xkb=yes], [have_x11_xkb=no])
   AS_IF([test "x$have_x11_xkb" = "xyes"], [
     AC_DEFINE([HAVE_X11_XKB], [1], [Define if X11 and libxkbfile are available])
   ])
@@ -319,70 +319,70 @@ AS_IF([test "x$enable_x11" != "xno"], [
 AM_CONDITIONAL([HAVE_X11_XKB], [test "x$have_x11_xkb" = "xyes"])
 
 dnl ***************************************************************************
-dnl nimf-wayland
+dnl nimfx-wayland
 dnl ***************************************************************************
 
-PKG_CHECK_MODULES([NIMF_WAYLAND_DEPS],
-                  [$LIBNIMF_REQUIRES wayland-client wayland-protocols xkbcommon >= 1.0.0])
-PKG_CHECK_MODULES([NIMF_WAYLAND_TEST_DEPS], [wayland-server],
+PKG_CHECK_MODULES([NIMFX_WAYLAND_DEPS],
+                  [$LIBNIMFX_REQUIRES wayland-client wayland-protocols xkbcommon >= 1.0.0])
+PKG_CHECK_MODULES([NIMFX_WAYLAND_TEST_DEPS], [wayland-server],
                   [have_wayland_server=yes], [have_wayland_server=no])
 AM_CONDITIONAL([HAVE_WAYLAND_SERVER], [test "x$have_wayland_server" = "xyes"])
 
 AC_PATH_PROG([WAYLAND_SCANNER], [wayland-scanner], [no])
 AS_IF([test "x$WAYLAND_SCANNER" = "xno"],
-      [AC_MSG_ERROR([wayland-scanner is required to build nimf-wayland.])])
+      [AC_MSG_ERROR([wayland-scanner is required to build nimfx-wayland.])])
 
 dnl ***************************************************************************
-dnl nimf-xim
+dnl nimfx-xim
 dnl ***************************************************************************
 
 AS_IF([test "x$enable_x11" != "xno"],
-      [PKG_CHECK_MODULES([NIMF_XIM_DEPS], [$LIBNIMF_REQUIRES x11])])
+      [PKG_CHECK_MODULES([NIMFX_XIM_DEPS], [$LIBNIMFX_REQUIRES x11])])
 
 dnl ***************************************************************************
-dnl nimf-nim
+dnl nimfx-nim
 dnl ***************************************************************************
 
-PKG_CHECK_MODULES([NIMF_NIM_DEPS], [$LIBNIMF_REQUIRES])
+PKG_CHECK_MODULES([NIMFX_NIM_DEPS], [$LIBNIMFX_REQUIRES])
 
 dnl ***************************************************************************
-dnl nimf server
+dnl nimfx server
 dnl ***************************************************************************
 
-PKG_CHECK_MODULES([NIMF_DEPS], [$LIBNIMF_REQUIRES gobject-2.0])
+PKG_CHECK_MODULES([NIMFX_DEPS], [$LIBNIMFX_REQUIRES gobject-2.0])
 
 dnl ***************************************************************************
-dnl nimf-indicator (pure GIO D-Bus StatusNotifierItem + com.canonical.dbusmenu)
+dnl nimfx-indicator (pure GIO D-Bus StatusNotifierItem + com.canonical.dbusmenu)
 dnl ***************************************************************************
 
-PKG_CHECK_MODULES([NIMF_INDICATOR_DEPS], [$LIBNIMF_REQUIRES])
+PKG_CHECK_MODULES([NIMFX_INDICATOR_DEPS], [$LIBNIMFX_REQUIRES])
 AS_IF([test "x$have_x11_xkb" = "xyes"], [
-  NIMF_INDICATOR_DEPS_CFLAGS="$NIMF_INDICATOR_DEPS_CFLAGS $NIMF_X11_XKB_DEPS_CFLAGS"
-  NIMF_INDICATOR_DEPS_LIBS="$NIMF_INDICATOR_DEPS_LIBS $NIMF_X11_XKB_DEPS_LIBS"
+  NIMFX_INDICATOR_DEPS_CFLAGS="$NIMFX_INDICATOR_DEPS_CFLAGS $NIMFX_X11_XKB_DEPS_CFLAGS"
+  NIMFX_INDICATOR_DEPS_LIBS="$NIMFX_INDICATOR_DEPS_LIBS $NIMFX_X11_XKB_DEPS_LIBS"
 ])
 
 dnl ***************************************************************************
-dnl nimf-preedit-window  nimf-candidate (GTK4)
+dnl nimfx-preedit-window  nimfx-candidate (GTK4)
 dnl ***************************************************************************
 
-PKG_CHECK_MODULES([NIMF_PREEDIT_WINDOW_DEPS], [glib-2.0 >= 2.72 gtk4 >= 4.6])
-PKG_CHECK_MODULES([NIMF_CANDIDATE_DEPS],      [glib-2.0 >= 2.72 gtk4 >= 4.6])
+PKG_CHECK_MODULES([NIMFX_PREEDIT_WINDOW_DEPS], [glib-2.0 >= 2.72 gtk4 >= 4.6])
+PKG_CHECK_MODULES([NIMFX_CANDIDATE_DEPS],      [glib-2.0 >= 2.72 gtk4 >= 4.6])
 AS_IF([test "x$have_gtk4_x11" = "xyes"], [
-  NIMF_PREEDIT_WINDOW_DEPS_CFLAGS="$NIMF_PREEDIT_WINDOW_DEPS_CFLAGS $GTK4_X11_DEPS_CFLAGS"
-  NIMF_PREEDIT_WINDOW_DEPS_LIBS="$NIMF_PREEDIT_WINDOW_DEPS_LIBS $GTK4_X11_DEPS_LIBS"
-  NIMF_CANDIDATE_DEPS_CFLAGS="$NIMF_CANDIDATE_DEPS_CFLAGS $GTK4_X11_DEPS_CFLAGS"
-  NIMF_CANDIDATE_DEPS_LIBS="$NIMF_CANDIDATE_DEPS_LIBS $GTK4_X11_DEPS_LIBS"
+  NIMFX_PREEDIT_WINDOW_DEPS_CFLAGS="$NIMFX_PREEDIT_WINDOW_DEPS_CFLAGS $GTK4_X11_DEPS_CFLAGS"
+  NIMFX_PREEDIT_WINDOW_DEPS_LIBS="$NIMFX_PREEDIT_WINDOW_DEPS_LIBS $GTK4_X11_DEPS_LIBS"
+  NIMFX_CANDIDATE_DEPS_CFLAGS="$NIMFX_CANDIDATE_DEPS_CFLAGS $GTK4_X11_DEPS_CFLAGS"
+  NIMFX_CANDIDATE_DEPS_LIBS="$NIMFX_CANDIDATE_DEPS_LIBS $GTK4_X11_DEPS_LIBS"
 ])
 
 dnl ***************************************************************************
-dnl nimf-settings (GTK4 + libxkbregistry)
+dnl nimfx-settings (GTK4 + libxkbregistry)
 dnl ***************************************************************************
 
-PKG_CHECK_MODULES([NIMF_SETTINGS_DEPS],
+PKG_CHECK_MODULES([NIMFX_SETTINGS_DEPS],
                   [gtk4 >= 4.6 glib-2.0 >= 2.72 gio-2.0 gmodule-2.0 xkbregistry >= 1.0.0])
 AS_IF([test "x$have_x11_xkb" = "xyes"], [
-  NIMF_SETTINGS_DEPS_CFLAGS="$NIMF_SETTINGS_DEPS_CFLAGS $NIMF_X11_XKB_DEPS_CFLAGS"
-  NIMF_SETTINGS_DEPS_LIBS="$NIMF_SETTINGS_DEPS_LIBS $NIMF_X11_XKB_DEPS_LIBS"
+  NIMFX_SETTINGS_DEPS_CFLAGS="$NIMFX_SETTINGS_DEPS_CFLAGS $NIMFX_X11_XKB_DEPS_CFLAGS"
+  NIMFX_SETTINGS_DEPS_LIBS="$NIMFX_SETTINGS_DEPS_LIBS $NIMFX_X11_XKB_DEPS_LIBS"
 ])
 
 dnl ***************************************************************************
@@ -420,28 +420,28 @@ GLIB_GSETTINGS
 AC_CONFIG_FILES([
   Makefile
   bin/Makefile
-  bin/nimf/Makefile
-  bin/nimf-settings/Makefile
+  bin/nimfx/Makefile
+  bin/nimfx-settings/Makefile
   data/Makefile
   data/apparmor-abstractions/Makefile
   data/icons/Makefile
   data/im-config/Makefile
   data/imsettings/Makefile
   docs/Makefile
-  libnimf/Makefile
-  libnimf/nimf.pc
+  libnimfx/Makefile
+  libnimfx/nimfx.pc
   modules/Makefile
   modules/clients/Makefile
   modules/clients/ibus/Makefile
   modules/clients/gtk/Makefile
   modules/clients/qt6/Makefile
   modules/engines/Makefile
-  modules/engines/nimf-libhangul/Makefile
-  modules/engines/nimf-m17n/Makefile
-  modules/engines/nimf-m17n/icons/Makefile
-  modules/engines/nimf-mozc/Makefile
-  modules/engines/nimf-rime/Makefile
-  modules/engines/nimf-system-keyboard/Makefile
+  modules/engines/nimfx-libhangul/Makefile
+  modules/engines/nimfx-m17n/Makefile
+  modules/engines/nimfx-m17n/icons/Makefile
+  modules/engines/nimfx-mozc/Makefile
+  modules/engines/nimfx-rime/Makefile
+  modules/engines/nimfx-system-keyboard/Makefile
   modules/services/Makefile
   modules/services/candidate/Makefile
   modules/services/indicator/Makefile

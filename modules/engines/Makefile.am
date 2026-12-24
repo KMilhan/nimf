@@ -1,19 +1,19 @@
-SUBDIRS = nimf-system-keyboard
+SUBDIRS = nimfx-system-keyboard
 
-if ENABLE_NIMF_LIBHANGUL
-  SUBDIRS += nimf-libhangul
+if ENABLE_NIMFX_LIBHANGUL
+  SUBDIRS += nimfx-libhangul
 endif
 
-if ENABLE_NIMF_M17N
-  SUBDIRS += nimf-m17n
+if ENABLE_NIMFX_M17N
+  SUBDIRS += nimfx-m17n
 endif
 
-if ENABLE_NIMF_MOZC
-  SUBDIRS += nimf-mozc
+if ENABLE_NIMFX_MOZC
+  SUBDIRS += nimfx-mozc
 endif
 
-if ENABLE_NIMF_RIME
-  SUBDIRS += nimf-rime
+if ENABLE_NIMFX_RIME
+  SUBDIRS += nimfx-rime
 endif
 
 DISTCLEANFILES = Makefile.in

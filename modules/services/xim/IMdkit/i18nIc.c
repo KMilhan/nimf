@@ -34,12 +34,12 @@ IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 #include "Xi18n.h"
 #include "FrameMgr.h"
 #include "XimFunc.h"
-#include "nimf-xim.h"
+#include "nimfx-xim.h"
 
 #define IC_SIZE 64
 
 extern int
-on_incoming_message (NimfXim    *xim,
+on_incoming_message (NimfxXim   *xim,
                      IMProtocol *data);
 
 /* Set IC values */
@@ -325,7 +325,7 @@ static int ensure_ic_attr_capacity (XICAttribute **arr,
     return 1;
 }
 
-static int ReadICValue (NimfXim *xim,
+static int ReadICValue (NimfxXim *xim,
                         CARD16 icvalue_id,
                         int value_length,
                         void *p,
@@ -523,7 +523,7 @@ static XICAttribute *CreateNestedList (CARD16 attr_id,
     return nest_list;
 }
 
-static Bool IsNestedList (NimfXim *xim, CARD16 icvalue_id)
+static Bool IsNestedList (NimfxXim *xim, CARD16 icvalue_id)
 {
     XICAttr *ic_attr = xim->address.xic_attr;
     int i;
@@ -543,12 +543,12 @@ static Bool IsNestedList (NimfXim *xim, CARD16 icvalue_id)
     return False;
 }
 
-static Bool IsSeparator (NimfXim *xim, CARD16 icvalue_id)
+static Bool IsSeparator (NimfxXim *xim, CARD16 icvalue_id)
 {
     return (xim->address.separatorAttr_id == icvalue_id);
 }
 
-static int GetICValue (NimfXim *xim,
+static int GetICValue (NimfxXim *xim,
                        XICAttribute *attr_ret,
                        int max_attrs,
                        CARD16 *id_list,
@@ -669,7 +669,7 @@ static void SwapAttributes (XICAttribute *list,
 }
 
 /* called from CreateICMessageProc and SetICValueMessageProc */
-void _Xi18nChangeIC (NimfXim *xim,
+void _Xi18nChangeIC (NimfxXim *xim,
                      IMProtocol *call_data,
                      unsigned char *p,
                      int create_flag)
@@ -967,7 +967,7 @@ error:
 }
 
 /* called from GetICValueMessageProc */
-void _Xi18nGetIC (NimfXim *xim, IMProtocol *call_data, unsigned char *p)
+void _Xi18nGetIC (NimfxXim *xim, IMProtocol *call_data, unsigned char *p)
 {
     FrameMgr fm;
     FmStatus status;

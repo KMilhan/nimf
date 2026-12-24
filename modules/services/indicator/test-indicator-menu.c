@@ -1,14 +1,14 @@
 /* -*- Mode: C; indent-tabs-mode: nil; c-basic-offset: 2; tab-width: 2 -*- */
 /*
  * test-indicator-menu.c
- * This file is part of Nimf.
+ * This file is part of Nimfx.
  *
- * Nimf is free software: you can redistribute it and/or modify it
+ * Nimfx is free software: you can redistribute it and/or modify it
  * under the terms of the GNU Lesser General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
  *
- * Nimf is distributed in the hope that it will be useful, but
+ * Nimfx is distributed in the hope that it will be useful, but
  * WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
  * See the GNU Lesser General Public License for more details.
@@ -18,7 +18,7 @@
  */
 
 #include <string.h>
-#include "nimf-indicator-menu.h"
+#include "nimfx-indicator-menu.h"
 
 static void
 test_parse_engine_method (void)
@@ -26,22 +26,22 @@ test_parse_engine_method (void)
   gchar *engine_id = NULL;
   gchar *method_id = NULL;
 
-  g_assert_false (nimf_indicator_parse_engine_method (NULL, &engine_id, &method_id));
-  g_assert_false (nimf_indicator_parse_engine_method ("", &engine_id, &method_id));
-  g_assert_false (nimf_indicator_parse_engine_method (",method", &engine_id, &method_id));
+  g_assert_false (nimfx_indicator_parse_engine_method (NULL, &engine_id, &method_id));
+  g_assert_false (nimfx_indicator_parse_engine_method ("", &engine_id, &method_id));
+  g_assert_false (nimfx_indicator_parse_engine_method (",method", &engine_id, &method_id));
 
-  g_assert_true (nimf_indicator_parse_engine_method ("nimf-libhangul", &engine_id, &method_id));
-  g_assert_cmpstr (engine_id, ==, "nimf-libhangul");
+  g_assert_true (nimfx_indicator_parse_engine_method ("nimfx-libhangul", &engine_id, &method_id));
+  g_assert_cmpstr (engine_id, ==, "nimfx-libhangul");
   g_assert_null (method_id);
   g_clear_pointer (&engine_id, g_free);
 
-  g_assert_true (nimf_indicator_parse_engine_method ("nimf-libhangul,", &engine_id, &method_id));
-  g_assert_cmpstr (engine_id, ==, "nimf-libhangul");
+  g_assert_true (nimfx_indicator_parse_engine_method ("nimfx-libhangul,", &engine_id, &method_id));
+  g_assert_cmpstr (engine_id, ==, "nimfx-libhangul");
   g_assert_null (method_id);
   g_clear_pointer (&engine_id, g_free);
 
-  g_assert_true (nimf_indicator_parse_engine_method ("nimf-m17n,ko,han2", &engine_id, &method_id));
-  g_assert_cmpstr (engine_id, ==, "nimf-m17n");
+  g_assert_true (nimfx_indicator_parse_engine_method ("nimfx-m17n,ko,han2", &engine_id, &method_id));
+  g_assert_cmpstr (engine_id, ==, "nimfx-m17n");
   g_assert_cmpstr (method_id, ==, "ko,han2");
   g_clear_pointer (&engine_id, g_free);
   g_clear_pointer (&method_id, g_free);
@@ -50,14 +50,14 @@ test_parse_engine_method (void)
 static void
 test_populate_method_submenu_groups (void)
 {
-  NimfMethodInfo m0 = { "m0", "Label 0", "Group A" };
-  NimfMethodInfo m1 = { "m1", "Label 1", "Group A" };
-  NimfMethodInfo m2 = { "m2", "Label 2", "Group B" };
-  NimfMethodInfo m3 = { "m3", "Label 3", NULL };
-  NimfMethodInfo *infos[] = { &m0, &m1, &m2, &m3, NULL };
+  NimfxMethodInfo m0 = { "m0", "Label 0", "Group A" };
+  NimfxMethodInfo m1 = { "m1", "Label 1", "Group A" };
+  NimfxMethodInfo m2 = { "m2", "Label 2", "Group B" };
+  NimfxMethodInfo m3 = { "m3", "Label 3", NULL };
+  NimfxMethodInfo *infos[] = { &m0, &m1, &m2, &m3, NULL };
 
   GMenu *root = g_menu_new ();
-  nimf_indicator_populate_method_submenu (root, "nimf-test", infos, FALSE);
+  nimfx_indicator_populate_method_submenu (root, "nimfx-test", infos, FALSE);
 
   g_assert_cmpint (g_menu_model_get_n_items (G_MENU_MODEL (root)), ==, 3);
 
@@ -68,7 +68,7 @@ test_populate_method_submenu_groups (void)
 
   gchar *target = NULL;
   g_menu_model_get_item_attribute (group_a, 1, G_MENU_ATTRIBUTE_TARGET, "s", &target);
-  g_assert_cmpstr (target, ==, "nimf-test,m1");
+  g_assert_cmpstr (target, ==, "nimfx-test,m1");
   g_free (target);
   g_object_unref (group_a);
 
@@ -82,7 +82,7 @@ test_populate_method_submenu_groups (void)
 
   /* In GNOME mode, all items are appended flat under submenu1. */
   root = g_menu_new ();
-  nimf_indicator_populate_method_submenu (root, "nimf-test", infos, TRUE);
+  nimfx_indicator_populate_method_submenu (root, "nimfx-test", infos, TRUE);
   g_assert_cmpint (g_menu_model_get_n_items (G_MENU_MODEL (root)), ==, 4);
   g_object_unref (root);
 }
@@ -98,9 +98,9 @@ test_dbusmenu_tree_and_layout (void)
   GMenuItem *settings  = g_menu_item_new ("Settings", "indicator.settings");
   GIcon     *icon      = g_themed_icon_new ("preferences-system");
 
-  NimfMethodInfo m0 = { "2", "Dubeolsik", NULL };
-  NimfMethodInfo *infos[] = { &m0, NULL };
-  nimf_indicator_populate_method_submenu (submenu, "nimf-libhangul", infos, TRUE);
+  NimfxMethodInfo m0 = { "2", "Dubeolsik", NULL };
+  NimfxMethodInfo *infos[] = { &m0, NULL };
+  nimfx_indicator_populate_method_submenu (submenu, "nimfx-libhangul", infos, TRUE);
   g_menu_item_set_submenu (engine, G_MENU_MODEL (submenu));
   g_menu_append_item (section1, engine);
 
@@ -111,21 +111,21 @@ test_dbusmenu_tree_and_layout (void)
   g_menu_append_section (root_menu, NULL, G_MENU_MODEL (section2));
 
   GHashTable *id_map = NULL;
-  NimfDbusMenuNode *tree = nimf_dbus_menu_build_tree (G_MENU_MODEL (root_menu), &id_map);
+  NimfxDbusMenuNode *tree = nimfx_dbus_menu_build_tree (G_MENU_MODEL (root_menu), &id_map);
   g_assert_nonnull (tree);
   g_assert_nonnull (id_map);
 
   /* Root should contain: Korean (submenu), separator, Settings. */
   g_assert_cmpuint (tree->children->len, ==, 3);
-  NimfDbusMenuNode *eng_node = g_ptr_array_index (tree->children, 0);
-  NimfDbusMenuNode *sep_node = g_ptr_array_index (tree->children, 1);
-  NimfDbusMenuNode *set_node = g_ptr_array_index (tree->children, 2);
+  NimfxDbusMenuNode *eng_node = g_ptr_array_index (tree->children, 0);
+  NimfxDbusMenuNode *sep_node = g_ptr_array_index (tree->children, 1);
+  NimfxDbusMenuNode *set_node = g_ptr_array_index (tree->children, 2);
 
   g_assert_cmpstr (eng_node->label, ==, "Korean");
   g_assert_cmpuint (eng_node->children->len, ==, 1);
-  NimfDbusMenuNode *m0_node = g_ptr_array_index (eng_node->children, 0);
+  NimfxDbusMenuNode *m0_node = g_ptr_array_index (eng_node->children, 0);
   g_assert_cmpstr (m0_node->action, ==, "indicator.engine");
-  g_assert_cmpstr (m0_node->target, ==, "nimf-libhangul,2");
+  g_assert_cmpstr (m0_node->target, ==, "nimfx-libhangul,2");
   g_assert_true (g_hash_table_lookup (id_map, GINT_TO_POINTER (m0_node->id)) == m0_node);
 
   g_assert_true (sep_node->is_separator);
@@ -134,11 +134,11 @@ test_dbusmenu_tree_and_layout (void)
   g_assert_cmpstr (set_node->action, ==, "indicator.settings");
 
   g_autoptr(GVariant) layout = g_variant_ref_sink (
-    nimf_dbus_menu_node_layout_variant (tree, -1, NULL));
+    nimfx_dbus_menu_node_layout_variant (tree, -1, NULL));
   g_assert_true (g_variant_is_of_type (layout, G_VARIANT_TYPE ("(ia{sv}av)")));
 
   g_hash_table_unref (id_map);
-  nimf_dbus_menu_node_free (tree);
+  nimfx_dbus_menu_node_free (tree);
   g_object_unref (icon);
   g_object_unref (settings);
   g_object_unref (engine);

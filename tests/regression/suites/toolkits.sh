@@ -9,12 +9,12 @@ source ./lib.sh
 # shellcheck source=tests/regression/suites/kwin-session.sh
 source ./kwin-session.sh
 
-start_kwin wayland-nimf-tk 800 600 || { fail 'KWin did not start'; exit; }
+start_kwin wayland-nimfx-tk 800 600 || { fail 'KWin did not start'; exit; }
 start_injector || { fail 'the injector did not start'; exit; }
 # shellcheck disable=SC1091
 source "$session/x11"
-start_nimf
-wait_for 20 nimf_is_ready 'nimf_wayland_start' || { fail 'the daemon did not start'; exit; }
+start_nimfx
+wait_for 20 nimfx_is_ready 'nimfx_wayland_start' || { fail 'the daemon did not start'; exit; }
 
 # check NAME PROGRAM [ENVIRONMENT...]
 check() {
@@ -38,18 +38,18 @@ check() {
     wait_for 5 is_gone "$probe_pid"
 }
 
-check 'GTK4 on Wayland' nimf-entry-probe GTK_IM_MODULE=nimf GDK_BACKEND=wayland
-check 'GTK4 on X11' nimf-entry-probe GTK_IM_MODULE=nimf GDK_BACKEND=x11
-check 'GTK3 on Wayland' nimf-entry-probe-gtk3 GTK_IM_MODULE=nimf GDK_BACKEND=wayland
-check 'GTK3 on X11' nimf-entry-probe-gtk3 GTK_IM_MODULE=nimf GDK_BACKEND=x11
-check 'GTK3 through XIM' nimf-entry-probe-gtk3 GTK_IM_MODULE=xim GDK_BACKEND=x11 XMODIFIERS=@im=nimf
-check 'Qt6 on X11' nimf-entry-probe-qt6 QT_IM_MODULE=nimf QT_QPA_PLATFORM=xcb
-check 'Qt6 on Wayland' nimf-entry-probe-qt6 QT_IM_MODULE=nimf QT_QPA_PLATFORM=wayland
+check 'GTK4 on Wayland' nimfx-entry-probe GTK_IM_MODULE=nimfx GDK_BACKEND=wayland
+check 'GTK4 on X11' nimfx-entry-probe GTK_IM_MODULE=nimfx GDK_BACKEND=x11
+check 'GTK3 on Wayland' nimfx-entry-probe-gtk3 GTK_IM_MODULE=nimfx GDK_BACKEND=wayland
+check 'GTK3 on X11' nimfx-entry-probe-gtk3 GTK_IM_MODULE=nimfx GDK_BACKEND=x11
+check 'GTK3 through XIM' nimfx-entry-probe-gtk3 GTK_IM_MODULE=xim GDK_BACKEND=x11 XMODIFIERS=@im=nimfx
+check 'Qt6 on X11' nimfx-entry-probe-qt6 QT_IM_MODULE=nimfx QT_QPA_PLATFORM=xcb
+check 'Qt6 on Wayland' nimfx-entry-probe-qt6 QT_IM_MODULE=nimfx QT_QPA_PLATFORM=wayland
 
 # The default shortcut selects Mozc. Each distribution has its own Mozc version.
 if ! command -v mozc_emacs_helper > /dev/null; then
     echo "NOTE $suite: no Mozc case, since mozc_emacs_helper is not installed"
-elif ! start_probe nimf-entry-probe GTK_IM_MODULE=nimf GDK_BACKEND=wayland; then
+elif ! start_probe nimfx-entry-probe GTK_IM_MODULE=nimfx GDK_BACKEND=wayland; then
     fail 'Mozc: the window did not get the focus'
 else
     sleep 0.5
@@ -66,4 +66,4 @@ else
 fi
 kill "$probe_pid" 2>/dev/null
 
-if kill -0 "$nimf_pid" 2>/dev/null; then pass 'the daemon survives'; else fail 'the daemon died'; fi
+if kill -0 "$nimfx_pid" 2>/dev/null; then pass 'the daemon survives'; else fail 'the daemon died'; fi

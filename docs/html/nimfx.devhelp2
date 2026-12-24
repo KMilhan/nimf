@@ -1,0 +1,421 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<book xmlns="http://www.devhelp.net/book" title="Nimfx Reference Manual" link="index.html" author="" name="nimfx" version="2" language="c" online="https://nimf-i18n.gitlab.io/reference/">
+  <chapters>
+    <sub name="libnimfx API" link="libnimfx-api.html">
+      <sub name="NimfxIM" link="NimfxIM.html"/>
+      <sub name="Events" link="nimfx-events.html"/>
+      <sub name="Key symbols" link="nimfx-key-syms.html"/>
+      <sub name="Types" link="nimfx-types.html"/>
+      <sub name="NimfxServer" link="NimfxServer.html"/>
+      <sub name="Utility Functions" link="nimfx-utils.html"/>
+      <sub name="Interfaces" link="interfaces.html">
+        <sub name="NimfxCandidatable" link="NimfxCandidatable.html"/>
+        <sub name="NimfxPreeditable" link="NimfxPreeditable.html"/>
+      </sub>
+      <sub name="Abstract Classes" link="abstract-classes.html">
+        <sub name="NimfxEngine" link="NimfxEngine.html"/>
+        <sub name="NimfxService" link="NimfxService.html"/>
+        <sub name="NimfxServiceIC" link="NimfxServiceIC.html"/>
+      </sub>
+    </sub>
+    <sub name="Executables" link="executables.html">
+      <sub name="nimfx" link="nimfx.html"/>
+      <sub name="nimfx-settings" link="nimfx-settings.html"/>
+    </sub>
+    <sub name="Object Hierarchy" link="object-tree.html"/>
+    <sub name="API Index" link="api-index-full.html"/>
+    <sub name="Index of deprecated API" link="deprecated-api-index.html"/>
+    <sub name="Annotation Glossary" link="annotation-glossary.html"/>
+  </chapters>
+  <functions>
+    <keyword type="function" name="nimfx_im_new ()" link="NimfxIM.html#nimfx-im-new"/>
+    <keyword type="function" name="nimfx_im_focus_in ()" link="NimfxIM.html#nimfx-im-focus-in"/>
+    <keyword type="function" name="nimfx_im_focus_out ()" link="NimfxIM.html#nimfx-im-focus-out"/>
+    <keyword type="function" name="nimfx_im_reset ()" link="NimfxIM.html#nimfx-im-reset"/>
+    <keyword type="function" name="nimfx_im_filter_event ()" link="NimfxIM.html#nimfx-im-filter-event"/>
+    <keyword type="function" name="nimfx_im_get_preedit_string ()" link="NimfxIM.html#nimfx-im-get-preedit-string"/>
+    <keyword type="function" name="nimfx_im_set_cursor_location ()" link="NimfxIM.html#nimfx-im-set-cursor-location"/>
+    <keyword type="function" name="nimfx_im_set_use_preedit ()" link="NimfxIM.html#nimfx-im-set-use-preedit"/>
+    <keyword type="function" name="nimfx_im_set_surrounding ()" link="NimfxIM.html#nimfx-im-set-surrounding"/>
+    <keyword type="signal" name="The “beep” signal" link="NimfxIM.html#NimfxIM-beep"/>
+    <keyword type="signal" name="The “commit” signal" link="NimfxIM.html#NimfxIM-commit"/>
+    <keyword type="signal" name="The “delete-surrounding” signal" link="NimfxIM.html#NimfxIM-delete-surrounding"/>
+    <keyword type="signal" name="The “preedit-changed” signal" link="NimfxIM.html#NimfxIM-preedit-changed"/>
+    <keyword type="signal" name="The “preedit-end” signal" link="NimfxIM.html#NimfxIM-preedit-end"/>
+    <keyword type="signal" name="The “preedit-start” signal" link="NimfxIM.html#NimfxIM-preedit-start"/>
+    <keyword type="signal" name="The “retrieve-surrounding” signal" link="NimfxIM.html#NimfxIM-retrieve-surrounding"/>
+    <keyword type="function" name="nimfx_event_new ()" link="nimfx-events.html#nimfx-event-new"/>
+    <keyword type="function" name="nimfx_event_free ()" link="nimfx-events.html#nimfx-event-free"/>
+    <keyword type="function" name="nimfx_event_matches ()" link="nimfx-events.html#nimfx-event-matches"/>
+    <keyword type="function" name="nimfx_event_keycode_to_qwerty_keyval ()" link="nimfx-events.html#nimfx-event-keycode-to-qwerty-keyval"/>
+    <keyword type="enum" name="enum NimfxEventType" link="nimfx-events.html#NimfxEventType"/>
+    <keyword type="struct" name="struct NimfxEventKey" link="nimfx-events.html#NimfxEventKey"/>
+    <keyword type="union" name="union NimfxEvent" link="nimfx-events.html#NimfxEvent"/>
+    <keyword type="enum" name="enum NimfxKeySym" link="nimfx-key-syms.html#NimfxKeySym"/>
+    <keyword type="function" name="nimfx_key_new ()" link="nimfx-types.html#nimfx-key-new"/>
+    <keyword type="function" name="nimfx_key_new_from_nicks ()" link="nimfx-types.html#nimfx-key-new-from-nicks"/>
+    <keyword type="function" name="nimfx_key_free ()" link="nimfx-types.html#nimfx-key-free"/>
+    <keyword type="function" name="nimfx_key_newv ()" link="nimfx-types.html#nimfx-key-newv"/>
+    <keyword type="function" name="nimfx_key_freev ()" link="nimfx-types.html#nimfx-key-freev"/>
+    <keyword type="function" name="nimfx_preedit_attr_new ()" link="nimfx-types.html#nimfx-preedit-attr-new"/>
+    <keyword type="function" name="nimfx_preedit_attrs_copy ()" link="nimfx-types.html#nimfx-preedit-attrs-copy"/>
+    <keyword type="function" name="nimfx_preedit_attr_free ()" link="nimfx-types.html#nimfx-preedit-attr-free"/>
+    <keyword type="function" name="nimfx_preedit_attr_freev ()" link="nimfx-types.html#nimfx-preedit-attr-freev"/>
+    <keyword type="function" name="nimfx_method_info_new ()" link="nimfx-types.html#nimfx-method-info-new"/>
+    <keyword type="function" name="nimfx_method_info_free ()" link="nimfx-types.html#nimfx-method-info-free"/>
+    <keyword type="function" name="nimfx_method_info_freev ()" link="nimfx-types.html#nimfx-method-info-freev"/>
+    <keyword type="enum" name="enum NimfxModifierType" link="nimfx-types.html#NimfxModifierType"/>
+    <keyword type="struct" name="NimfxRectangle" link="nimfx-types.html#NimfxRectangle"/>
+    <keyword type="struct" name="NimfxKey" link="nimfx-types.html#NimfxKey"/>
+    <keyword type="enum" name="enum NimfxPreeditState" link="nimfx-types.html#NimfxPreeditState"/>
+    <keyword type="enum" name="enum NimfxPreeditAttrType" link="nimfx-types.html#NimfxPreeditAttrType"/>
+    <keyword type="struct" name="NimfxPreeditAttr" link="nimfx-types.html#NimfxPreeditAttr"/>
+    <keyword type="function" name="nimfx_server_change_engine_by_id ()" link="NimfxServer.html#nimfx-server-change-engine-by-id"/>
+    <keyword type="function" name="nimfx_server_change_engine ()" link="NimfxServer.html#nimfx-server-change-engine"/>
+    <keyword type="function" name="nimfx_server_get_loaded_engine_ids ()" link="NimfxServer.html#nimfx-server-get-loaded-engine-ids"/>
+    <keyword type="function" name="nimfx_server_get_default ()" link="NimfxServer.html#nimfx-server-get-default"/>
+    <keyword type="function" name="nimfx_server_get_preeditable ()" link="NimfxServer.html#nimfx-server-get-preeditable"/>
+    <keyword type="signal" name="The “engine-changed” signal" link="NimfxServer.html#NimfxServer-engine-changed"/>
+    <keyword type="signal" name="The “engine-loaded” signal" link="NimfxServer.html#NimfxServer-engine-loaded"/>
+    <keyword type="signal" name="The “engine-status-changed” signal" link="NimfxServer.html#NimfxServer-engine-status-changed"/>
+    <keyword type="signal" name="The “engine-unloaded” signal" link="NimfxServer.html#NimfxServer-engine-unloaded"/>
+    <keyword type="function" name="nimfx_keyval_to_keysym_name ()" link="nimfx-utils.html#nimfx-keyval-to-keysym-name"/>
+    <keyword type="function" name="nimfx_get_socket_path ()" link="nimfx-utils.html#nimfx-get-socket-path"/>
+    <keyword type="function" name="nimfx_candidatable_show ()" link="NimfxCandidatable.html#nimfx-candidatable-show"/>
+    <keyword type="function" name="nimfx_candidatable_hide ()" link="NimfxCandidatable.html#nimfx-candidatable-hide"/>
+    <keyword type="function" name="nimfx_candidatable_is_visible ()" link="NimfxCandidatable.html#nimfx-candidatable-is-visible"/>
+    <keyword type="function" name="nimfx_candidatable_clear ()" link="NimfxCandidatable.html#nimfx-candidatable-clear"/>
+    <keyword type="function" name="nimfx_candidatable_set_page_values ()" link="NimfxCandidatable.html#nimfx-candidatable-set-page-values"/>
+    <keyword type="function" name="nimfx_candidatable_append ()" link="NimfxCandidatable.html#nimfx-candidatable-append"/>
+    <keyword type="function" name="nimfx_candidatable_get_selected_index ()" link="NimfxCandidatable.html#nimfx-candidatable-get-selected-index"/>
+    <keyword type="function" name="nimfx_candidatable_get_selected_text ()" link="NimfxCandidatable.html#nimfx-candidatable-get-selected-text"/>
+    <keyword type="function" name="nimfx_candidatable_select_first_item_in_page ()" link="NimfxCandidatable.html#nimfx-candidatable-select-first-item-in-page"/>
+    <keyword type="function" name="nimfx_candidatable_select_last_item_in_page ()" link="NimfxCandidatable.html#nimfx-candidatable-select-last-item-in-page"/>
+    <keyword type="function" name="nimfx_candidatable_select_item_by_index_in_page ()" link="NimfxCandidatable.html#nimfx-candidatable-select-item-by-index-in-page"/>
+    <keyword type="function" name="nimfx_candidatable_select_previous_item ()" link="NimfxCandidatable.html#nimfx-candidatable-select-previous-item"/>
+    <keyword type="function" name="nimfx_candidatable_select_next_item ()" link="NimfxCandidatable.html#nimfx-candidatable-select-next-item"/>
+    <keyword type="function" name="nimfx_candidatable_set_auxiliary_text ()" link="NimfxCandidatable.html#nimfx-candidatable-set-auxiliary-text"/>
+    <keyword type="macro" name="NIMFX_TYPE_CANDIDATABLE" link="NimfxCandidatable.html#NIMFX-TYPE-CANDIDATABLE:CAPS"/>
+    <keyword type="struct" name="struct NimfxCandidatableInterface" link="NimfxCandidatable.html#NimfxCandidatableInterface"/>
+    <keyword type="struct" name="NimfxCandidatable" link="NimfxCandidatable.html#NimfxCandidatable-struct"/>
+    <keyword type="function" name="nimfx_preeditable_show ()" link="NimfxPreeditable.html#nimfx-preeditable-show"/>
+    <keyword type="function" name="nimfx_preeditable_hide ()" link="NimfxPreeditable.html#nimfx-preeditable-hide"/>
+    <keyword type="function" name="nimfx_preeditable_is_visible ()" link="NimfxPreeditable.html#nimfx-preeditable-is-visible"/>
+    <keyword type="function" name="nimfx_preeditable_set_text ()" link="NimfxPreeditable.html#nimfx-preeditable-set-text"/>
+    <keyword type="function" name="nimfx_preeditable_set_cursor_location ()" link="NimfxPreeditable.html#nimfx-preeditable-set-cursor-location"/>
+    <keyword type="macro" name="NIMFX_TYPE_PREEDITABLE" link="NimfxPreeditable.html#NIMFX-TYPE-PREEDITABLE:CAPS"/>
+    <keyword type="struct" name="struct NimfxPreeditableInterface" link="NimfxPreeditable.html#NimfxPreeditableInterface"/>
+    <keyword type="struct" name="NimfxPreeditable" link="NimfxPreeditable.html#NimfxPreeditable-struct"/>
+    <keyword type="function" name="nimfx_engine_filter_event ()" link="NimfxEngine.html#nimfx-engine-filter-event"/>
+    <keyword type="function" name="nimfx_engine_reset ()" link="NimfxEngine.html#nimfx-engine-reset"/>
+    <keyword type="function" name="nimfx_engine_focus_in ()" link="NimfxEngine.html#nimfx-engine-focus-in"/>
+    <keyword type="function" name="nimfx_engine_focus_out ()" link="NimfxEngine.html#nimfx-engine-focus-out"/>
+    <keyword type="function" name="nimfx_engine_set_surrounding ()" link="NimfxEngine.html#nimfx-engine-set-surrounding"/>
+    <keyword type="function" name="nimfx_engine_get_surrounding ()" link="NimfxEngine.html#nimfx-engine-get-surrounding"/>
+    <keyword type="function" name="nimfx_engine_status_changed ()" link="NimfxEngine.html#nimfx-engine-status-changed"/>
+    <keyword type="function" name="nimfx_engine_set_method ()" link="NimfxEngine.html#nimfx-engine-set-method"/>
+    <keyword type="function" name="nimfx_engine_emit_preedit_start ()" link="NimfxEngine.html#nimfx-engine-emit-preedit-start"/>
+    <keyword type="function" name="nimfx_engine_emit_preedit_changed ()" link="NimfxEngine.html#nimfx-engine-emit-preedit-changed"/>
+    <keyword type="function" name="nimfx_engine_emit_preedit_end ()" link="NimfxEngine.html#nimfx-engine-emit-preedit-end"/>
+    <keyword type="function" name="nimfx_engine_emit_commit ()" link="NimfxEngine.html#nimfx-engine-emit-commit"/>
+    <keyword type="function" name="nimfx_engine_emit_retrieve_surrounding ()" link="NimfxEngine.html#nimfx-engine-emit-retrieve-surrounding"/>
+    <keyword type="function" name="nimfx_engine_emit_delete_surrounding ()" link="NimfxEngine.html#nimfx-engine-emit-delete-surrounding"/>
+    <keyword type="function" name="nimfx_engine_emit_beep ()" link="NimfxEngine.html#nimfx-engine-emit-beep"/>
+    <keyword type="function" name="nimfx_engine_get_id ()" link="NimfxEngine.html#nimfx-engine-get-id"/>
+    <keyword type="function" name="nimfx_engine_get_icon_name ()" link="NimfxEngine.html#nimfx-engine-get-icon-name"/>
+    <keyword type="function" name="nimfx_engine_get_candidatable ()" link="NimfxEngine.html#nimfx-engine-get-candidatable"/>
+    <keyword type="struct" name="struct NimfxEngineClass" link="NimfxEngine.html#NimfxEngineClass"/>
+    <keyword type="function" name="nimfx_service_start ()" link="NimfxService.html#nimfx-service-start"/>
+    <keyword type="function" name="nimfx_service_stop ()" link="NimfxService.html#nimfx-service-stop"/>
+    <keyword type="function" name="nimfx_service_is_active ()" link="NimfxService.html#nimfx-service-is-active"/>
+    <keyword type="function" name="nimfx_service_get_id ()" link="NimfxService.html#nimfx-service-get-id"/>
+    <keyword type="function" name="nimfx_service_change_engine_by_id ()" link="NimfxService.html#nimfx-service-change-engine-by-id"/>
+    <keyword type="function" name="nimfx_service_change_engine ()" link="NimfxService.html#nimfx-service-change-engine"/>
+    <keyword type="struct" name="struct NimfxServiceClass" link="NimfxService.html#NimfxServiceClass"/>
+    <keyword type="function" name="nimfx_service_ic_focus_in ()" link="NimfxServiceIC.html#nimfx-service-ic-focus-in"/>
+    <keyword type="function" name="nimfx_service_ic_focus_out ()" link="NimfxServiceIC.html#nimfx-service-ic-focus-out"/>
+    <keyword type="function" name="nimfx_service_ic_filter_event ()" link="NimfxServiceIC.html#nimfx-service-ic-filter-event"/>
+    <keyword type="function" name="nimfx_service_ic_set_surrounding ()" link="NimfxServiceIC.html#nimfx-service-ic-set-surrounding"/>
+    <keyword type="function" name="nimfx_service_ic_set_use_preedit ()" link="NimfxServiceIC.html#nimfx-service-ic-set-use-preedit"/>
+    <keyword type="function" name="nimfx_service_ic_get_use_preedit ()" link="NimfxServiceIC.html#nimfx-service-ic-get-use-preedit"/>
+    <keyword type="function" name="nimfx_service_ic_set_cursor_location ()" link="NimfxServiceIC.html#nimfx-service-ic-set-cursor-location"/>
+    <keyword type="function" name="nimfx_service_ic_get_cursor_location ()" link="NimfxServiceIC.html#nimfx-service-ic-get-cursor-location"/>
+    <keyword type="function" name="nimfx_service_ic_reset ()" link="NimfxServiceIC.html#nimfx-service-ic-reset"/>
+    <keyword type="function" name="nimfx_service_ic_change_engine_by_id ()" link="NimfxServiceIC.html#nimfx-service-ic-change-engine-by-id"/>
+    <keyword type="function" name="nimfx_service_ic_change_engine ()" link="NimfxServiceIC.html#nimfx-service-ic-change-engine"/>
+    <keyword type="function" name="nimfx_service_ic_engine_changed ()" link="NimfxServiceIC.html#nimfx-service-ic-engine-changed"/>
+    <keyword type="function" name="nimfx_service_ic_get_engine ()" link="NimfxServiceIC.html#nimfx-service-ic-get-engine"/>
+    <keyword type="function" name="nimfx_service_ic_get_service_id ()" link="NimfxServiceIC.html#nimfx-service-ic-get-service-id"/>
+    <keyword type="function" name="nimfx_service_ic_emit_preedit_start ()" link="NimfxServiceIC.html#nimfx-service-ic-emit-preedit-start"/>
+    <keyword type="function" name="nimfx_service_ic_emit_preedit_changed ()" link="NimfxServiceIC.html#nimfx-service-ic-emit-preedit-changed"/>
+    <keyword type="function" name="nimfx_service_ic_emit_preedit_end ()" link="NimfxServiceIC.html#nimfx-service-ic-emit-preedit-end"/>
+    <keyword type="function" name="nimfx_service_ic_emit_commit ()" link="NimfxServiceIC.html#nimfx-service-ic-emit-commit"/>
+    <keyword type="function" name="nimfx_service_ic_emit_retrieve_surrounding ()" link="NimfxServiceIC.html#nimfx-service-ic-emit-retrieve-surrounding"/>
+    <keyword type="function" name="nimfx_service_ic_emit_delete_surrounding ()" link="NimfxServiceIC.html#nimfx-service-ic-emit-delete-surrounding"/>
+    <keyword type="function" name="nimfx_service_ic_emit_beep ()" link="NimfxServiceIC.html#nimfx-service-ic-emit-beep"/>
+    <keyword type="constant" name="NIMFX_EVENT_NOTHING" link="nimfx-events.html#NIMFX-EVENT-NOTHING:CAPS"/>
+    <keyword type="constant" name="NIMFX_EVENT_KEY_PRESS" link="nimfx-events.html#NIMFX-EVENT-KEY-PRESS:CAPS"/>
+    <keyword type="constant" name="NIMFX_EVENT_KEY_RELEASE" link="nimfx-events.html#NIMFX-EVENT-KEY-RELEASE:CAPS"/>
+    <keyword type="constant" name="NIMFX_KEY_space" link="nimfx-key-syms.html#NIMFX-KEY-space"/>
+    <keyword type="constant" name="NIMFX_KEY_exclam" link="nimfx-key-syms.html#NIMFX-KEY-exclam"/>
+    <keyword type="constant" name="NIMFX_KEY_quotedbl" link="nimfx-key-syms.html#NIMFX-KEY-quotedbl"/>
+    <keyword type="constant" name="NIMFX_KEY_numbersign" link="nimfx-key-syms.html#NIMFX-KEY-numbersign"/>
+    <keyword type="constant" name="NIMFX_KEY_dollar" link="nimfx-key-syms.html#NIMFX-KEY-dollar"/>
+    <keyword type="constant" name="NIMFX_KEY_percent" link="nimfx-key-syms.html#NIMFX-KEY-percent"/>
+    <keyword type="constant" name="NIMFX_KEY_ampersand" link="nimfx-key-syms.html#NIMFX-KEY-ampersand"/>
+    <keyword type="constant" name="NIMFX_KEY_apostrophe" link="nimfx-key-syms.html#NIMFX-KEY-apostrophe"/>
+    <keyword type="constant" name="NIMFX_KEY_parenleft" link="nimfx-key-syms.html#NIMFX-KEY-parenleft"/>
+    <keyword type="constant" name="NIMFX_KEY_parenright" link="nimfx-key-syms.html#NIMFX-KEY-parenright"/>
+    <keyword type="constant" name="NIMFX_KEY_asterisk" link="nimfx-key-syms.html#NIMFX-KEY-asterisk"/>
+    <keyword type="constant" name="NIMFX_KEY_plus" link="nimfx-key-syms.html#NIMFX-KEY-plus"/>
+    <keyword type="constant" name="NIMFX_KEY_comma" link="nimfx-key-syms.html#NIMFX-KEY-comma"/>
+    <keyword type="constant" name="NIMFX_KEY_minus" link="nimfx-key-syms.html#NIMFX-KEY-minus"/>
+    <keyword type="constant" name="NIMFX_KEY_period" link="nimfx-key-syms.html#NIMFX-KEY-period"/>
+    <keyword type="constant" name="NIMFX_KEY_slash" link="nimfx-key-syms.html#NIMFX-KEY-slash"/>
+    <keyword type="constant" name="NIMFX_KEY_0" link="nimfx-key-syms.html#NIMFX-KEY-0:CAPS"/>
+    <keyword type="constant" name="NIMFX_KEY_1" link="nimfx-key-syms.html#NIMFX-KEY-1:CAPS"/>
+    <keyword type="constant" name="NIMFX_KEY_2" link="nimfx-key-syms.html#NIMFX-KEY-2:CAPS"/>
+    <keyword type="constant" name="NIMFX_KEY_3" link="nimfx-key-syms.html#NIMFX-KEY-3:CAPS"/>
+    <keyword type="constant" name="NIMFX_KEY_4" link="nimfx-key-syms.html#NIMFX-KEY-4:CAPS"/>
+    <keyword type="constant" name="NIMFX_KEY_5" link="nimfx-key-syms.html#NIMFX-KEY-5:CAPS"/>
+    <keyword type="constant" name="NIMFX_KEY_6" link="nimfx-key-syms.html#NIMFX-KEY-6:CAPS"/>
+    <keyword type="constant" name="NIMFX_KEY_7" link="nimfx-key-syms.html#NIMFX-KEY-7:CAPS"/>
+    <keyword type="constant" name="NIMFX_KEY_8" link="nimfx-key-syms.html#NIMFX-KEY-8:CAPS"/>
+    <keyword type="constant" name="NIMFX_KEY_9" link="nimfx-key-syms.html#NIMFX-KEY-9:CAPS"/>
+    <keyword type="constant" name="NIMFX_KEY_colon" link="nimfx-key-syms.html#NIMFX-KEY-colon"/>
+    <keyword type="constant" name="NIMFX_KEY_semicolon" link="nimfx-key-syms.html#NIMFX-KEY-semicolon"/>
+    <keyword type="constant" name="NIMFX_KEY_less" link="nimfx-key-syms.html#NIMFX-KEY-less"/>
+    <keyword type="constant" name="NIMFX_KEY_equal" link="nimfx-key-syms.html#NIMFX-KEY-equal"/>
+    <keyword type="constant" name="NIMFX_KEY_greater" link="nimfx-key-syms.html#NIMFX-KEY-greater"/>
+    <keyword type="constant" name="NIMFX_KEY_question" link="nimfx-key-syms.html#NIMFX-KEY-question"/>
+    <keyword type="constant" name="NIMFX_KEY_at" link="nimfx-key-syms.html#NIMFX-KEY-at"/>
+    <keyword type="constant" name="NIMFX_KEY_A" link="nimfx-key-syms.html#NIMFX-KEY-A:CAPS"/>
+    <keyword type="constant" name="NIMFX_KEY_B" link="nimfx-key-syms.html#NIMFX-KEY-B:CAPS"/>
+    <keyword type="constant" name="NIMFX_KEY_C" link="nimfx-key-syms.html#NIMFX-KEY-C:CAPS"/>
+    <keyword type="constant" name="NIMFX_KEY_D" link="nimfx-key-syms.html#NIMFX-KEY-D:CAPS"/>
+    <keyword type="constant" name="NIMFX_KEY_E" link="nimfx-key-syms.html#NIMFX-KEY-E:CAPS"/>
+    <keyword type="constant" name="NIMFX_KEY_F" link="nimfx-key-syms.html#NIMFX-KEY-F:CAPS"/>
+    <keyword type="constant" name="NIMFX_KEY_G" link="nimfx-key-syms.html#NIMFX-KEY-G:CAPS"/>
+    <keyword type="constant" name="NIMFX_KEY_H" link="nimfx-key-syms.html#NIMFX-KEY-H:CAPS"/>
+    <keyword type="constant" name="NIMFX_KEY_I" link="nimfx-key-syms.html#NIMFX-KEY-I:CAPS"/>
+    <keyword type="constant" name="NIMFX_KEY_J" link="nimfx-key-syms.html#NIMFX-KEY-J:CAPS"/>
+    <keyword type="constant" name="NIMFX_KEY_K" link="nimfx-key-syms.html#NIMFX-KEY-K:CAPS"/>
+    <keyword type="constant" name="NIMFX_KEY_L" link="nimfx-key-syms.html#NIMFX-KEY-L:CAPS"/>
+    <keyword type="constant" name="NIMFX_KEY_M" link="nimfx-key-syms.html#NIMFX-KEY-M:CAPS"/>
+    <keyword type="constant" name="NIMFX_KEY_N" link="nimfx-key-syms.html#NIMFX-KEY-N:CAPS"/>
+    <keyword type="constant" name="NIMFX_KEY_O" link="nimfx-key-syms.html#NIMFX-KEY-O:CAPS"/>
+    <keyword type="constant" name="NIMFX_KEY_P" link="nimfx-key-syms.html#NIMFX-KEY-P:CAPS"/>
+    <keyword type="constant" name="NIMFX_KEY_Q" link="nimfx-key-syms.html#NIMFX-KEY-Q:CAPS"/>
+    <keyword type="constant" name="NIMFX_KEY_R" link="nimfx-key-syms.html#NIMFX-KEY-R:CAPS"/>
+    <keyword type="constant" name="NIMFX_KEY_S" link="nimfx-key-syms.html#NIMFX-KEY-S:CAPS"/>
+    <keyword type="constant" name="NIMFX_KEY_T" link="nimfx-key-syms.html#NIMFX-KEY-T:CAPS"/>
+    <keyword type="constant" name="NIMFX_KEY_U" link="nimfx-key-syms.html#NIMFX-KEY-U:CAPS"/>
+    <keyword type="constant" name="NIMFX_KEY_V" link="nimfx-key-syms.html#NIMFX-KEY-V:CAPS"/>
+    <keyword type="constant" name="NIMFX_KEY_W" link="nimfx-key-syms.html#NIMFX-KEY-W:CAPS"/>
+    <keyword type="constant" name="NIMFX_KEY_X" link="nimfx-key-syms.html#NIMFX-KEY-X:CAPS"/>
+    <keyword type="constant" name="NIMFX_KEY_Y" link="nimfx-key-syms.html#NIMFX-KEY-Y:CAPS"/>
+    <keyword type="constant" name="NIMFX_KEY_Z" link="nimfx-key-syms.html#NIMFX-KEY-Z:CAPS"/>
+    <keyword type="constant" name="NIMFX_KEY_bracketleft" link="nimfx-key-syms.html#NIMFX-KEY-bracketleft"/>
+    <keyword type="constant" name="NIMFX_KEY_backslash" link="nimfx-key-syms.html#NIMFX-KEY-backslash"/>
+    <keyword type="constant" name="NIMFX_KEY_bracketright" link="nimfx-key-syms.html#NIMFX-KEY-bracketright"/>
+    <keyword type="constant" name="NIMFX_KEY_asciicircum" link="nimfx-key-syms.html#NIMFX-KEY-asciicircum"/>
+    <keyword type="constant" name="NIMFX_KEY_underscore" link="nimfx-key-syms.html#NIMFX-KEY-underscore"/>
+    <keyword type="constant" name="NIMFX_KEY_grave" link="nimfx-key-syms.html#NIMFX-KEY-grave"/>
+    <keyword type="constant" name="NIMFX_KEY_a" link="nimfx-key-syms.html#NIMFX-KEY-a"/>
+    <keyword type="constant" name="NIMFX_KEY_b" link="nimfx-key-syms.html#NIMFX-KEY-b"/>
+    <keyword type="constant" name="NIMFX_KEY_c" link="nimfx-key-syms.html#NIMFX-KEY-c"/>
+    <keyword type="constant" name="NIMFX_KEY_d" link="nimfx-key-syms.html#NIMFX-KEY-d"/>
+    <keyword type="constant" name="NIMFX_KEY_e" link="nimfx-key-syms.html#NIMFX-KEY-e"/>
+    <keyword type="constant" name="NIMFX_KEY_f" link="nimfx-key-syms.html#NIMFX-KEY-f"/>
+    <keyword type="constant" name="NIMFX_KEY_g" link="nimfx-key-syms.html#NIMFX-KEY-g"/>
+    <keyword type="constant" name="NIMFX_KEY_h" link="nimfx-key-syms.html#NIMFX-KEY-h"/>
+    <keyword type="constant" name="NIMFX_KEY_i" link="nimfx-key-syms.html#NIMFX-KEY-i"/>
+    <keyword type="constant" name="NIMFX_KEY_j" link="nimfx-key-syms.html#NIMFX-KEY-j"/>
+    <keyword type="constant" name="NIMFX_KEY_k" link="nimfx-key-syms.html#NIMFX-KEY-k"/>
+    <keyword type="constant" name="NIMFX_KEY_l" link="nimfx-key-syms.html#NIMFX-KEY-l"/>
+    <keyword type="constant" name="NIMFX_KEY_m" link="nimfx-key-syms.html#NIMFX-KEY-m"/>
+    <keyword type="constant" name="NIMFX_KEY_n" link="nimfx-key-syms.html#NIMFX-KEY-n"/>
+    <keyword type="constant" name="NIMFX_KEY_o" link="nimfx-key-syms.html#NIMFX-KEY-o"/>
+    <keyword type="constant" name="NIMFX_KEY_p" link="nimfx-key-syms.html#NIMFX-KEY-p"/>
+    <keyword type="constant" name="NIMFX_KEY_q" link="nimfx-key-syms.html#NIMFX-KEY-q"/>
+    <keyword type="constant" name="NIMFX_KEY_r" link="nimfx-key-syms.html#NIMFX-KEY-r"/>
+    <keyword type="constant" name="NIMFX_KEY_s" link="nimfx-key-syms.html#NIMFX-KEY-s"/>
+    <keyword type="constant" name="NIMFX_KEY_t" link="nimfx-key-syms.html#NIMFX-KEY-t"/>
+    <keyword type="constant" name="NIMFX_KEY_u" link="nimfx-key-syms.html#NIMFX-KEY-u"/>
+    <keyword type="constant" name="NIMFX_KEY_v" link="nimfx-key-syms.html#NIMFX-KEY-v"/>
+    <keyword type="constant" name="NIMFX_KEY_w" link="nimfx-key-syms.html#NIMFX-KEY-w"/>
+    <keyword type="constant" name="NIMFX_KEY_x" link="nimfx-key-syms.html#NIMFX-KEY-x"/>
+    <keyword type="constant" name="NIMFX_KEY_y" link="nimfx-key-syms.html#NIMFX-KEY-y"/>
+    <keyword type="constant" name="NIMFX_KEY_z" link="nimfx-key-syms.html#NIMFX-KEY-z"/>
+    <keyword type="constant" name="NIMFX_KEY_braceleft" link="nimfx-key-syms.html#NIMFX-KEY-braceleft"/>
+    <keyword type="constant" name="NIMFX_KEY_bar" link="nimfx-key-syms.html#NIMFX-KEY-bar"/>
+    <keyword type="constant" name="NIMFX_KEY_braceright" link="nimfx-key-syms.html#NIMFX-KEY-braceright"/>
+    <keyword type="constant" name="NIMFX_KEY_asciitilde" link="nimfx-key-syms.html#NIMFX-KEY-asciitilde"/>
+    <keyword type="constant" name="NIMFX_KEY_ISO_Level3_Shift" link="nimfx-key-syms.html#NIMFX-KEY-ISO-Level3-Shift"/>
+    <keyword type="constant" name="NIMFX_KEY_ISO_Left_Tab" link="nimfx-key-syms.html#NIMFX-KEY-ISO-Left-Tab"/>
+    <keyword type="constant" name="NIMFX_KEY_BackSpace" link="nimfx-key-syms.html#NIMFX-KEY-BackSpace"/>
+    <keyword type="constant" name="NIMFX_KEY_Tab" link="nimfx-key-syms.html#NIMFX-KEY-Tab"/>
+    <keyword type="constant" name="NIMFX_KEY_Return" link="nimfx-key-syms.html#NIMFX-KEY-Return"/>
+    <keyword type="constant" name="NIMFX_KEY_Pause" link="nimfx-key-syms.html#NIMFX-KEY-Pause"/>
+    <keyword type="constant" name="NIMFX_KEY_Scroll_Lock" link="nimfx-key-syms.html#NIMFX-KEY-Scroll-Lock"/>
+    <keyword type="constant" name="NIMFX_KEY_Sys_Req" link="nimfx-key-syms.html#NIMFX-KEY-Sys-Req"/>
+    <keyword type="constant" name="NIMFX_KEY_Escape" link="nimfx-key-syms.html#NIMFX-KEY-Escape"/>
+    <keyword type="constant" name="NIMFX_KEY_Multi_key" link="nimfx-key-syms.html#NIMFX-KEY-Multi-key"/>
+    <keyword type="constant" name="NIMFX_KEY_Kanji" link="nimfx-key-syms.html#NIMFX-KEY-Kanji"/>
+    <keyword type="constant" name="NIMFX_KEY_Kana_Shift" link="nimfx-key-syms.html#NIMFX-KEY-Kana-Shift"/>
+    <keyword type="constant" name="NIMFX_KEY_Hangul" link="nimfx-key-syms.html#NIMFX-KEY-Hangul"/>
+    <keyword type="constant" name="NIMFX_KEY_Hangul_Hanja" link="nimfx-key-syms.html#NIMFX-KEY-Hangul-Hanja"/>
+    <keyword type="constant" name="NIMFX_KEY_Home" link="nimfx-key-syms.html#NIMFX-KEY-Home"/>
+    <keyword type="constant" name="NIMFX_KEY_Left" link="nimfx-key-syms.html#NIMFX-KEY-Left"/>
+    <keyword type="constant" name="NIMFX_KEY_Up" link="nimfx-key-syms.html#NIMFX-KEY-Up"/>
+    <keyword type="constant" name="NIMFX_KEY_Right" link="nimfx-key-syms.html#NIMFX-KEY-Right"/>
+    <keyword type="constant" name="NIMFX_KEY_Down" link="nimfx-key-syms.html#NIMFX-KEY-Down"/>
+    <keyword type="constant" name="NIMFX_KEY_Page_Up" link="nimfx-key-syms.html#NIMFX-KEY-Page-Up"/>
+    <keyword type="constant" name="NIMFX_KEY_Page_Down" link="nimfx-key-syms.html#NIMFX-KEY-Page-Down"/>
+    <keyword type="constant" name="NIMFX_KEY_End" link="nimfx-key-syms.html#NIMFX-KEY-End"/>
+    <keyword type="constant" name="NIMFX_KEY_Print" link="nimfx-key-syms.html#NIMFX-KEY-Print"/>
+    <keyword type="constant" name="NIMFX_KEY_Execute" link="nimfx-key-syms.html#NIMFX-KEY-Execute"/>
+    <keyword type="constant" name="NIMFX_KEY_Insert" link="nimfx-key-syms.html#NIMFX-KEY-Insert"/>
+    <keyword type="constant" name="NIMFX_KEY_Menu" link="nimfx-key-syms.html#NIMFX-KEY-Menu"/>
+    <keyword type="constant" name="NIMFX_KEY_Break" link="nimfx-key-syms.html#NIMFX-KEY-Break"/>
+    <keyword type="constant" name="NIMFX_KEY_KP_Enter" link="nimfx-key-syms.html#NIMFX-KEY-KP-Enter"/>
+    <keyword type="constant" name="NIMFX_KEY_KP_Left" link="nimfx-key-syms.html#NIMFX-KEY-KP-Left"/>
+    <keyword type="constant" name="NIMFX_KEY_KP_Up" link="nimfx-key-syms.html#NIMFX-KEY-KP-Up"/>
+    <keyword type="constant" name="NIMFX_KEY_KP_Right" link="nimfx-key-syms.html#NIMFX-KEY-KP-Right"/>
+    <keyword type="constant" name="NIMFX_KEY_KP_Down" link="nimfx-key-syms.html#NIMFX-KEY-KP-Down"/>
+    <keyword type="constant" name="NIMFX_KEY_KP_Page_Up" link="nimfx-key-syms.html#NIMFX-KEY-KP-Page-Up"/>
+    <keyword type="constant" name="NIMFX_KEY_KP_Page_Down" link="nimfx-key-syms.html#NIMFX-KEY-KP-Page-Down"/>
+    <keyword type="constant" name="NIMFX_KEY_KP_Delete" link="nimfx-key-syms.html#NIMFX-KEY-KP-Delete"/>
+    <keyword type="constant" name="NIMFX_KEY_KP_Multiply" link="nimfx-key-syms.html#NIMFX-KEY-KP-Multiply"/>
+    <keyword type="constant" name="NIMFX_KEY_KP_Add" link="nimfx-key-syms.html#NIMFX-KEY-KP-Add"/>
+    <keyword type="constant" name="NIMFX_KEY_KP_Subtract" link="nimfx-key-syms.html#NIMFX-KEY-KP-Subtract"/>
+    <keyword type="constant" name="NIMFX_KEY_KP_Decimal" link="nimfx-key-syms.html#NIMFX-KEY-KP-Decimal"/>
+    <keyword type="constant" name="NIMFX_KEY_KP_Divide" link="nimfx-key-syms.html#NIMFX-KEY-KP-Divide"/>
+    <keyword type="constant" name="NIMFX_KEY_KP_0" link="nimfx-key-syms.html#NIMFX-KEY-KP-0:CAPS"/>
+    <keyword type="constant" name="NIMFX_KEY_KP_1" link="nimfx-key-syms.html#NIMFX-KEY-KP-1:CAPS"/>
+    <keyword type="constant" name="NIMFX_KEY_KP_2" link="nimfx-key-syms.html#NIMFX-KEY-KP-2:CAPS"/>
+    <keyword type="constant" name="NIMFX_KEY_KP_3" link="nimfx-key-syms.html#NIMFX-KEY-KP-3:CAPS"/>
+    <keyword type="constant" name="NIMFX_KEY_KP_4" link="nimfx-key-syms.html#NIMFX-KEY-KP-4:CAPS"/>
+    <keyword type="constant" name="NIMFX_KEY_KP_5" link="nimfx-key-syms.html#NIMFX-KEY-KP-5:CAPS"/>
+    <keyword type="constant" name="NIMFX_KEY_KP_6" link="nimfx-key-syms.html#NIMFX-KEY-KP-6:CAPS"/>
+    <keyword type="constant" name="NIMFX_KEY_KP_7" link="nimfx-key-syms.html#NIMFX-KEY-KP-7:CAPS"/>
+    <keyword type="constant" name="NIMFX_KEY_KP_8" link="nimfx-key-syms.html#NIMFX-KEY-KP-8:CAPS"/>
+    <keyword type="constant" name="NIMFX_KEY_KP_9" link="nimfx-key-syms.html#NIMFX-KEY-KP-9:CAPS"/>
+    <keyword type="constant" name="NIMFX_KEY_F1" link="nimfx-key-syms.html#NIMFX-KEY-F1:CAPS"/>
+    <keyword type="constant" name="NIMFX_KEY_F2" link="nimfx-key-syms.html#NIMFX-KEY-F2:CAPS"/>
+    <keyword type="constant" name="NIMFX_KEY_F3" link="nimfx-key-syms.html#NIMFX-KEY-F3:CAPS"/>
+    <keyword type="constant" name="NIMFX_KEY_F4" link="nimfx-key-syms.html#NIMFX-KEY-F4:CAPS"/>
+    <keyword type="constant" name="NIMFX_KEY_F5" link="nimfx-key-syms.html#NIMFX-KEY-F5:CAPS"/>
+    <keyword type="constant" name="NIMFX_KEY_F6" link="nimfx-key-syms.html#NIMFX-KEY-F6:CAPS"/>
+    <keyword type="constant" name="NIMFX_KEY_F7" link="nimfx-key-syms.html#NIMFX-KEY-F7:CAPS"/>
+    <keyword type="constant" name="NIMFX_KEY_F8" link="nimfx-key-syms.html#NIMFX-KEY-F8:CAPS"/>
+    <keyword type="constant" name="NIMFX_KEY_F9" link="nimfx-key-syms.html#NIMFX-KEY-F9:CAPS"/>
+    <keyword type="constant" name="NIMFX_KEY_F10" link="nimfx-key-syms.html#NIMFX-KEY-F10:CAPS"/>
+    <keyword type="constant" name="NIMFX_KEY_F11" link="nimfx-key-syms.html#NIMFX-KEY-F11:CAPS"/>
+    <keyword type="constant" name="NIMFX_KEY_F12" link="nimfx-key-syms.html#NIMFX-KEY-F12:CAPS"/>
+    <keyword type="constant" name="NIMFX_KEY_Shift_L" link="nimfx-key-syms.html#NIMFX-KEY-Shift-L"/>
+    <keyword type="constant" name="NIMFX_KEY_Shift_R" link="nimfx-key-syms.html#NIMFX-KEY-Shift-R"/>
+    <keyword type="constant" name="NIMFX_KEY_Control_L" link="nimfx-key-syms.html#NIMFX-KEY-Control-L"/>
+    <keyword type="constant" name="NIMFX_KEY_Control_R" link="nimfx-key-syms.html#NIMFX-KEY-Control-R"/>
+    <keyword type="constant" name="NIMFX_KEY_Caps_Lock" link="nimfx-key-syms.html#NIMFX-KEY-Caps-Lock"/>
+    <keyword type="constant" name="NIMFX_KEY_Shift_Lock" link="nimfx-key-syms.html#NIMFX-KEY-Shift-Lock"/>
+    <keyword type="constant" name="NIMFX_KEY_Meta_L" link="nimfx-key-syms.html#NIMFX-KEY-Meta-L"/>
+    <keyword type="constant" name="NIMFX_KEY_Meta_R" link="nimfx-key-syms.html#NIMFX-KEY-Meta-R"/>
+    <keyword type="constant" name="NIMFX_KEY_Alt_L" link="nimfx-key-syms.html#NIMFX-KEY-Alt-L"/>
+    <keyword type="constant" name="NIMFX_KEY_Alt_R" link="nimfx-key-syms.html#NIMFX-KEY-Alt-R"/>
+    <keyword type="constant" name="NIMFX_KEY_Super_L" link="nimfx-key-syms.html#NIMFX-KEY-Super-L"/>
+    <keyword type="constant" name="NIMFX_KEY_Super_R" link="nimfx-key-syms.html#NIMFX-KEY-Super-R"/>
+    <keyword type="constant" name="NIMFX_KEY_Delete" link="nimfx-key-syms.html#NIMFX-KEY-Delete"/>
+    <keyword type="constant" name="NIMFX_KEY_VoidSymbol" link="nimfx-key-syms.html#NIMFX-KEY-VoidSymbol"/>
+    <keyword type="constant" name="NIMFX_KEY_WakeUp" link="nimfx-key-syms.html#NIMFX-KEY-WakeUp"/>
+    <keyword type="constant" name="NIMFX_KEY_WebCam" link="nimfx-key-syms.html#NIMFX-KEY-WebCam"/>
+    <keyword type="constant" name="NIMFX_KEY_WLAN" link="nimfx-key-syms.html#NIMFX-KEY-WLAN:CAPS"/>
+    <keyword type="constant" name="NIMFX_SHIFT_MASK" link="nimfx-types.html#NIMFX-SHIFT-MASK:CAPS"/>
+    <keyword type="constant" name="NIMFX_LOCK_MASK" link="nimfx-types.html#NIMFX-LOCK-MASK:CAPS"/>
+    <keyword type="constant" name="NIMFX_CONTROL_MASK" link="nimfx-types.html#NIMFX-CONTROL-MASK:CAPS"/>
+    <keyword type="constant" name="NIMFX_MOD1_MASK" link="nimfx-types.html#NIMFX-MOD1-MASK:CAPS"/>
+    <keyword type="constant" name="NIMFX_MOD2_MASK" link="nimfx-types.html#NIMFX-MOD2-MASK:CAPS"/>
+    <keyword type="constant" name="NIMFX_MOD3_MASK" link="nimfx-types.html#NIMFX-MOD3-MASK:CAPS"/>
+    <keyword type="constant" name="NIMFX_MOD4_MASK" link="nimfx-types.html#NIMFX-MOD4-MASK:CAPS"/>
+    <keyword type="constant" name="NIMFX_MOD5_MASK" link="nimfx-types.html#NIMFX-MOD5-MASK:CAPS"/>
+    <keyword type="constant" name="NIMFX_BUTTON1_MASK" link="nimfx-types.html#NIMFX-BUTTON1-MASK:CAPS"/>
+    <keyword type="constant" name="NIMFX_BUTTON2_MASK" link="nimfx-types.html#NIMFX-BUTTON2-MASK:CAPS"/>
+    <keyword type="constant" name="NIMFX_BUTTON3_MASK" link="nimfx-types.html#NIMFX-BUTTON3-MASK:CAPS"/>
+    <keyword type="constant" name="NIMFX_BUTTON4_MASK" link="nimfx-types.html#NIMFX-BUTTON4-MASK:CAPS"/>
+    <keyword type="constant" name="NIMFX_BUTTON5_MASK" link="nimfx-types.html#NIMFX-BUTTON5-MASK:CAPS"/>
+    <keyword type="constant" name="NIMFX_MODIFIER_RESERVED_13_MASK" link="nimfx-types.html#NIMFX-MODIFIER-RESERVED-13-MASK:CAPS"/>
+    <keyword type="constant" name="NIMFX_MODIFIER_RESERVED_14_MASK" link="nimfx-types.html#NIMFX-MODIFIER-RESERVED-14-MASK:CAPS"/>
+    <keyword type="constant" name="NIMFX_MODIFIER_RESERVED_15_MASK" link="nimfx-types.html#NIMFX-MODIFIER-RESERVED-15-MASK:CAPS"/>
+    <keyword type="constant" name="NIMFX_MODIFIER_RESERVED_16_MASK" link="nimfx-types.html#NIMFX-MODIFIER-RESERVED-16-MASK:CAPS"/>
+    <keyword type="constant" name="NIMFX_MODIFIER_RESERVED_17_MASK" link="nimfx-types.html#NIMFX-MODIFIER-RESERVED-17-MASK:CAPS"/>
+    <keyword type="constant" name="NIMFX_MODIFIER_RESERVED_18_MASK" link="nimfx-types.html#NIMFX-MODIFIER-RESERVED-18-MASK:CAPS"/>
+    <keyword type="constant" name="NIMFX_MODIFIER_RESERVED_19_MASK" link="nimfx-types.html#NIMFX-MODIFIER-RESERVED-19-MASK:CAPS"/>
+    <keyword type="constant" name="NIMFX_MODIFIER_RESERVED_20_MASK" link="nimfx-types.html#NIMFX-MODIFIER-RESERVED-20-MASK:CAPS"/>
+    <keyword type="constant" name="NIMFX_MODIFIER_RESERVED_21_MASK" link="nimfx-types.html#NIMFX-MODIFIER-RESERVED-21-MASK:CAPS"/>
+    <keyword type="constant" name="NIMFX_MODIFIER_RESERVED_22_MASK" link="nimfx-types.html#NIMFX-MODIFIER-RESERVED-22-MASK:CAPS"/>
+    <keyword type="constant" name="NIMFX_MODIFIER_RESERVED_23_MASK" link="nimfx-types.html#NIMFX-MODIFIER-RESERVED-23-MASK:CAPS"/>
+    <keyword type="constant" name="NIMFX_MODIFIER_RESERVED_24_MASK" link="nimfx-types.html#NIMFX-MODIFIER-RESERVED-24-MASK:CAPS"/>
+    <keyword type="constant" name="NIMFX_MODIFIER_RESERVED_25_MASK" link="nimfx-types.html#NIMFX-MODIFIER-RESERVED-25-MASK:CAPS"/>
+    <keyword type="constant" name="NIMFX_SUPER_MASK" link="nimfx-types.html#NIMFX-SUPER-MASK:CAPS"/>
+    <keyword type="constant" name="NIMFX_HYPER_MASK" link="nimfx-types.html#NIMFX-HYPER-MASK:CAPS"/>
+    <keyword type="constant" name="NIMFX_META_MASK" link="nimfx-types.html#NIMFX-META-MASK:CAPS"/>
+    <keyword type="constant" name="NIMFX_MODIFIER_RESERVED_29_MASK" link="nimfx-types.html#NIMFX-MODIFIER-RESERVED-29-MASK:CAPS"/>
+    <keyword type="constant" name="NIMFX_RELEASE_MASK" link="nimfx-types.html#NIMFX-RELEASE-MASK:CAPS"/>
+    <keyword type="constant" name="NIMFX_MODIFIER_MASK" link="nimfx-types.html#NIMFX-MODIFIER-MASK:CAPS"/>
+    <keyword type="constant" name="NIMFX_PREEDIT_STATE_START" link="nimfx-types.html#NIMFX-PREEDIT-STATE-START:CAPS"/>
+    <keyword type="constant" name="NIMFX_PREEDIT_STATE_END" link="nimfx-types.html#NIMFX-PREEDIT-STATE-END:CAPS"/>
+    <keyword type="constant" name="NIMFX_PREEDIT_ATTR_UNDERLINE" link="nimfx-types.html#NIMFX-PREEDIT-ATTR-UNDERLINE:CAPS"/>
+    <keyword type="constant" name="NIMFX_PREEDIT_ATTR_HIGHLIGHT" link="nimfx-types.html#NIMFX-PREEDIT-ATTR-HIGHLIGHT:CAPS"/>
+    <keyword type="member" name="NimfxEventKey.type" link="nimfx-events.html#NimfxEventKey.type"/>
+    <keyword type="member" name="NimfxEventKey.state" link="nimfx-events.html#NimfxEventKey.state"/>
+    <keyword type="member" name="NimfxEventKey.keyval" link="nimfx-events.html#NimfxEventKey.keyval"/>
+    <keyword type="member" name="NimfxEventKey.hardware-keycode" link="nimfx-events.html#NimfxEventKey.hardware-keycode"/>
+    <keyword type="member" name="NimfxRectangle.x" link="nimfx-types.html#NimfxRectangle.x"/>
+    <keyword type="member" name="NimfxRectangle.y" link="nimfx-types.html#NimfxRectangle.y"/>
+    <keyword type="member" name="NimfxRectangle.width" link="nimfx-types.html#NimfxRectangle.width"/>
+    <keyword type="member" name="NimfxRectangle.height" link="nimfx-types.html#NimfxRectangle.height"/>
+    <keyword type="member" name="NimfxKey.state" link="nimfx-types.html#NimfxKey.state"/>
+    <keyword type="member" name="NimfxKey.keyval" link="nimfx-types.html#NimfxKey.keyval"/>
+    <keyword type="member" name="NimfxPreeditAttr.type" link="nimfx-types.html#NimfxPreeditAttr.type"/>
+    <keyword type="member" name="NimfxPreeditAttr.start-index" link="nimfx-types.html#NimfxPreeditAttr.start-index"/>
+    <keyword type="member" name="NimfxPreeditAttr.end-index" link="nimfx-types.html#NimfxPreeditAttr.end-index"/>
+    <keyword type="member" name="NimfxCandidatableInterface.parent" link="NimfxCandidatable.html#NimfxCandidatableInterface.parent"/>
+    <keyword type="member" name="NimfxCandidatableInterface.show" link="NimfxCandidatable.html#NimfxCandidatableInterface.show"/>
+    <keyword type="member" name="NimfxCandidatableInterface.hide" link="NimfxCandidatable.html#NimfxCandidatableInterface.hide"/>
+    <keyword type="member" name="NimfxCandidatableInterface.is-visible" link="NimfxCandidatable.html#NimfxCandidatableInterface.is-visible"/>
+    <keyword type="member" name="NimfxCandidatableInterface.clear" link="NimfxCandidatable.html#NimfxCandidatableInterface.clear"/>
+    <keyword type="member" name="NimfxCandidatableInterface.set-page-values" link="NimfxCandidatable.html#NimfxCandidatableInterface.set-page-values"/>
+    <keyword type="member" name="NimfxCandidatableInterface.append" link="NimfxCandidatable.html#NimfxCandidatableInterface.append"/>
+    <keyword type="member" name="NimfxCandidatableInterface.get-selected-index" link="NimfxCandidatable.html#NimfxCandidatableInterface.get-selected-index"/>
+    <keyword type="member" name="NimfxCandidatableInterface.get-selected-text" link="NimfxCandidatable.html#NimfxCandidatableInterface.get-selected-text"/>
+    <keyword type="member" name="NimfxCandidatableInterface.select-first-item-in-page" link="NimfxCandidatable.html#NimfxCandidatableInterface.select-first-item-in-page"/>
+    <keyword type="member" name="NimfxCandidatableInterface.select-last-item-in-page" link="NimfxCandidatable.html#NimfxCandidatableInterface.select-last-item-in-page"/>
+    <keyword type="member" name="NimfxCandidatableInterface.select-item-by-index-in-page" link="NimfxCandidatable.html#NimfxCandidatableInterface.select-item-by-index-in-page"/>
+    <keyword type="member" name="NimfxCandidatableInterface.select-previous-item" link="NimfxCandidatable.html#NimfxCandidatableInterface.select-previous-item"/>
+    <keyword type="member" name="NimfxCandidatableInterface.select-next-item" link="NimfxCandidatable.html#NimfxCandidatableInterface.select-next-item"/>
+    <keyword type="member" name="NimfxCandidatableInterface.set-auxiliary-text" link="NimfxCandidatable.html#NimfxCandidatableInterface.set-auxiliary-text"/>
+    <keyword type="member" name="NimfxPreeditableInterface.parent" link="NimfxPreeditable.html#NimfxPreeditableInterface.parent"/>
+    <keyword type="member" name="NimfxPreeditableInterface.show" link="NimfxPreeditable.html#NimfxPreeditableInterface.show"/>
+    <keyword type="member" name="NimfxPreeditableInterface.hide" link="NimfxPreeditable.html#NimfxPreeditableInterface.hide"/>
+    <keyword type="member" name="NimfxPreeditableInterface.is-visible" link="NimfxPreeditable.html#NimfxPreeditableInterface.is-visible"/>
+    <keyword type="member" name="NimfxPreeditableInterface.set-text" link="NimfxPreeditable.html#NimfxPreeditableInterface.set-text"/>
+    <keyword type="member" name="NimfxPreeditableInterface.set-cursor-location" link="NimfxPreeditable.html#NimfxPreeditableInterface.set-cursor-location"/>
+    <keyword type="member" name="NimfxEngineClass.filter-event" link="NimfxEngine.html#NimfxEngineClass.filter-event"/>
+    <keyword type="member" name="NimfxEngineClass.reset" link="NimfxEngine.html#NimfxEngineClass.reset"/>
+    <keyword type="member" name="NimfxEngineClass.focus-in" link="NimfxEngine.html#NimfxEngineClass.focus-in"/>
+    <keyword type="member" name="NimfxEngineClass.focus-out" link="NimfxEngine.html#NimfxEngineClass.focus-out"/>
+    <keyword type="member" name="NimfxEngineClass.set-method" link="NimfxEngine.html#NimfxEngineClass.set-method"/>
+    <keyword type="member" name="NimfxEngineClass.candidate-page-up" link="NimfxEngine.html#NimfxEngineClass.candidate-page-up"/>
+    <keyword type="member" name="NimfxEngineClass.candidate-page-down" link="NimfxEngine.html#NimfxEngineClass.candidate-page-down"/>
+    <keyword type="member" name="NimfxEngineClass.candidate-clicked" link="NimfxEngine.html#NimfxEngineClass.candidate-clicked"/>
+    <keyword type="member" name="NimfxEngineClass.candidate-scrolled" link="NimfxEngine.html#NimfxEngineClass.candidate-scrolled"/>
+    <keyword type="member" name="NimfxEngineClass.get-id" link="NimfxEngine.html#NimfxEngineClass.get-id"/>
+    <keyword type="member" name="NimfxEngineClass.get-icon-name" link="NimfxEngine.html#NimfxEngineClass.get-icon-name"/>
+    <keyword type="member" name="NimfxServiceClass.get-id" link="NimfxService.html#NimfxServiceClass.get-id"/>
+    <keyword type="member" name="NimfxServiceClass.start" link="NimfxService.html#NimfxServiceClass.start"/>
+    <keyword type="member" name="NimfxServiceClass.stop" link="NimfxService.html#NimfxServiceClass.stop"/>
+    <keyword type="member" name="NimfxServiceClass.is-active" link="NimfxService.html#NimfxServiceClass.is-active"/>
+    <keyword type="member" name="NimfxServiceClass.change-engine-by-id" link="NimfxService.html#NimfxServiceClass.change-engine-by-id"/>
+    <keyword type="member" name="NimfxServiceClass.change-engine" link="NimfxService.html#NimfxServiceClass.change-engine"/>
+  </functions>
+</book>

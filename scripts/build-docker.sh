@@ -14,7 +14,7 @@ PROJECT_ROOT="$( cd "$SCRIPT_DIR/.." && pwd )"
 # 프로젝트 루트 디렉토리로 이동
 cd "$PROJECT_ROOT"
 
-echo -e "${YELLOW}NIMF Podman 빌드 테스트 스크립트${NC}"
+echo -e "${YELLOW}NIMFX Podman 빌드 테스트 스크립트${NC}"
 echo -e "${YELLOW}프로젝트 디렉토리: ${NC}$PROJECT_ROOT"
 
 # 사용 가능한 Dockerfile 목록
@@ -65,7 +65,7 @@ test_dockerfile() {
     local clean=${5:-false}
     
     local dockerfile_path=".docker/${dockerfile_name}.Dockerfile"
-    local image_name="nimf-test-${dockerfile_name}"
+    local image_name="nimfx-test-${dockerfile_name}"
     
     if [ ! -f "$dockerfile_path" ]; then
         echo -e "${RED}Error: $dockerfile_path 파일을 찾을 수 없습니다.${NC}"
@@ -143,30 +143,30 @@ test_dockerfile() {
             mkdir -p \$RPMBUILD_DIR/{BUILD,RPMS,SOURCES,SPECS,SRPMS} &&
             
             # tarball 생성
-            VERSION=\$(grep '^Version:' nimf.spec | awk '{print \$2}') &&
+            VERSION=\$(grep '^Version:' nimfx.spec | awk '{print \$2}') &&
             echo \"Creating tarball for version: \${VERSION}\" &&
             
             # Create a clean copy for tarball
             cd /tmp &&
-            cp -r /src nimf-\${VERSION} &&
+            cp -r /src nimfx-\${VERSION} &&
             
             # Remove unwanted files and stale build artifacts
-            find nimf-\${VERSION} -name '.git*' -exec rm -rf {} + 2>/dev/null || true &&
-            find nimf-\${VERSION} \( -name '*.la' -o -name '*.lo' -o -name '*.o' -o -name '*.moc' \) -delete 2>/dev/null || true &&
-            find nimf-\${VERSION} -name '.libs' -type d -prune -exec rm -rf {} + 2>/dev/null || true &&
-            rm -rf nimf-\${VERSION}/dist 2>/dev/null || true &&
-            rm -f nimf-\${VERSION}/*.tar.gz 2>/dev/null || true &&
+            find nimfx-\${VERSION} -name '.git*' -exec rm -rf {} + 2>/dev/null || true &&
+            find nimfx-\${VERSION} \( -name '*.la' -o -name '*.lo' -o -name '*.o' -o -name '*.moc' \) -delete 2>/dev/null || true &&
+            find nimfx-\${VERSION} -name '.libs' -type d -prune -exec rm -rf {} + 2>/dev/null || true &&
+            rm -rf nimfx-\${VERSION}/dist 2>/dev/null || true &&
+            rm -f nimfx-\${VERSION}/*.tar.gz 2>/dev/null || true &&
             
             # Create tarball
-            tar czf \$RPMBUILD_DIR/SOURCES/nimf-\${VERSION}.tar.gz nimf-\${VERSION} &&
+            tar czf \$RPMBUILD_DIR/SOURCES/nimfx-\${VERSION}.tar.gz nimfx-\${VERSION} &&
             
             # Return to source directory and copy spec file
             cd /src &&
-            cp nimf.spec \$RPMBUILD_DIR/SPECS/ &&
+            cp nimfx.spec \$RPMBUILD_DIR/SPECS/ &&
             
             echo \"Starting RPM build...\" &&
             # RPM 패키지 빌드
-            rpmbuild -ba \$RPMBUILD_DIR/SPECS/nimf.spec --define \"_topdir \$RPMBUILD_DIR\" &&
+            rpmbuild -ba \$RPMBUILD_DIR/SPECS/nimfx.spec --define \"_topdir \$RPMBUILD_DIR\" &&
             
             # 빌드 결과 확인
             echo \"Checking build results:\" &&

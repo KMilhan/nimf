@@ -13,8 +13,8 @@ configure~
 *.lo
 *.o
 # libtool wrapper scripts (auto-generated)
-/bin/nimf/nimf
-/bin/nimf-settings/nimf-settings
+/bin/nimfx/nimfx
+/bin/nimfx-settings/nimfx-settings
 libtool
 m4/
 stamp-h1
@@ -34,16 +34,16 @@ text-input-unstable-v1-client-protocol.h
 virtual-keyboard-unstable-v1-client-protocol.h
 virtual-keyboard-unstable-v1-protocol.c
 virtual-keyboard-unstable-v1-server-protocol.h
-nimf-enum-types.c
-nimf-enum-types-private.h
-nimf-marshalers.c
-nimf-marshalers-private.h
-nimf-message-enum-types.c
-nimf-message-enum-types-private.h
-nimf.pc
-nimf-settings-autostart.desktop
-nimf-settings.desktop
-po/nimf.pot
+nimfx-enum-types.c
+nimfx-enum-types-private.h
+nimfx-marshalers.c
+nimfx-marshalers-private.h
+nimfx-message-enum-types.c
+nimfx-message-enum-types-private.h
+nimfx.pc
+nimfx-settings-autostart.desktop
+nimfx-settings.desktop
+po/nimfx.pot
 POTFILES
 *.moc
 .dirstamp
@@ -57,13 +57,13 @@ data/icons/32x32/
 data/icons/48x48/
 data/icons/96x96/
 data/icons/256x256/
-modules/engines/nimf-m17n/icons/16x16/
-modules/engines/nimf-m17n/icons/22x22/
-modules/engines/nimf-m17n/icons/24x24/
-modules/engines/nimf-m17n/icons/32x32/
-modules/engines/nimf-m17n/icons/48x48/
-modules/engines/nimf-m17n/icons/96x96/
-modules/engines/nimf-m17n/icons/256x256/
+modules/engines/nimfx-m17n/icons/16x16/
+modules/engines/nimfx-m17n/icons/22x22/
+modules/engines/nimfx-m17n/icons/24x24/
+modules/engines/nimfx-m17n/icons/32x32/
+modules/engines/nimfx-m17n/icons/48x48/
+modules/engines/nimfx-m17n/icons/96x96/
+modules/engines/nimfx-m17n/icons/256x256/
 po/Makevars.template
 po/Rules-quot
 po/boldquot.sed
@@ -82,17 +82,16 @@ gtk-doc.make
 docs/*
 docs/html/
 docs/xml/
-!docs/nimf.png
 !docs/memory-safety.md
 # tests
 test-*.log
 test-*.trs
 test-suite.log
-test-nimf-m17n
-test-nimf-mozc
-test-nimf-libhangul
-test-nimf-rime
-test-nimf-system-keyboard
+test-nimfx-m17n
+test-nimfx-mozc
+test-nimfx-libhangul
+test-nimfx-rime
+test-nimfx-system-keyboard
 test-gtk-preedit
 test-gtk4-im
 test-ibus-preedit
@@ -105,10 +104,11 @@ test-candidate-position
 test-popup
 test-preedit-position
 test-nim-ic
-test-nimf-settings
-/libnimf/test-memory
-/libnimf/test-im
-/libnimf/test-engine
+test-nimfx-settings
+/libnimfx/test-memory
+/libnimfx/test-im
+/libnimfx/test-engine
+/tests/gtk4-im-test/gtk4-im-test
 # vscode
 .vscode/
 *.stamp
@@ -124,8 +124,8 @@ debian/debhelper-build-stamp
 debian/autoreconf.after
 debian/tmp/
 debian/.debhelper/
-debian/nimf/
-debian/nimf-i18n/
+debian/nimfx/
+debian/nimfx-i18n/
 debian/qt6-base-abi-dummy/
 # build output files
 *.deb
@@ -139,8 +139,8 @@ debian/qt6-base-abi-dummy/
 
 # Package distribution directory
 dist/
-bin/nimf-settings/nimf-settings
-!docs/nimf-ko.png
+bin/nimfx-settings/nimfx-settings
+!docs/nimfx-ko.png
 
 # Crash dumps
 core.[0-9]*

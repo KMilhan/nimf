@@ -29,13 +29,13 @@ static gboolean on_key_released(GtkEventControllerKey *controller, guint keyval,
 
 static void activate(GtkApplication *app, gpointer user_data) {
   GtkWidget *window = gtk_application_window_new(app);
-  gtk_window_set_title(GTK_WINDOW(window), "GTK4 IM Test (nimf)");
+  gtk_window_set_title(GTK_WINDOW(window), "GTK4 IM Test (nimfx)");
   gtk_window_set_default_size(GTK_WINDOW(window), 500, 300);
 
   GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
   gtk_window_set_child(GTK_WINDOW(window), box);
 
-  GtkWidget *label_info = gtk_label_new("아래 Entry 또는 TextView에 한글 조합 입력 후 Enter를 눌러보세요.\nGTK_IM_MODULE=nimf 로 실행하십시오.");
+  GtkWidget *label_info = gtk_label_new("아래 Entry 또는 TextView에 한글 조합 입력 후 Enter를 눌러보세요.\nGTK_IM_MODULE=nimfx 로 실행하십시오.");
   gtk_box_append(GTK_BOX(box), label_info);
 
   GtkWidget *entry = gtk_entry_new();
@@ -71,7 +71,7 @@ static void activate(GtkApplication *app, gpointer user_data) {
 }
 
 int main(int argc, char **argv) {
-  GtkApplication *app = gtk_application_new("org.nimf.gtk4imtest", G_APPLICATION_DEFAULT_FLAGS);
+  GtkApplication *app = gtk_application_new("org.nimfx.gtk4imtest", G_APPLICATION_DEFAULT_FLAGS);
   g_signal_connect(app, "activate", G_CALLBACK(activate), NULL);
   int status = g_application_run(G_APPLICATION(app), argc, argv);
   g_object_unref(app);

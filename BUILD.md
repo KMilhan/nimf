@@ -1,7 +1,7 @@
-# Building Nimf Packages
+# Building Nimfx Packages
 
 ## Debian Package
-To build a Debian package for Nimf, follow these steps:
+To build a Debian package for Nimfx, follow these steps:
 
 ### Install Dependencies:
 
@@ -19,8 +19,8 @@ sudo apt-get install build-essential devscripts debhelper autoconf automake libt
 ### Clone the Repository:
 
 ```bash
-git clone https://github.com/hamonikr/nimf.git
-cd nimf
+git clone https://github.com/KMilhan/nimfx.git
+cd nimfx
 ```
 
 Build the Package:
@@ -29,11 +29,11 @@ debuild -us -uc
 ```
 Install the Package:
 ```bash
-sudo apt install ../nimf_*.deb
+sudo apt install ../nimfx_*.deb
 ```
 
 ## RPM Package
-To build an RPM package for Nimf, follow these steps:
+To build an RPM package for Nimfx, follow these steps:
 
 ### Install Dependencies:
 
@@ -61,17 +61,17 @@ sudo zypper install -y rpm-build rpmdevtools autoconf automake libtool make \
 ### Create RPM and Install:
 ```bash
 rpmdev-setuptree
-tar czf ~/rpmbuild/SOURCES/nimf-1.4.19.tar.gz --transform 'flags=r;s,^,nimf-1.4.19/,' --exclude=.git --exclude=dist .
-cp nimf.spec ~/rpmbuild/SPECS/
-rpmbuild -ba ~/rpmbuild/SPECS/nimf.spec
+tar czf ~/rpmbuild/SOURCES/nimfx-1.4.19.tar.gz --transform 'flags=r;s,^,nimfx-1.4.19/,' --exclude=.git --exclude=dist .
+cp nimfx.spec ~/rpmbuild/SPECS/
+rpmbuild -ba ~/rpmbuild/SPECS/nimfx.spec
 # Fedora
-sudo dnf install ~/rpmbuild/RPMS/$(uname -m)/nimf-*.rpm
+sudo dnf install ~/rpmbuild/RPMS/$(uname -m)/nimfx-*.rpm
 # openSUSE
-sudo zypper install ~/rpmbuild/RPMS/$(uname -m)/nimf-*.rpm
+sudo zypper install ~/rpmbuild/RPMS/$(uname -m)/nimfx-*.rpm
 ```
 
 ## Arch Linux Package
-To build an Arch Linux package for Nimf, follow these steps:
+To build an Arch Linux package for Nimfx, follow these steps:
 
 ### Install Dependencies:
 
@@ -84,8 +84,8 @@ sudo pacman -S --needed base-devel git glib2 glib2-devel gettext \
 ### Clone and Build:
 
 ```bash
-git clone https://github.com/hamonikr/nimf.git
-cd nimf
+git clone https://github.com/KMilhan/nimfx.git
+cd nimfx
 makepkg -si
 ```
 
@@ -100,21 +100,21 @@ sudo zypper install -y rpm-build rpmdevtools autoconf automake libtool make \
     google-noto-sans-cjk-fonts librsvg-devel rsvg-convert \
     qt6-base-devel qt6-base-private-devel
 
-git clone https://github.com/hamonikr/nimf
-cd nimf
+git clone https://github.com/KMilhan/nimfx
+cd nimfx
 ./scripts/build-docker.sh opensuse
-sudo zypper install ./dist/opensuse/nimf-*.rpm
+sudo zypper install ./dist/opensuse/nimfx-*.rpm
 
-printf '\nexport GTK_IM_MODULE=nimf\nexport QT_IM_MODULE=nimf\nexport XMODIFIERS=@im=nimf\n' >> ~/.bashrc
-printf '\nexport GTK_IM_MODULE=nimf\nexport QT_IM_MODULE=nimf\nexport XMODIFIERS=@im=nimf\n' >> ~/.zshrc
+printf '\nexport GTK_IM_MODULE=nimfx\nexport QT_IM_MODULE=nimfx\nexport XMODIFIERS=@im=nimfx\n' >> ~/.bashrc
+printf '\nexport GTK_IM_MODULE=nimfx\nexport QT_IM_MODULE=nimfx\nexport XMODIFIERS=@im=nimfx\n' >> ~/.zshrc
 ```
 
 ### Sign an RPM Package
 ```bash
 echo "%_signature gpg" >> ~/.rpmmacros
 echo "%_gpg_name HamoniKR Team <pkg@hamonikr.org>" >> ~/.rpmmacros
-rpm --addsign ./dist/opensuse/nimf-*.rpm
-rpm -Kv ./dist/opensuse/nimf-*.rpm
+rpm --addsign ./dist/opensuse/nimfx-*.rpm
+rpm -Kv ./dist/opensuse/nimfx-*.rpm
 ```
 
 ## Build from Source
@@ -151,15 +151,15 @@ sudo zypper install autoconf automake libtool make pkgconf-pkg-config \
 
 ### Compile and Install:
 ```bash
-git clone https://github.com/hamonikr/nimf
-cd nimf
+git clone https://github.com/KMilhan/nimfx
+cd nimfx
 NOCONFIGURE=1 ./autogen.sh
 ./configure --prefix=/usr/local
 make -j "$(nproc)"
 sudo make install
 
-printf '\nexport GTK_IM_MODULE=nimf\nexport QT_IM_MODULE=nimf\nexport XMODIFIERS=@im=nimf\n' >> ~/.bashrc
-printf '\nexport GTK_IM_MODULE=nimf\nexport QT_IM_MODULE=nimf\nexport XMODIFIERS=@im=nimf\n' >> ~/.zshrc
+printf '\nexport GTK_IM_MODULE=nimfx\nexport QT_IM_MODULE=nimfx\nexport XMODIFIERS=@im=nimfx\n' >> ~/.bashrc
+printf '\nexport GTK_IM_MODULE=nimfx\nexport QT_IM_MODULE=nimfx\nexport XMODIFIERS=@im=nimfx\n' >> ~/.zshrc
 ```
 
 `make install` does not install Mozc. For Japanese input, install
@@ -170,9 +170,9 @@ Builds use `-Wall -Wextra` and the tree is expected to stay warning free. The
 vendored Xi18n sources under `modules/services/xim/IMdkit` keep their own flags.
 
 m17n is excluded from default builds, packages, support, and validation.
-Its existing source can still be selected with `--enable-nimf-m17n` after
-installing the m17n development libraries. Debian's legacy `nimf-i18n` binary
-and its build dependencies require the explicit `pkg.nimf.m17n` build profile.
+Its existing source can still be selected with `--enable-nimfx-m17n` after
+installing the m17n development libraries. Debian's legacy `nimfx-i18n` binary
+and its build dependencies require the explicit `pkg.nimfx.m17n` build profile.
 This profile is outside the default validation scope.
 
 Configure options:
@@ -183,10 +183,10 @@ Configure options:
 --disable-qt6            Disable Qt6 client IM module (default: auto)
 --disable-ibus           Disable the IBus engine (default: auto)
 --disable-x11            Disable X11 support (Wayland-only build)
---disable-nimf-libhangul Disable nimf-libhangul
---disable-nimf-mozc      Disable nimf-mozc
---disable-nimf-rime      Disable nimf-rime
---enable-nimf-m17n       Build legacy m17n support (disabled by default)
+--disable-nimfx-libhangul Disable nimfx-libhangul
+--disable-nimfx-mozc      Disable nimfx-mozc
+--disable-nimfx-rime      Disable nimfx-rime
+--enable-nimfx-m17n       Build legacy m17n support (disabled by default)
 --with-im-config-data    Install im-config data
 --with-imsettings-data   Install imsettings data
 ```
@@ -201,25 +201,25 @@ If you are using `im-chooser`:
 ```
 
 ### Uninstall:
-To uninstall nimf, run the following command.
+To uninstall nimfx, run the following command.
 ```bash
 sudo make uninstall
 ```
 
 ## Debugging
 ```bash
-nimf --debug
+nimfx --debug
 
-# for nimf-settings service
-nimf-settings --gapplication-service &
+# for nimfx-settings service
+nimfx-settings --gapplication-service &
 
 tail -f /var/log/syslog
 
-export GTK_IM_MODULE="nimf"
-export QT_IM_MODULE="nimf"
+export GTK_IM_MODULE="nimfx"
+export QT_IM_MODULE="nimfx"
 export CLUTTER_IM_MODULE="xim"
-export XMODIFIERS="@im=nimf"
-export G_MESSAGES_DEBUG=nimf
+export XMODIFIERS="@im=nimfx"
+export G_MESSAGES_DEBUG=nimfx
 
 # run application
 gedit or kate # for Qt
@@ -227,7 +227,7 @@ gedit or kate # for Qt
 
 ## How to remove completely?
 ```bash
-sudo apt purge '*nimf*'
+sudo apt purge '*nimfx*'
 ```
 
 ## Memory checks

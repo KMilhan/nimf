@@ -1,3 +1,3 @@
-SUBDIRS = nimf nimf-settings
+SUBDIRS = nimfx nimfx-settings
 
 DISTCLEANFILES = Makefile.in

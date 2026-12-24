@@ -1,11 +1,11 @@
 #!/bin/bash
 set -euo pipefail
-gsettings set org.nimf setup-environment-variables false
-gsettings set org.nimf.engines.nimf-rime active-engine false
-gsettings set org.nimf.engines.nimf-libhangul active-engine false
-gsettings set org.nimf.engines.nimf-mozc active-engine true
-gsettings set org.nimf.engines default-engine nimf-mozc
-nimf-wayland-memory-probe "$(pkg-config --variable=libdir nimf)/nimf/modules/services/libnimf-wayland.so" \
+gsettings set org.nimfx setup-environment-variables false
+gsettings set org.nimfx.engines.nimfx-rime active-engine false
+gsettings set org.nimfx.engines.nimfx-libhangul active-engine false
+gsettings set org.nimfx.engines.nimfx-mozc active-engine true
+gsettings set org.nimfx.engines default-engine nimfx-mozc
+nimfx-wayland-memory-probe "$(pkg-config --variable=libdir nimfx)/nimfx/modules/services/libnimfx-wayland.so" \
     > /results/wayland-lifecycle.log 2>&1
 cat /results/wayland-lifecycle.log
 server=
@@ -13,11 +13,11 @@ server=
 cleanup() { if [[ -n $server ]]; then kill "$server" 2>/dev/null || true; fi; }
 trap cleanup EXIT
 start_server() {
-    nimf --no-daemon --debug > "$1" 2>&1 &
+    nimfx --no-daemon --debug > "$1" 2>&1 &
     server=$!
     for ((i=0; i<100; i++)); do
         signal_mask=$(awk '/^SigCgt:/ {print $2}' "/proc/$server/status")
-        if [[ -S $XDG_RUNTIME_DIR/nimf/socket ]] && ((16#$signal_mask & (1 << 14))); then
+        if [[ -S $XDG_RUNTIME_DIR/nimfx/socket ]] && ((16#$signal_mask & (1 << 14))); then
             return
         fi
         sleep 0.1
@@ -27,13 +27,13 @@ start_server() {
 }
 start_server /results/lifecycle-server.log
 for mode in methods repeat preedit-toggle threads reentrant disconnect unload; do
-    timeout 30 nimf-lifecycle-probe "$mode" "$(pkg-config --variable=libdir nimf)/nimf/modules" \
+    timeout 30 nimfx-lifecycle-probe "$mode" "$(pkg-config --variable=libdir nimfx)/nimfx/modules" \
         > "/results/lifecycle-$mode.log" 2>&1
     cat "/results/lifecycle-$mode.log"
     if [[ $mode == disconnect ]]; then echo 'PASS lifecycle abrupt disconnect'; fi
 done
 openbox > /results/settings-window-manager.log 2>&1 &
-nimf-settings > /results/settings.log 2>&1 &
+nimfx-settings > /results/settings.log 2>&1 &
 settings=$!
 window=$(timeout 15 xdotool search --sync --onlyvisible --pid "$settings" | head -n1)
 xdotool windowactivate --sync "$window"
@@ -62,10 +62,10 @@ if kill -0 "$server" 2>/dev/null; then
 fi
 wait "$server"
 echo 'PASS lifecycle server shutdown'
-gsettings set org.nimf.engines.nimf-mozc active-engine true
-gsettings set org.nimf.engines default-engine nimf-mozc
+gsettings set org.nimfx.engines.nimfx-mozc active-engine true
+gsettings set org.nimfx.engines default-engine nimfx-mozc
 start_server /results/lifecycle-interrupted-server.log
-NIMF_TEST_SERVER_PID=$server timeout 30 nimf-lifecycle-probe server-disconnect \
+NIMFX_TEST_SERVER_PID=$server timeout 30 nimfx-lifecycle-probe server-disconnect \
     > /results/lifecycle-server-disconnect.log 2>&1
 cat /results/lifecycle-server-disconnect.log
 status=0

@@ -1,17 +1,17 @@
-# Nimf
+# Nimfx
 
-[![Build](https://github.com/KMilhan/nimf/actions/workflows/build.yml/badge.svg?branch=master)](https://github.com/KMilhan/nimf/actions/workflows/build.yml)
-[![Memory safety](https://github.com/KMilhan/nimf/actions/workflows/memory.yml/badge.svg?branch=master)](https://github.com/KMilhan/nimf/actions/workflows/memory.yml)
-[![Distribution regression](https://github.com/KMilhan/nimf/actions/workflows/regression.yml/badge.svg?branch=master)](https://github.com/KMilhan/nimf/actions/workflows/regression.yml)
+[![Build](https://github.com/KMilhan/nimfx/actions/workflows/build.yml/badge.svg?branch=master)](https://github.com/KMilhan/nimfx/actions/workflows/build.yml)
+[![Memory safety](https://github.com/KMilhan/nimfx/actions/workflows/memory.yml/badge.svg?branch=master)](https://github.com/KMilhan/nimfx/actions/workflows/memory.yml)
+[![Distribution regression](https://github.com/KMilhan/nimfx/actions/workflows/regression.yml/badge.svg?branch=master)](https://github.com/KMilhan/nimfx/actions/workflows/regression.yml)
 ![version](https://img.shields.io/badge/version-1.4.19-blue)
 
 [English](README.md) | **한국어**
 
-Nimf는 리눅스에서 한국어, 일본어, 중국어를 입력하는 입력기 프레임워크입니다.
+Nimfx는 리눅스에서 한국어, 일본어, 중국어를 입력하는 입력기 프레임워크입니다.
 
-이 저장소는 [하모니카팀](https://hamonikr.org)의 작업을 바탕으로 합니다. 하모니카팀은 김호동 님이 만든 원래 Nimf를 이어받아 개발해 왔습니다. 이 저장소는 [hamonikr/nimf](https://github.com/hamonikr/nimf) 1.4.19에서 출발해 별도로 개발하며, 아래 변경사항은 하모니카 릴리스에 들어 있지 않습니다.
+이 프로젝트는 [하모니카팀](https://hamonikr.org)의 작업을 바탕으로 합니다. 하모니카팀은 김호동 님이 만든 원래 Nimf를 이어받아 개발해 왔습니다. 이 프로젝트는 [hamonikr/nimf](https://github.com/hamonikr/nimf) 1.4.19에서 출발해 다른 이름으로 따로 개발하며, 아래 변경사항은 하모니카 릴리스에 들어 있지 않습니다.
 
-![Nimf 설정](docs/nimf-ko.png)
+![Nimfx 설정](docs/nimfx-ko.png)
 
 ## 하모니카 1.4.19 이후 변경사항
 
@@ -36,15 +36,15 @@ X11과 Wayland에서 동작합니다. GTK3, GTK4, Qt6용 입력 모듈과 IBus �
 
 ## 설치
 
-이 저장소에는 아직 바이너리 릴리스가 없으므로 직접 빌드해야 합니다. `install` 스크립트와 하모니카 릴리스 페이지의 패키지는 위 변경사항이 없는 하모니카 버전을 설치합니다.
+이 저장소에는 아직 바이너리 릴리스가 없으므로 직접 빌드해야 합니다. `install` 스크립트는 릴리스를 내려받으므로 첫 릴리스가 나오기 전에는 동작하지 않습니다. 하모니카 릴리스 페이지의 패키지는 위 변경사항이 없는 하모니카의 Nimf입니다.
 
 ### 패키지 빌드
 
 빌드 스크립트를 쓰려면 Podman이 필요합니다. 컨테이너 안에서 빌드하고 패키지를 `dist/<대상>/`에 저장합니다.
 
 ```bash
-git clone https://github.com/KMilhan/nimf
-cd nimf
+git clone https://github.com/KMilhan/nimfx
+cd nimfx
 ./scripts/build-docker.sh ubuntu.2404
 ```
 
@@ -64,24 +64,24 @@ cd nimf
 
 ```bash
 # Ubuntu, Debian
-sudo apt install ./dist/ubuntu.2404/nimf_*.deb
+sudo apt install ./dist/ubuntu.2404/nimfx_*.deb
 
 # Fedora
-sudo dnf install ./dist/fedora.latest/nimf-[0-9]*.x86_64.rpm
+sudo dnf install ./dist/fedora.latest/nimfx-[0-9]*.x86_64.rpm
 
 # openSUSE
-sudo zypper install ./dist/opensuse/nimf-[0-9]*.x86_64.rpm
+sudo zypper install ./dist/opensuse/nimfx-[0-9]*.x86_64.rpm
 ```
 
-Arch Linux에서는 아래 방법으로 소스에서 빌드합니다. `arch` 대상과 `PKGBUILD`는 이 저장소가 아니라 하모니카 릴리스를 내려받습니다.
+Arch Linux에서는 아래 방법으로 소스에서 빌드합니다. `arch` 대상과 `PKGBUILD`는 이 저장소의 릴리스 태그를 내려받는데, 아직 태그가 없습니다.
 
 ### 소스에서 빌드
 
 [BUILD.md](BUILD.md)에서 배포판에 맞는 의존성을 설치한 뒤 실행합니다.
 
 ```bash
-git clone https://github.com/KMilhan/nimf
-cd nimf
+git clone https://github.com/KMilhan/nimfx
+cd nimfx
 NOCONFIGURE=1 ./autogen.sh
 ./configure --prefix=/usr/local
 make -j "$(nproc)"
@@ -92,44 +92,44 @@ sudo make install
 
 ## 설정
 
-Debian과 Ubuntu에서는 `im-config -n nimf`를 실행합니다. 로그인하면 패키지가 Nimf를 자동으로 시작합니다.
+Debian과 Ubuntu에서는 `im-config -n nimfx`를 실행합니다. 로그인하면 패키지가 Nimfx를 자동으로 시작합니다.
 
-다른 배포판을 쓰거나 소스에서 빌드했다면 로그인할 때 Nimf가 시작되도록 직접 등록합니다. 저장소 디렉터리에서 실행합니다.
+다른 배포판을 쓰거나 소스에서 빌드했다면 로그인할 때 Nimfx가 시작되도록 직접 등록합니다. 저장소 디렉터리에서 실행합니다.
 
 ```bash
 mkdir -p ~/.config/autostart
-cp debian/nimf-autostart.desktop ~/.config/autostart/
+cp debian/nimfx-autostart.desktop ~/.config/autostart/
 ```
 
-그리고 `~/.xprofile`에 다음 변수를 설정합니다. Wayland 세션에서는 `~/.config/environment.d/nimf.conf`에 `export` 없이 적습니다.
+그리고 `~/.xprofile`에 다음 변수를 설정합니다. Wayland 세션에서는 `~/.config/environment.d/nimfx.conf`에 `export` 없이 적습니다.
 
 ```bash
-export GTK_IM_MODULE=nimf
-export QT_IM_MODULE=nimf
-export XMODIFIERS="@im=nimf"
+export GTK_IM_MODULE=nimfx
+export QT_IM_MODULE=nimfx
+export XMODIFIERS="@im=nimfx"
 ```
 
-로그아웃했다가 다시 로그인합니다. `Ctrl+Space`, `Shift+Space`, `한/영` 키로 엔진을 전환합니다. 단축키, 엔진, 자판은 `nimf-settings`에서 바꿉니다.
+로그아웃했다가 다시 로그인합니다. `Ctrl+Space`, `Shift+Space`, `한/영` 키로 엔진을 전환합니다. 단축키, 엔진, 자판은 `nimfx-settings`에서 바꿉니다.
 
 ### GNOME Wayland
 
-일부 Wayland 앱은 입력을 GNOME에만 보내고, GNOME은 이를 IBus로 넘깁니다. Wayland 모드의 JetBrains IDE, Chromium, Electron 앱이 그렇습니다. 이 앱들은 `GTK_IM_MODULE`과 `QT_IM_MODULE`을 쓰지 않으므로 Nimf는 IBus 엔진으로 입력을 전달합니다. 이 엔진은 `ibus-1.0`이 있을 때 빌드됩니다.
+일부 Wayland 앱은 입력을 GNOME에만 보내고, GNOME은 이를 IBus로 넘깁니다. Wayland 모드의 JetBrains IDE, Chromium, Electron 앱이 그렇습니다. 이 앱들은 `GTK_IM_MODULE`과 `QT_IM_MODULE`을 쓰지 않으므로 Nimfx는 IBus 엔진으로 입력을 전달합니다. 이 엔진은 `ibus-1.0`이 있을 때 빌드됩니다.
 
-입력 소스를 Nimf 하나로 지정합니다.
+입력 소스를 Nimfx 하나로 지정합니다.
 
 ```bash
-gsettings set org.gnome.desktop.input-sources sources "[('ibus', 'nimf')]"
+gsettings set org.gnome.desktop.input-sources sources "[('ibus', 'nimfx')]"
 ```
 
-**설정 → 키보드 → 입력 소스 → 기타 → Nimf**에서 추가해도 됩니다.
+**설정 → 키보드 → 입력 소스 → 기타 → Nimfx**에서 추가해도 됩니다.
 
 이 앱들은 `ibus-daemon`이 있어야 입력할 수 있으므로 IBus를 지우거나 끄지 마세요. 하모니카의 `install` 스크립트는 기본으로 `ibus-daemon`을 끕니다. 그 스크립트를 실행했다면 `/usr/bin/ibus-daemon.bak`을 `/usr/bin/ibus-daemon`으로 되돌립니다.
 
-언어는 Nimf 단축키나 트레이 아이콘으로 전환합니다. 다른 GNOME 입력 소스를 함께 추가하면, 그 소스가 선택된 동안에는 키가 Nimf에 전달되지 않습니다.
+언어는 Nimfx 단축키나 트레이 아이콘으로 전환합니다. 다른 GNOME 입력 소스를 함께 추가하면, 그 소스가 선택된 동안에는 키가 Nimfx에 전달되지 않습니다.
 
 ### 트레이 아이콘
 
-트레이 아이콘은 StatusNotifierItem을 지원하는 패널에만 나타납니다. i3bar나 tint2처럼 지원하지 않는 패널에서도 입력은 되며, 설정은 `nimf-settings`로 엽니다.
+트레이 아이콘은 StatusNotifierItem을 지원하는 패널에만 나타납니다. i3bar나 tint2처럼 지원하지 않는 패널에서도 입력은 되며, 설정은 `nimfx-settings`로 엽니다.
 
 GNOME에는 AppIndicator 확장이 필요합니다. Fedora, Debian, Ubuntu, Arch Linux의 패키지 이름은 `gnome-shell-extension-appindicator`입니다. 설치하고 다시 로그인한 뒤 GNOME 확장 앱에서 켭니다.
 
@@ -194,4 +194,4 @@ libhangul에서 사용하는 한글 자판 배열은 다음 경로에 XML 파일
 
 [하모니카팀](https://hamonikr.org)의 작업과 김호동 님의 원래 [Nimf](https://gitlab.com/nimf-i18n/nimf)를 바탕으로 합니다. 하모니카팀은 [Liberapay](https://liberapay.com/hamonikr/)에서 후원할 수 있습니다.
 
-Nimf는 GNU Lesser General Public License 버전 3 또는 그 이후 버전을 따릅니다. 전문은 [COPYING](COPYING)에 있습니다.
+Nimfx는 GNU Lesser General Public License 버전 3 또는 그 이후 버전을 따릅니다. 전문은 [COPYING](COPYING)에 있습니다.

@@ -8,14 +8,14 @@ int main(int argc, char **argv)
 {
     QApplication app(argc, argv);
     QWidget window;
-    window.setWindowTitle("Nimf Mozc probe");
+    window.setWindowTitle("Nimfx Mozc probe");
     window.resize(650, 220);
     QVBoxLayout layout(&window);
     QLineEdit first, second;
     layout.addWidget(&first);
     layout.addWidget(&second);
     auto save = [&] {
-        QSaveFile file(qEnvironmentVariable("NIMF_TEST_STATE"));
+        QSaveFile file(qEnvironmentVariable("NIMFX_TEST_STATE"));
         if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate))
             qFatal("Cannot write test state");
         int focused = first.hasFocus() ? 1 : second.hasFocus() ? 2 : 0;

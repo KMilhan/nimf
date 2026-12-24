@@ -1,4 +1,4 @@
-"""Join private Nimf spans to validated, serial input samples."""
+"""Join private Nimfx spans to validated, serial input samples."""
 
 import argparse
 from bisect import bisect_right
@@ -44,13 +44,13 @@ class Span:
 
 def read_spans(directory: Path) -> list[Span]:
     spans = []
-    files = sorted(directory.glob("nimf-*.csv"))
+    files = sorted(directory.glob("nimfx-*.csv"))
     if not files:
-        raise ValueError("No traces: build with --enable-profiling and set NIMF_PROFILE_DIR")
+        raise ValueError("No traces: build with --enable-profiling and set NIMFX_PROFILE_DIR")
     for path in files:
         with path.open() as stream:
             header = stream.readline().strip().split()
-            if header[:2] != ["#", "nimf-profile-v1"]:
+            if header[:2] != ["#", "nimfx-profile-v1"]:
                 raise ValueError(f"{path}: missing completion header; process may have been killed")
             metadata = dict(item.split("=", 1) for item in header[2:])
             if any(int(metadata[key]) for key in ("dropped", "incomplete", "clock_errors")):
@@ -179,7 +179,7 @@ def analyze(directory: Path) -> None:
         lines.append(f"| {step} | {len(rows)} | {sum(row['filter_calls'] for row in rows)} | {pair('client_us')} | {pair('server_us')} | "
                      f"{quantile([row['outside_server_us'] for row in rows], 50):.2f} |")
     lines += ["", "Exclusive wall time excludes instrumented children. It includes uninstrumented work and waits.",
-              "CPU time is available only with NIMF_PROFILE_CPU=1. Do not sum overlapping client/server intervals.", "",
+              "CPU time is available only with NIMFX_PROFILE_CPU=1. Do not sum overlapping client/server intervals.", "",
               "| Role | Span | Detail | Calls | Total self wall | Self P50 / P95 | Total self CPU |",
               "|---|---|---:|---:|---:|---:|---:|"]
     measured = defaultdict(list)

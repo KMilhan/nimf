@@ -1,0 +1,1176 @@
+<MACRO>
+<NAME>NIMFX_TYPE_CANDIDATABLE</NAME>
+#define NIMFX_TYPE_CANDIDATABLE nimfx_candidatable_get_type ()
+</MACRO>
+<STRUCT>
+<NAME>NimfxCandidatableInterface</NAME>
+struct _NimfxCandidatableInterface
+{
+  GTypeInterface parent;
+
+  void     (* show)                         (NimfxCandidatable *candidatable,
+                                             NimfxServiceIC    *target,
+                                             gboolean          show_entry);
+  void     (* hide)                         (NimfxCandidatable *candidatable);
+  gboolean (* is_visible)                   (NimfxCandidatable *candidatable);
+  void     (* clear)                        (NimfxCandidatable *candidatable,
+                                             NimfxServiceIC    *target);
+  void     (* set_page_values)              (NimfxCandidatable *candidatable,
+                                             NimfxServiceIC    *target,
+                                             gint              page_index,
+                                             gint              n_pages,
+                                             gint              page_size);
+  void     (* append)                       (NimfxCandidatable *candidatable,
+                                             const gchar      *item1,
+                                             const gchar      *item2);
+  gint     (* get_selected_index)           (NimfxCandidatable *candidatable);
+  gchar *  (* get_selected_text)            (NimfxCandidatable *candidatable);
+  void     (* select_first_item_in_page)    (NimfxCandidatable *candidatable);
+  void     (* select_last_item_in_page)     (NimfxCandidatable *candidatable);
+  void     (* select_item_by_index_in_page) (NimfxCandidatable *candidatable,
+                                             gint              index);
+  void     (* select_previous_item)         (NimfxCandidatable *candidatable);
+  void     (* select_next_item)             (NimfxCandidatable *candidatable);
+  void     (* set_auxiliary_text)           (NimfxCandidatable *candidatable,
+                                             const gchar      *text,
+                                             gint              cursor_pos);
+};
+</STRUCT>
+<FUNCTION>
+<NAME>nimfx_candidatable_show</NAME>
+<RETURNS>void</RETURNS>
+NimfxCandidatable *candidatable, NimfxServiceIC    *target, gboolean          show_entry
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_candidatable_hide</NAME>
+<RETURNS>void</RETURNS>
+NimfxCandidatable *candidatable
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_candidatable_is_visible</NAME>
+<RETURNS>gboolean</RETURNS>
+NimfxCandidatable *candidatable
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_candidatable_clear</NAME>
+<RETURNS>void</RETURNS>
+NimfxCandidatable *candidatable, NimfxServiceIC    *target
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_candidatable_set_page_values</NAME>
+<RETURNS>void</RETURNS>
+NimfxCandidatable *candidatable, NimfxServiceIC    *target, gint              page_index, gint              n_pages, gint              page_size
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_candidatable_append</NAME>
+<RETURNS>void</RETURNS>
+NimfxCandidatable *candidatable, const gchar      *text1, const gchar      *text2
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_candidatable_get_selected_index</NAME>
+<RETURNS>gint</RETURNS>
+NimfxCandidatable *candidatable
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_candidatable_get_selected_text</NAME>
+<RETURNS>gchar *</RETURNS>
+NimfxCandidatable *candidatable
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_candidatable_select_first_item_in_page</NAME>
+<RETURNS>void</RETURNS>
+NimfxCandidatable *candidatable
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_candidatable_select_last_item_in_page</NAME>
+<RETURNS>void</RETURNS>
+NimfxCandidatable *candidatable
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_candidatable_select_item_by_index_in_page</NAME>
+<RETURNS>void</RETURNS>
+NimfxCandidatable *candidatable, gint              index
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_candidatable_select_previous_item</NAME>
+<RETURNS>void</RETURNS>
+NimfxCandidatable *candidatable
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_candidatable_select_next_item</NAME>
+<RETURNS>void</RETURNS>
+NimfxCandidatable *candidatable
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_candidatable_set_auxiliary_text</NAME>
+<RETURNS>void</RETURNS>
+NimfxCandidatable *candidatable, const gchar      *text, gint              cursor_pos
+</FUNCTION>
+<STRUCT>
+<NAME>NimfxCandidatable</NAME>
+</STRUCT>
+<MACRO>
+<NAME>NIMFX_TYPE_ENGINE</NAME>
+#define NIMFX_TYPE_ENGINE            (nimfx_engine_get_type ())
+</MACRO>
+<MACRO>
+<NAME>NIMFX_ENGINE</NAME>
+#define NIMFX_ENGINE(obj)            (G_TYPE_CHECK_INSTANCE_CAST ((obj), NIMFX_TYPE_ENGINE, NimfxEngine))
+</MACRO>
+<MACRO>
+<NAME>NIMFX_ENGINE_CLASS</NAME>
+#define NIMFX_ENGINE_CLASS(class)    (G_TYPE_CHECK_CLASS_CAST ((class), NIMFX_TYPE_ENGINE, NimfxEngineClass))
+</MACRO>
+<MACRO>
+<NAME>NIMFX_IS_ENGINE</NAME>
+#define NIMFX_IS_ENGINE(obj)         (G_TYPE_CHECK_INSTANCE_TYPE ((obj), NIMFX_TYPE_ENGINE))
+</MACRO>
+<MACRO>
+<NAME>NIMFX_ENGINE_GET_CLASS</NAME>
+#define NIMFX_ENGINE_GET_CLASS(obj)  (G_TYPE_INSTANCE_GET_CLASS ((obj), NIMFX_TYPE_ENGINE, NimfxEngineClass))
+</MACRO>
+<STRUCT>
+<NAME>NimfxEngine</NAME>
+struct _NimfxEngine
+{
+  GObject parent_instance;
+  NimfxEnginePrivate *priv;
+};
+</STRUCT>
+<STRUCT>
+<NAME>NimfxEngineClass</NAME>
+struct _NimfxEngineClass
+{
+  /*< private >*/
+  GObjectClass parent_class;
+
+  /*< public >*/
+  /* Virtual functions */
+  gboolean (* filter_event)       (NimfxEngine          *engine,
+                                   NimfxServiceIC       *ic,
+                                   NimfxEvent           *event);
+  void     (* reset)              (NimfxEngine          *engine,
+                                   NimfxServiceIC       *ic);
+  void     (* focus_in)           (NimfxEngine          *engine,
+                                   NimfxServiceIC       *ic);
+  void     (* focus_out)          (NimfxEngine          *engine,
+                                   NimfxServiceIC       *ic);
+  void     (* set_method)         (NimfxEngine          *engine,
+                                   const gchar         *method_id);
+  /* candidate */
+  gboolean (* candidate_page_up)   (NimfxEngine         *engine,
+                                    NimfxServiceIC      *ic);
+  gboolean (* candidate_page_down) (NimfxEngine         *engine,
+                                    NimfxServiceIC      *ic);
+  void     (* candidate_clicked)   (NimfxEngine         *engine,
+                                    NimfxServiceIC      *ic,
+                                    gchar              *text,
+                                    gint                index);
+  void     (* candidate_scrolled)  (NimfxEngine         *engine,
+                                    NimfxServiceIC      *ic,
+                                    gdouble             value);
+  /* info */
+  const gchar * (* get_id)        (NimfxEngine          *engine);
+  const gchar * (* get_icon_name) (NimfxEngine          *engine);
+};
+</STRUCT>
+<FUNCTION>
+<NAME>nimfx_engine_get_type</NAME>
+<RETURNS>GType</RETURNS>
+void
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_engine_filter_event</NAME>
+<RETURNS>gboolean</RETURNS>
+NimfxEngine          *engine, NimfxServiceIC       *ic, NimfxEvent           *event
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_engine_reset</NAME>
+<RETURNS>void</RETURNS>
+NimfxEngine          *engine, NimfxServiceIC       *ic
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_engine_focus_in</NAME>
+<RETURNS>void</RETURNS>
+NimfxEngine          *engine, NimfxServiceIC       *ic
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_engine_focus_out</NAME>
+<RETURNS>void</RETURNS>
+NimfxEngine          *engine, NimfxServiceIC       *ic
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_engine_set_surrounding</NAME>
+<RETURNS>void</RETURNS>
+NimfxEngine          *engine, const char          *text, gint                 len, gint                 cursor_index
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_engine_get_surrounding</NAME>
+<RETURNS>gboolean</RETURNS>
+NimfxEngine          *engine, NimfxServiceIC       *ic, gchar              **text, gint                *cursor_index
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_engine_status_changed</NAME>
+<RETURNS>void</RETURNS>
+NimfxEngine          *engine
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_engine_set_method</NAME>
+<RETURNS>void</RETURNS>
+NimfxEngine          *engine, const gchar         *method_id
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_engine_emit_preedit_start</NAME>
+<RETURNS>void</RETURNS>
+NimfxEngine       *engine, NimfxServiceIC    *ic
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_engine_emit_preedit_changed</NAME>
+<RETURNS>void</RETURNS>
+NimfxEngine       *engine, NimfxServiceIC    *ic, const gchar      *preedit_string, NimfxPreeditAttr **attrs, gint              cursor_pos
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_engine_emit_preedit_end</NAME>
+<RETURNS>void</RETURNS>
+NimfxEngine       *engine, NimfxServiceIC    *ic
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_engine_emit_commit</NAME>
+<RETURNS>void</RETURNS>
+NimfxEngine       *engine, NimfxServiceIC    *ic, gchar const      *text
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_engine_emit_retrieve_surrounding</NAME>
+<RETURNS>gboolean</RETURNS>
+NimfxEngine       *engine, NimfxServiceIC    *ic
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_engine_emit_delete_surrounding</NAME>
+<RETURNS>gboolean</RETURNS>
+NimfxEngine       *engine, NimfxServiceIC    *ic, gint              offset, gint              n_chars
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_engine_emit_beep</NAME>
+<RETURNS>void</RETURNS>
+NimfxEngine       *engine, NimfxServiceIC    *ic
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_engine_get_id</NAME>
+<RETURNS>const gchar *</RETURNS>
+NimfxEngine *engine
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_engine_get_icon_name</NAME>
+<RETURNS>const gchar *</RETURNS>
+NimfxEngine *engine
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_engine_get_candidatable</NAME>
+<RETURNS>NimfxCandidatable *</RETURNS>
+NimfxEngine *engine
+</FUNCTION>
+<STRUCT>
+<NAME>NimfxEnginePrivate</NAME>
+</STRUCT>
+<ENUM>
+<NAME>NimfxEventType</NAME>
+typedef enum
+{
+  NIMFX_EVENT_NOTHING     = -1,
+  NIMFX_EVENT_KEY_PRESS   =  0,
+  NIMFX_EVENT_KEY_RELEASE =  1,
+} NimfxEventType;
+</ENUM>
+<STRUCT>
+<NAME>NimfxEventKey</NAME>
+struct _NimfxEventKey
+{
+  NimfxEventType type;
+  guint32       state;
+  guint32       keyval;
+  guint32       hardware_keycode;
+};
+</STRUCT>
+<UNION>
+<NAME>NimfxEvent</NAME>
+union _NimfxEvent
+{
+  NimfxEventType type;
+  NimfxEventKey  key;
+};
+</UNION>
+<FUNCTION>
+<NAME>nimfx_event_new</NAME>
+<RETURNS>NimfxEvent *</RETURNS>
+NimfxEventType     type
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_event_free</NAME>
+<RETURNS>void</RETURNS>
+NimfxEvent        *event
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_event_matches</NAME>
+<RETURNS>gboolean</RETURNS>
+NimfxEvent        *event, const NimfxKey   **keys
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_event_keycode_to_qwerty_keyval</NAME>
+<RETURNS>guint</RETURNS>
+const NimfxEvent  *event
+</FUNCTION>
+<MACRO>
+<NAME>NIMFX_TYPE_IM</NAME>
+#define NIMFX_TYPE_IM             (nimfx_im_get_type ())
+</MACRO>
+<MACRO>
+<NAME>NIMFX_IM</NAME>
+#define NIMFX_IM(obj)             (G_TYPE_CHECK_INSTANCE_CAST ((obj), NIMFX_TYPE_IM, NimfxIM))
+</MACRO>
+<MACRO>
+<NAME>NIMFX_IM_CLASS</NAME>
+#define NIMFX_IM_CLASS(klass)     (G_TYPE_CHECK_CLASS_CAST ((klass), NIMFX_TYPE_IM, NimfxIMClass))
+</MACRO>
+<MACRO>
+<NAME>NIMFX_IS_IM</NAME>
+#define NIMFX_IS_IM(obj)          (G_TYPE_CHECK_INSTANCE_TYPE ((obj), NIMFX_TYPE_IM))
+</MACRO>
+<MACRO>
+<NAME>NIMFX_IM_GET_CLASS</NAME>
+#define NIMFX_IM_GET_CLASS(obj)   (G_TYPE_INSTANCE_GET_CLASS ((obj), NIMFX_TYPE_IM, NimfxIMClass))
+</MACRO>
+<STRUCT>
+<NAME>NimfxIM</NAME>
+struct _NimfxIM
+{
+  GObject parent_instance;
+  NimfxIMPrivate *priv;
+};
+</STRUCT>
+<STRUCT>
+<NAME>NimfxIMClass</NAME>
+struct _NimfxIMClass
+{
+  /*< private >*/
+  GObjectClass parent_class;
+
+  /*< public >*/
+  /* Signals */
+  void     (*preedit_start)        (NimfxIM *im);
+  void     (*preedit_end)          (NimfxIM *im);
+  void     (*preedit_changed)      (NimfxIM *im);
+  void     (*commit)               (NimfxIM *im, const gchar *text);
+  gboolean (*retrieve_surrounding) (NimfxIM *im);
+  gboolean (*delete_surrounding)   (NimfxIM *im,
+                                    gint    offset,
+                                    gint    n_chars);
+  void     (*beep)                 (NimfxIM *im);
+};
+</STRUCT>
+<FUNCTION>
+<NAME>nimfx_im_get_type</NAME>
+<RETURNS>GType</RETURNS>
+void
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_im_new</NAME>
+<RETURNS>NimfxIM *</RETURNS>
+void
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_im_focus_in</NAME>
+<RETURNS>void</RETURNS>
+NimfxIM              *im
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_im_focus_out</NAME>
+<RETURNS>void</RETURNS>
+NimfxIM              *im
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_im_reset</NAME>
+<RETURNS>void</RETURNS>
+NimfxIM              *im
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_im_filter_event</NAME>
+<RETURNS>gboolean</RETURNS>
+NimfxIM              *im, NimfxEvent           *event
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_im_get_preedit_string</NAME>
+<RETURNS>void</RETURNS>
+NimfxIM              *im, gchar              **str, NimfxPreeditAttr   ***attrs, gint                *cursor_pos
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_im_set_cursor_location</NAME>
+<RETURNS>void</RETURNS>
+NimfxIM              *im, const NimfxRectangle *area
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_im_set_use_preedit</NAME>
+<RETURNS>void</RETURNS>
+NimfxIM              *im, gboolean             use_preedit
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_im_set_surrounding</NAME>
+<RETURNS>void</RETURNS>
+NimfxIM              *im, const char          *text, gint                 len, gint                 cursor_index
+</FUNCTION>
+<STRUCT>
+<NAME>NimfxIMPrivate</NAME>
+</STRUCT>
+<ENUM>
+<NAME>NimfxKeySym</NAME>
+typedef enum
+{
+  NIMFX_KEY_space            = 0x020, /*< nick=space >*/
+  NIMFX_KEY_exclam           = 0x021, /*< nick=exclam >*/
+  NIMFX_KEY_quotedbl         = 0x022, /*< nick=quotedbl >*/
+  NIMFX_KEY_numbersign       = 0x023, /*< nick=numbersign >*/
+  NIMFX_KEY_dollar           = 0x024, /*< nick=dollar >*/
+  NIMFX_KEY_percent          = 0x025, /*< nick=percent >*/
+  NIMFX_KEY_ampersand        = 0x026, /*< nick=ampersand >*/
+  NIMFX_KEY_apostrophe       = 0x027, /*< nick=apostrophe >*/
+  NIMFX_KEY_parenleft        = 0x028, /*< nick=parenleft >*/
+  NIMFX_KEY_parenright       = 0x029, /*< nick=parenright >*/
+  NIMFX_KEY_asterisk         = 0x02a, /*< nick=asterisk >*/
+  NIMFX_KEY_plus             = 0x02b, /*< nick=plus >*/
+  NIMFX_KEY_comma            = 0x02c, /*< nick=comma >*/
+  NIMFX_KEY_minus            = 0x02d, /*< nick=minus >*/
+  NIMFX_KEY_period           = 0x02e, /*< nick=period >*/
+  NIMFX_KEY_slash            = 0x02f, /*< nick=slash >*/
+  NIMFX_KEY_0                = 0x030, /*< nick=0 >*/
+  NIMFX_KEY_1                = 0x031, /*< nick=1 >*/
+  NIMFX_KEY_2                = 0x032, /*< nick=2 >*/
+  NIMFX_KEY_3                = 0x033, /*< nick=3 >*/
+  NIMFX_KEY_4                = 0x034, /*< nick=4 >*/
+  NIMFX_KEY_5                = 0x035, /*< nick=5 >*/
+  NIMFX_KEY_6                = 0x036, /*< nick=6 >*/
+  NIMFX_KEY_7                = 0x037, /*< nick=7 >*/
+  NIMFX_KEY_8                = 0x038, /*< nick=8 >*/
+  NIMFX_KEY_9                = 0x039, /*< nick=9 >*/
+  NIMFX_KEY_colon            = 0x03a, /*< nick=colon >*/
+  NIMFX_KEY_semicolon        = 0x03b, /*< nick=semicolon >*/
+  NIMFX_KEY_less             = 0x03c, /*< nick=less >*/
+  NIMFX_KEY_equal            = 0x03d, /*< nick=equal >*/
+  NIMFX_KEY_greater          = 0x03e, /*< nick=greater >*/
+  NIMFX_KEY_question         = 0x03f, /*< nick=question >*/
+  NIMFX_KEY_at               = 0x040, /*< nick=at >*/
+  NIMFX_KEY_A                = 0x041, /*< nick=A >*/
+  NIMFX_KEY_B                = 0x042, /*< nick=B >*/
+  NIMFX_KEY_C                = 0x043, /*< nick=C >*/
+  NIMFX_KEY_D                = 0x044, /*< nick=D >*/
+  NIMFX_KEY_E                = 0x045, /*< nick=E >*/
+  NIMFX_KEY_F                = 0x046, /*< nick=F >*/
+  NIMFX_KEY_G                = 0x047, /*< nick=G >*/
+  NIMFX_KEY_H                = 0x048, /*< nick=H >*/
+  NIMFX_KEY_I                = 0x049, /*< nick=I >*/
+  NIMFX_KEY_J                = 0x04a, /*< nick=J >*/
+  NIMFX_KEY_K                = 0x04b, /*< nick=K >*/
+  NIMFX_KEY_L                = 0x04c, /*< nick=L >*/
+  NIMFX_KEY_M                = 0x04d, /*< nick=M >*/
+  NIMFX_KEY_N                = 0x04e, /*< nick=N >*/
+  NIMFX_KEY_O                = 0x04f, /*< nick=O >*/
+  NIMFX_KEY_P                = 0x050, /*< nick=P >*/
+  NIMFX_KEY_Q                = 0x051, /*< nick=Q >*/
+  NIMFX_KEY_R                = 0x052, /*< nick=R >*/
+  NIMFX_KEY_S                = 0x053, /*< nick=S >*/
+  NIMFX_KEY_T                = 0x054, /*< nick=T >*/
+  NIMFX_KEY_U                = 0x055, /*< nick=U >*/
+  NIMFX_KEY_V                = 0x056, /*< nick=V >*/
+  NIMFX_KEY_W                = 0x057, /*< nick=W >*/
+  NIMFX_KEY_X                = 0x058, /*< nick=X >*/
+  NIMFX_KEY_Y                = 0x059, /*< nick=Y >*/
+  NIMFX_KEY_Z                = 0x05a, /*< nick=Z >*/
+  NIMFX_KEY_bracketleft      = 0x05b, /*< nick=bracketleft >*/
+  NIMFX_KEY_backslash        = 0x05c, /*< nick=backslash >*/
+  NIMFX_KEY_bracketright     = 0x05d, /*< nick=bracketright >*/
+  NIMFX_KEY_asciicircum      = 0x05e, /*< nick=asciicircum >*/
+  NIMFX_KEY_underscore       = 0x05f, /*< nick=underscore >*/
+  NIMFX_KEY_grave            = 0x060, /*< nick=grave >*/
+  NIMFX_KEY_a                = 0x061, /*< nick=a >*/
+  NIMFX_KEY_b                = 0x062, /*< nick=b >*/
+  NIMFX_KEY_c                = 0x063, /*< nick=c >*/
+  NIMFX_KEY_d                = 0x064, /*< nick=d >*/
+  NIMFX_KEY_e                = 0x065, /*< nick=e >*/
+  NIMFX_KEY_f                = 0x066, /*< nick=f >*/
+  NIMFX_KEY_g                = 0x067, /*< nick=g >*/
+  NIMFX_KEY_h                = 0x068, /*< nick=h >*/
+  NIMFX_KEY_i                = 0x069, /*< nick=i >*/
+  NIMFX_KEY_j                = 0x06a, /*< nick=j >*/
+  NIMFX_KEY_k                = 0x06b, /*< nick=k >*/
+  NIMFX_KEY_l                = 0x06c, /*< nick=l >*/
+  NIMFX_KEY_m                = 0x06d, /*< nick=m >*/
+  NIMFX_KEY_n                = 0x06e, /*< nick=n >*/
+  NIMFX_KEY_o                = 0x06f, /*< nick=o >*/
+  NIMFX_KEY_p                = 0x070, /*< nick=p >*/
+  NIMFX_KEY_q                = 0x071, /*< nick=q >*/
+  NIMFX_KEY_r                = 0x072, /*< nick=r >*/
+  NIMFX_KEY_s                = 0x073, /*< nick=s >*/
+  NIMFX_KEY_t                = 0x074, /*< nick=t >*/
+  NIMFX_KEY_u                = 0x075, /*< nick=u >*/
+  NIMFX_KEY_v                = 0x076, /*< nick=v >*/
+  NIMFX_KEY_w                = 0x077, /*< nick=w >*/
+  NIMFX_KEY_x                = 0x078, /*< nick=x >*/
+  NIMFX_KEY_y                = 0x079, /*< nick=y >*/
+  NIMFX_KEY_z                = 0x07a, /*< nick=z >*/
+  NIMFX_KEY_braceleft        = 0x07b, /*< nick=braceleft >*/
+  NIMFX_KEY_bar              = 0x07c, /*< nick=bar >*/
+  NIMFX_KEY_braceright       = 0x07d, /*< nick=braceright >*/
+  NIMFX_KEY_asciitilde       = 0x07e, /*< nick=asciitilde >*/
+
+  NIMFX_KEY_ISO_Level3_Shift = 0xfe03, /*< nick=ISO_Level3_Shift >*/
+  NIMFX_KEY_ISO_Left_Tab     = 0xfe20, /*< nick=ISO_Left_Tab >*/
+
+  NIMFX_KEY_BackSpace        = 0xff08, /*< nick=BackSpace >*/
+  NIMFX_KEY_Tab              = 0xff09, /*< nick=Tab >*/
+
+  NIMFX_KEY_Return           = 0xff0d, /*< nick=Return >*/
+
+  NIMFX_KEY_Pause            = 0xff13, /*< nick=Pause >*/
+  NIMFX_KEY_Scroll_Lock      = 0xff14, /*< nick=Scroll_Lock >*/
+  NIMFX_KEY_Sys_Req          = 0xff15, /*< nick=Sys_Req >*/
+
+  NIMFX_KEY_Escape           = 0xff1b, /*< nick=Escape >*/
+
+  NIMFX_KEY_Multi_key        = 0xff20, /*< nick=Multi_key >*/
+  NIMFX_KEY_Kanji            = 0xff21, /*< nick=Kanji >*/
+
+  NIMFX_KEY_Kana_Shift       = 0xff2e, /*< nick=Kana_Shift >*/
+
+  NIMFX_KEY_Hangul           = 0xff31, /*< nick=Hangul >*/
+
+  NIMFX_KEY_Hangul_Hanja     = 0xff34, /*< nick=Hangul_Hanja >*/
+
+  NIMFX_KEY_Home             = 0xff50, /*< nick=Home >*/
+  NIMFX_KEY_Left             = 0xff51, /*< nick=Left >*/
+  NIMFX_KEY_Up               = 0xff52, /*< nick=Up >*/
+  NIMFX_KEY_Right            = 0xff53, /*< nick=Right >*/
+  NIMFX_KEY_Down             = 0xff54, /*< nick=Down >*/
+  NIMFX_KEY_Page_Up          = 0xff55, /*< nick=Page_Up >*/
+  NIMFX_KEY_Page_Down        = 0xff56, /*< nick=Page_Down >*/
+  NIMFX_KEY_End              = 0xff57, /*< nick=End >*/
+
+  NIMFX_KEY_Print            = 0xff61, /*< nick=Print >*/
+  NIMFX_KEY_Execute          = 0xff62, /*< nick=Execut >*/
+  NIMFX_KEY_Insert           = 0xff63, /*< nick=Insert >*/
+
+  NIMFX_KEY_Menu             = 0xff67, /*< nick=Menu >*/
+
+  NIMFX_KEY_Break            = 0xff6b, /*< nick=Break >*/
+
+  NIMFX_KEY_KP_Enter         = 0xff8d, /*< nick=KP_Enter >*/
+
+  NIMFX_KEY_KP_Left          = 0xff96, /*< nick=KP_Left >*/
+  NIMFX_KEY_KP_Up            = 0xff97, /*< nick=KP_Up >*/
+  NIMFX_KEY_KP_Right         = 0xff98, /*< nick=KP_Right >*/
+  NIMFX_KEY_KP_Down          = 0xff99, /*< nick=KP_Down >*/
+  NIMFX_KEY_KP_Page_Up       = 0xff9a, /*< nick=KP_Page_Up >*/
+  NIMFX_KEY_KP_Page_Down     = 0xff9b, /*< nick=KP_Page_Down >*/
+
+  NIMFX_KEY_KP_Delete        = 0xff9f, /*< nick=KP_Delete >*/
+
+  NIMFX_KEY_KP_Multiply      = 0xffaa, /*< nick=KP_Multiply >*/
+  NIMFX_KEY_KP_Add           = 0xffab, /*< nick=KP_Add >*/
+
+  NIMFX_KEY_KP_Subtract      = 0xffad, /*< nick=KP_Subtract >*/
+  NIMFX_KEY_KP_Decimal       = 0xffae, /*< nick=KP_Decimal >*/
+  NIMFX_KEY_KP_Divide        = 0xffaf, /*< nick=KP_Divide >*/
+  NIMFX_KEY_KP_0             = 0xffb0, /*< nick=KP_0 >*/
+  NIMFX_KEY_KP_1             = 0xffb1, /*< nick=KP_1 >*/
+  NIMFX_KEY_KP_2             = 0xffb2, /*< nick=KP_2 >*/
+  NIMFX_KEY_KP_3             = 0xffb3, /*< nick=KP_3 >*/
+  NIMFX_KEY_KP_4             = 0xffb4, /*< nick=KP_4 >*/
+  NIMFX_KEY_KP_5             = 0xffb5, /*< nick=KP_5 >*/
+  NIMFX_KEY_KP_6             = 0xffb6, /*< nick=KP_6 >*/
+  NIMFX_KEY_KP_7             = 0xffb7, /*< nick=KP_7 >*/
+  NIMFX_KEY_KP_8             = 0xffb8, /*< nick=KP_8 >*/
+  NIMFX_KEY_KP_9             = 0xffb9, /*< nick=KP_9 >*/
+
+  NIMFX_KEY_F1               = 0xffbe, /*< nick=F1 >*/
+  NIMFX_KEY_F2               = 0xffbf, /*< nick=F2 >*/
+  NIMFX_KEY_F3               = 0xffc0, /*< nick=F3 >*/
+  NIMFX_KEY_F4               = 0xffc1, /*< nick=F4 >*/
+  NIMFX_KEY_F5               = 0xffc2, /*< nick=F5 >*/
+  NIMFX_KEY_F6               = 0xffc3, /*< nick=F6 >*/
+  NIMFX_KEY_F7               = 0xffc4, /*< nick=F7 >*/
+  NIMFX_KEY_F8               = 0xffc5, /*< nick=F8 >*/
+  NIMFX_KEY_F9               = 0xffc6, /*< nick=F9 >*/
+  NIMFX_KEY_F10              = 0xffc7, /*< nick=F10 >*/
+  NIMFX_KEY_F11              = 0xffc8, /*< nick=F11 >*/
+  NIMFX_KEY_F12              = 0xffc9, /*< nick=F12 >*/
+
+  NIMFX_KEY_Shift_L          = 0xffe1, /*< nick=Shift_L >*/
+  NIMFX_KEY_Shift_R          = 0xffe2, /*< nick=Shift_R >*/
+  NIMFX_KEY_Control_L        = 0xffe3, /*< nick=Control_L >*/
+  NIMFX_KEY_Control_R        = 0xffe4, /*< nick=Control_R >*/
+  NIMFX_KEY_Caps_Lock        = 0xffe5, /*< nick=Caps_Lock >*/
+  NIMFX_KEY_Shift_Lock       = 0xffe6, /*< nick=Shift_Lock >*/
+  NIMFX_KEY_Meta_L           = 0xffe7, /*< nick=Meta_L >*/
+  NIMFX_KEY_Meta_R           = 0xffe8, /*< nick=Meta_R >*/
+  NIMFX_KEY_Alt_L            = 0xffe9, /*< nick=Alt_L >*/
+  NIMFX_KEY_Alt_R            = 0xffea, /*< nick=Alt_R >*/
+  NIMFX_KEY_Super_L          = 0xffeb, /*< nick=Super_L >*/
+  NIMFX_KEY_Super_R          = 0xffec, /*< nick=Super_R >*/
+
+  NIMFX_KEY_Delete           = 0xffff, /*< nick=Delete >*/
+
+  NIMFX_KEY_VoidSymbol       = 0xffffff, /*< nick=VoidSymbol >*/
+  NIMFX_KEY_WakeUp           = 0x1008ff2b, /*< nick=WakeUp >*/
+  NIMFX_KEY_WebCam           = 0x1008ff8f, /*< nick=WebCam >*/
+  NIMFX_KEY_WLAN             = 0x1008ff95 /*< nick=WLAN >*/
+} NimfxKeySym;
+</ENUM>
+<MACRO>
+<NAME>NIMFX_TYPE_PREEDITABLE</NAME>
+#define NIMFX_TYPE_PREEDITABLE nimfx_preeditable_get_type ()
+</MACRO>
+<STRUCT>
+<NAME>NimfxPreeditableInterface</NAME>
+struct _NimfxPreeditableInterface
+{
+  GTypeInterface parent;
+
+  void     (* show)                (NimfxPreeditable     *preeditable);
+  void     (* hide)                (NimfxPreeditable     *preeditable);
+  gboolean (* is_visible)          (NimfxPreeditable     *preeditable);
+  void     (* set_text)            (NimfxPreeditable     *preeditable,
+                                    const gchar         *text,
+                                    gint                 cursor_pos);
+  void     (* set_cursor_location) (NimfxPreeditable     *preeditable,
+                                    const NimfxRectangle *area);
+};
+</STRUCT>
+<FUNCTION>
+<NAME>nimfx_preeditable_show</NAME>
+<RETURNS>void</RETURNS>
+NimfxPreeditable     *preeditable
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_preeditable_hide</NAME>
+<RETURNS>void</RETURNS>
+NimfxPreeditable     *preeditable
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_preeditable_is_visible</NAME>
+<RETURNS>gboolean</RETURNS>
+NimfxPreeditable     *preeditable
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_preeditable_set_text</NAME>
+<RETURNS>void</RETURNS>
+NimfxPreeditable     *preeditable, const gchar         *text, gint                 cursor_pos
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_preeditable_set_cursor_location</NAME>
+<RETURNS>void</RETURNS>
+NimfxPreeditable     *preeditable, const NimfxRectangle *area
+</FUNCTION>
+<STRUCT>
+<NAME>NimfxPreeditable</NAME>
+</STRUCT>
+<MACRO>
+<NAME>NIMFX_TYPE_SERVER</NAME>
+#define NIMFX_TYPE_SERVER             (nimfx_server_get_type ())
+</MACRO>
+<MACRO>
+<NAME>NIMFX_SERVER</NAME>
+#define NIMFX_SERVER(obj)             (G_TYPE_CHECK_INSTANCE_CAST ((obj), NIMFX_TYPE_SERVER, NimfxServer))
+</MACRO>
+<MACRO>
+<NAME>NIMFX_SERVER_CLASS</NAME>
+#define NIMFX_SERVER_CLASS(class)     (G_TYPE_CHECK_CLASS_CAST ((class), NIMFX_TYPE_SERVER, NimfxServerClass))
+</MACRO>
+<MACRO>
+<NAME>NIMFX_IS_SERVER</NAME>
+#define NIMFX_IS_SERVER(obj)          (G_TYPE_CHECK_INSTANCE_TYPE ((obj), NIMFX_TYPE_SERVER))
+</MACRO>
+<MACRO>
+<NAME>NIMFX_SERVER_GET_CLASS</NAME>
+#define NIMFX_SERVER_GET_CLASS(obj)   (G_TYPE_INSTANCE_GET_CLASS ((obj), NIMFX_TYPE_SERVER, NimfxServerClass))
+</MACRO>
+<STRUCT>
+<NAME>NimfxServer</NAME>
+struct _NimfxServer
+{
+  GObject parent_instance;
+  NimfxServerPrivate *priv;
+};
+</STRUCT>
+<STRUCT>
+<NAME>NimfxServerClass</NAME>
+struct _NimfxServerClass
+{
+  /*< private >*/
+  GObjectClass parent_class;
+
+  /*< public >*/
+  /* Signals */
+  void (* engine_changed)        (NimfxServer  *server,
+                                  const gchar *engine_id,
+                                  const gchar *icon_name);
+  void (* engine_status_changed) (NimfxServer  *server,
+                                  const gchar *engine_id,
+                                  const gchar *icon_name);
+  void (* engine_loaded)         (NimfxServer  *server,
+                                  const gchar *engine_id);
+  void (* engine_unloaded)       (NimfxServer  *server,
+                                  const gchar *engine_id);
+};
+</STRUCT>
+<FUNCTION>
+<NAME>nimfx_server_get_type</NAME>
+<RETURNS>GType</RETURNS>
+void
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_server_change_engine_by_id</NAME>
+<RETURNS>void</RETURNS>
+NimfxServer   *server, const gchar  *engine_id
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_server_change_engine</NAME>
+<RETURNS>void</RETURNS>
+NimfxServer   *server, const gchar  *engine_id, const gchar  *method_id
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_server_get_loaded_engine_ids</NAME>
+<RETURNS>gchar **</RETURNS>
+NimfxServer   *server
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_server_get_default</NAME>
+<RETURNS>NimfxServer *</RETURNS>
+void
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_server_get_preeditable</NAME>
+<RETURNS>NimfxPreeditable *</RETURNS>
+NimfxServer   *server
+</FUNCTION>
+<STRUCT>
+<NAME>NimfxServerPrivate</NAME>
+</STRUCT>
+<FUNCTION>
+<NAME>nimfx_service_ic_load_engine</NAME>
+<RETURNS>void</RETURNS>
+NimfxServiceIC *ic, const gchar   *engine_id, NimfxServer    *server
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_service_ic_unload_engine</NAME>
+<RETURNS>void</RETURNS>
+NimfxServiceIC *ic, const gchar   *engine_id, NimfxEngine    *signleton_engine_to_be_deleted, NimfxServer    *server
+</FUNCTION>
+<MACRO>
+<NAME>NIMFX_TYPE_SERVICE_IC</NAME>
+#define NIMFX_TYPE_SERVICE_IC             (nimfx_service_ic_get_type ())
+</MACRO>
+<MACRO>
+<NAME>NIMFX_SERVICE_IC</NAME>
+#define NIMFX_SERVICE_IC(obj)             (G_TYPE_CHECK_INSTANCE_CAST ((obj), NIMFX_TYPE_SERVICE_IC, NimfxServiceIC))
+</MACRO>
+<MACRO>
+<NAME>NIMFX_SERVICE_IC_CLASS</NAME>
+#define NIMFX_SERVICE_IC_CLASS(class)     (G_TYPE_CHECK_CLASS_CAST ((class), NIMFX_TYPE_SERVICE_IC, NimfxServiceICClass))
+</MACRO>
+<MACRO>
+<NAME>NIMFX_IS_SERVICE_IC</NAME>
+#define NIMFX_IS_SERVICE_IC(obj)          (G_TYPE_CHECK_INSTANCE_TYPE ((obj), NIMFX_TYPE_SERVICE_IC))
+</MACRO>
+<MACRO>
+<NAME>NIMFX_SERVICE_IC_GET_CLASS</NAME>
+#define NIMFX_SERVICE_IC_GET_CLASS(obj)   (G_TYPE_INSTANCE_GET_CLASS ((obj), NIMFX_TYPE_SERVICE_IC, NimfxServiceICClass))
+</MACRO>
+<STRUCT>
+<NAME>NimfxServiceICClass</NAME>
+struct _NimfxServiceICClass
+{
+  /*< private >*/
+  GObjectClass parent_class;
+
+  /*< public >*/
+  /* Virtual functions */
+  const gchar * (* get_service_id) (NimfxServiceIC *ic);
+
+  void     (* emit_commit)               (NimfxServiceIC    *ic,
+                                          const gchar      *text);
+  void     (* emit_preedit_start)        (NimfxServiceIC    *ic);
+  void     (* emit_preedit_changed)      (NimfxServiceIC    *ic,
+                                          const gchar      *preedit_string,
+                                          NimfxPreeditAttr **attrs,
+                                          gint              cursor_pos);
+  void     (* emit_preedit_end)          (NimfxServiceIC    *ic);
+  gboolean (* emit_retrieve_surrounding) (NimfxServiceIC    *ic);
+  gboolean (* emit_delete_surrounding)   (NimfxServiceIC    *ic,
+                                          gint              offset,
+                                          gint              n_chars);
+  void     (* emit_beep)                 (NimfxServiceIC    *ic);
+};
+</STRUCT>
+<STRUCT>
+<NAME>NimfxServiceIC</NAME>
+struct _NimfxServiceIC
+{
+  GObject parent_instance;
+  NimfxServiceICPrivate *priv;
+};
+</STRUCT>
+<FUNCTION>
+<NAME>nimfx_service_ic_get_type</NAME>
+<RETURNS>GType</RETURNS>
+void
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_service_ic_focus_in</NAME>
+<RETURNS>void</RETURNS>
+NimfxServiceIC *ic
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_service_ic_focus_out</NAME>
+<RETURNS>void</RETURNS>
+NimfxServiceIC *ic
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_service_ic_filter_event</NAME>
+<RETURNS>gboolean</RETURNS>
+NimfxServiceIC *ic, NimfxEvent     *event
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_service_ic_set_surrounding</NAME>
+<RETURNS>void</RETURNS>
+NimfxServiceIC  *ic, const char     *text, gint            len, gint            cursor_index
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_service_ic_set_use_preedit</NAME>
+<RETURNS>void</RETURNS>
+NimfxServiceIC  *ic, gboolean        use_preedit
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_service_ic_get_use_preedit</NAME>
+<RETURNS>gboolean</RETURNS>
+NimfxServiceIC  *ic
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_service_ic_set_cursor_location</NAME>
+<RETURNS>void</RETURNS>
+NimfxServiceIC  *ic, const NimfxRectangle *area
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_service_ic_get_cursor_location</NAME>
+<RETURNS>const NimfxRectangle *</RETURNS>
+NimfxServiceIC  *ic
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_service_ic_reset</NAME>
+<RETURNS>void</RETURNS>
+NimfxServiceIC  *ic
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_service_ic_change_engine_by_id</NAME>
+<RETURNS>void</RETURNS>
+NimfxServiceIC  *ic, const gchar    *engine_id
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_service_ic_change_engine</NAME>
+<RETURNS>void</RETURNS>
+NimfxServiceIC  *ic, const gchar    *engine_id, const gchar    *method_id
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_service_ic_engine_changed</NAME>
+<RETURNS>void</RETURNS>
+NimfxServiceIC  *ic, const gchar    *engine_id, const gchar    *name
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_service_ic_get_engine</NAME>
+<RETURNS>NimfxEngine *</RETURNS>
+NimfxServiceIC  *ic
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_service_ic_get_service_id</NAME>
+<RETURNS>const gchar *</RETURNS>
+NimfxServiceIC  *ic
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_service_ic_emit_preedit_start</NAME>
+<RETURNS>void</RETURNS>
+NimfxServiceIC    *ic
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_service_ic_emit_preedit_changed</NAME>
+<RETURNS>void</RETURNS>
+NimfxServiceIC    *ic, const gchar      *preedit_string, NimfxPreeditAttr **attrs, gint              cursor_pos
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_service_ic_emit_preedit_end</NAME>
+<RETURNS>void</RETURNS>
+NimfxServiceIC    *ic
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_service_ic_emit_commit</NAME>
+<RETURNS>void</RETURNS>
+NimfxServiceIC    *ic, const gchar      *text
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_service_ic_emit_retrieve_surrounding</NAME>
+<RETURNS>gboolean</RETURNS>
+NimfxServiceIC    *ic
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_service_ic_emit_delete_surrounding</NAME>
+<RETURNS>gboolean</RETURNS>
+NimfxServiceIC    *ic, gint              offset, gint              n_chars
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_service_ic_emit_beep</NAME>
+<RETURNS>void</RETURNS>
+NimfxServiceIC    *ic
+</FUNCTION>
+<STRUCT>
+<NAME>NimfxServiceICPrivate</NAME>
+</STRUCT>
+<MACRO>
+<NAME>NIMFX_TYPE_SERVICE</NAME>
+#define NIMFX_TYPE_SERVICE             (nimfx_service_get_type ())
+</MACRO>
+<MACRO>
+<NAME>NIMFX_SERVICE</NAME>
+#define NIMFX_SERVICE(obj)             (G_TYPE_CHECK_INSTANCE_CAST ((obj), NIMFX_TYPE_SERVICE, NimfxService))
+</MACRO>
+<MACRO>
+<NAME>NIMFX_SERVICE_CLASS</NAME>
+#define NIMFX_SERVICE_CLASS(class)     (G_TYPE_CHECK_CLASS_CAST ((class), NIMFX_TYPE_SERVICE, NimfxServiceClass))
+</MACRO>
+<MACRO>
+<NAME>NIMFX_IS_SERVICE</NAME>
+#define NIMFX_IS_SERVICE(obj)          (G_TYPE_CHECK_INSTANCE_TYPE ((obj), NIMFX_TYPE_SERVICE))
+</MACRO>
+<MACRO>
+<NAME>NIMFX_SERVICE_GET_CLASS</NAME>
+#define NIMFX_SERVICE_GET_CLASS(obj)   (G_TYPE_INSTANCE_GET_CLASS ((obj), NIMFX_TYPE_SERVICE, NimfxServiceClass))
+</MACRO>
+<STRUCT>
+<NAME>NimfxService</NAME>
+struct _NimfxService
+{
+  GObject parent_instance;
+};
+</STRUCT>
+<STRUCT>
+<NAME>NimfxServiceClass</NAME>
+struct _NimfxServiceClass
+{
+  /*< private >*/
+  GObjectClass parent_class;
+
+  /*< public >*/
+  /* Virtual functions */
+  const gchar * (* get_id)              (NimfxService *service);
+  gboolean      (* start)               (NimfxService *service);
+  void          (* stop)                (NimfxService *service);
+  gboolean      (* is_active)           (NimfxService *service);
+  void          (* change_engine_by_id) (NimfxService *service,
+                                         const gchar *engine_id);
+  void          (* change_engine)       (NimfxService *service,
+                                         const gchar *engine_id,
+                                         const gchar *method_id);
+};
+</STRUCT>
+<FUNCTION>
+<NAME>nimfx_service_get_type</NAME>
+<RETURNS>GType</RETURNS>
+void
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_service_start</NAME>
+<RETURNS>gboolean</RETURNS>
+NimfxService *service
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_service_stop</NAME>
+<RETURNS>void</RETURNS>
+NimfxService *service
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_service_is_active</NAME>
+<RETURNS>gboolean</RETURNS>
+NimfxService *service
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_service_get_id</NAME>
+<RETURNS>const gchar *</RETURNS>
+NimfxService *service
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_service_change_engine_by_id</NAME>
+<RETURNS>void</RETURNS>
+NimfxService *service, const gchar *engine_id
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_service_change_engine</NAME>
+<RETURNS>void</RETURNS>
+NimfxService *service, const gchar *engine_id, const gchar *method_id
+</FUNCTION>
+<ENUM>
+<NAME>NimfxModifierType</NAME>
+typedef enum
+{
+  NIMFX_SHIFT_MASK    = 1 << 0, /*< nick=<Shift> >*/
+  NIMFX_LOCK_MASK     = 1 << 1, /*< nick=<Lock> >*/
+  NIMFX_CONTROL_MASK  = 1 << 2, /*< nick=<Control> >*/
+  NIMFX_MOD1_MASK     = 1 << 3, /*< nick=<Mod1> >*/
+  NIMFX_MOD2_MASK     = 1 << 4, /*< nick=<Mod2> >*/
+  NIMFX_MOD3_MASK     = 1 << 5, /*< nick=<Mod3> >*/
+  NIMFX_MOD4_MASK     = 1 << 6, /*< nick=<Mod4> >*/
+  NIMFX_MOD5_MASK     = 1 << 7, /*< nick=<Mod5> >*/
+  NIMFX_BUTTON1_MASK  = 1 << 8, /*< nick=<Button1> >*/
+  NIMFX_BUTTON2_MASK  = 1 << 9, /*< nick=<Button2> >*/
+  NIMFX_BUTTON3_MASK  = 1 << 10, /*< nick=<Button3> >*/
+  NIMFX_BUTTON4_MASK  = 1 << 11, /*< nick=<Button4> >*/
+  NIMFX_BUTTON5_MASK  = 1 << 12, /*< nick=<Button5> >*/
+
+  NIMFX_MODIFIER_RESERVED_13_MASK  = 1 << 13,
+  NIMFX_MODIFIER_RESERVED_14_MASK  = 1 << 14,
+  NIMFX_MODIFIER_RESERVED_15_MASK  = 1 << 15,
+  NIMFX_MODIFIER_RESERVED_16_MASK  = 1 << 16,
+  NIMFX_MODIFIER_RESERVED_17_MASK  = 1 << 17,
+  NIMFX_MODIFIER_RESERVED_18_MASK  = 1 << 18,
+  NIMFX_MODIFIER_RESERVED_19_MASK  = 1 << 19,
+  NIMFX_MODIFIER_RESERVED_20_MASK  = 1 << 20,
+  NIMFX_MODIFIER_RESERVED_21_MASK  = 1 << 21,
+  NIMFX_MODIFIER_RESERVED_22_MASK  = 1 << 22,
+  NIMFX_MODIFIER_RESERVED_23_MASK  = 1 << 23,
+  NIMFX_MODIFIER_RESERVED_24_MASK  = 1 << 24,
+  NIMFX_MODIFIER_RESERVED_25_MASK  = 1 << 25,
+
+  NIMFX_SUPER_MASK    = 1 << 26, /*< nick=<Super> >*/
+  NIMFX_HYPER_MASK    = 1 << 27, /*< nick=<Hyper> >*/
+  NIMFX_META_MASK     = 1 << 28, /*< nick=<Meta> >*/
+
+  NIMFX_MODIFIER_RESERVED_29_MASK  = 1 << 29,
+
+  NIMFX_RELEASE_MASK  = 1 << 30, /*< nick=<Release> >*/
+
+  /* Combination of NIMFX_SHIFT_MASK..NIMFX_BUTTON5_MASK + NIMFX_SUPER_MASK
+     + NIMFX_HYPER_MASK + NIMFX_META_MASK + NIMFX_RELEASE_MASK */
+  NIMFX_MODIFIER_MASK = 0x5c001fff
+} NimfxModifierType;
+</ENUM>
+<STRUCT>
+<NAME>NimfxRectangle</NAME>
+typedef struct {
+  int x, y;
+  int width, height;
+} NimfxRectangle;
+</STRUCT>
+<STRUCT>
+<NAME>NimfxKey</NAME>
+typedef struct {
+  guint32 state;
+  guint32 keyval;
+} NimfxKey;
+</STRUCT>
+<ENUM>
+<NAME>NimfxPreeditState</NAME>
+typedef enum
+{
+  NIMFX_PREEDIT_STATE_START = 1,
+  NIMFX_PREEDIT_STATE_END   = 0
+} NimfxPreeditState;
+</ENUM>
+<ENUM>
+<NAME>NimfxPreeditAttrType</NAME>
+typedef enum
+{
+  NIMFX_PREEDIT_ATTR_UNDERLINE,
+  NIMFX_PREEDIT_ATTR_HIGHLIGHT
+} NimfxPreeditAttrType;
+</ENUM>
+<STRUCT>
+<NAME>NimfxPreeditAttr</NAME>
+typedef struct {
+  NimfxPreeditAttrType type;
+  guint start_index; /* in characters */
+  guint end_index; /* in characters. The character at this index is not included */
+} NimfxPreeditAttr;
+</STRUCT>
+<FUNCTION>
+<NAME>nimfx_key_new</NAME>
+<RETURNS>NimfxKey *</RETURNS>
+void
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_key_new_from_nicks</NAME>
+<RETURNS>NimfxKey *</RETURNS>
+const gchar **nicks
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_key_free</NAME>
+<RETURNS>void</RETURNS>
+NimfxKey      *key
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_key_newv</NAME>
+<RETURNS>NimfxKey **</RETURNS>
+const gchar **keys
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_key_freev</NAME>
+<RETURNS>void</RETURNS>
+NimfxKey     **keys
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_preedit_attr_new</NAME>
+<RETURNS>NimfxPreeditAttr *</RETURNS>
+NimfxPreeditAttrType type, guint               start_index, guint               end_index
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_preedit_attrs_copy</NAME>
+<RETURNS>NimfxPreeditAttr **</RETURNS>
+NimfxPreeditAttr   **attrs
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_preedit_attr_free</NAME>
+<RETURNS>void</RETURNS>
+NimfxPreeditAttr    *attr
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_preedit_attr_freev</NAME>
+<RETURNS>void</RETURNS>
+NimfxPreeditAttr   **attrs
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_method_info_new</NAME>
+<RETURNS>NimfxMethodInfo *</RETURNS>
+void
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_method_info_free</NAME>
+<RETURNS>void</RETURNS>
+NimfxMethodInfo  *info
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_method_info_freev</NAME>
+<RETURNS>void</RETURNS>
+NimfxMethodInfo **infos
+</FUNCTION>
+<FUNCTION>
+<NAME>gnome_is_running</NAME>
+<RETURNS>gboolean</RETURNS>
+void
+</FUNCTION>
+<FUNCTION>
+<NAME>gnome_xkb_is_available</NAME>
+<RETURNS>gboolean</RETURNS>
+void
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_keyval_to_keysym_name</NAME>
+<RETURNS>const gchar *</RETURNS>
+guint keyval
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_get_socket_path</NAME>
+<RETURNS>gchar *</RETURNS>
+void
+</FUNCTION>

@@ -10,6 +10,6 @@ endif
 
 configdir = /etc/input.d
 
-config_DATA = nimf.conf
+config_DATA = nimfx.conf
 
 DISTCLEANFILES = Makefile.in

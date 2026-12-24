@@ -28,5 +28,5 @@ COPY . /src
 WORKDIR /src
 RUN bash tests/mozc/build.sh
 USER tester
-ENV XDG_RUNTIME_DIR=/tmp/nimf-runtime LANG=C.UTF-8
+ENV XDG_RUNTIME_DIR=/tmp/nimfx-runtime LANG=C.UTF-8
 CMD ["bash", "/src/tests/mozc/session.sh"]

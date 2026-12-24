@@ -37,7 +37,7 @@ main (int argc, char **argv)
 
   window = gtk_window_new (GTK_WINDOW_TOPLEVEL);
   entry = gtk_entry_new ();
-  gtk_window_set_title (GTK_WINDOW (window), "nimf-entry-probe");
+  gtk_window_set_title (GTK_WINDOW (window), "nimfx-entry-probe");
   gtk_window_set_default_size (GTK_WINDOW (window), 400, 100);
   gtk_container_add (GTK_CONTAINER (window), entry);
 

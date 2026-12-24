@@ -35,7 +35,7 @@ static struct xkb_state                         *state;
 static void
 die (const char *message)
 {
-  fprintf (stderr, "nimf-inject: %s\n", message);
+  fprintf (stderr, "nimfx-inject: %s\n", message);
   exit (1);
 }
 
@@ -95,7 +95,7 @@ send_keymap (void)
                                                           XKB_KEYMAP_COMPILE_NO_FLAGS);
   char   *text = xkb_keymap_get_as_string (keymap, XKB_KEYMAP_FORMAT_TEXT_V1);
   size_t  size = strlen (text) + 1;
-  int     fd = memfd_create ("nimf-inject-keymap", MFD_CLOEXEC);
+  int     fd = memfd_create ("nimfx-inject-keymap", MFD_CLOEXEC);
 
   if (fd < 0 || write (fd, text, size) != (ssize_t) size)
     die ("cannot write the keymap");
@@ -175,7 +175,7 @@ main (void)
 
   if (fake_input != NULL)
   {
-    org_kde_kwin_fake_input_authenticate (fake_input, "nimf", "regression test");
+    org_kde_kwin_fake_input_authenticate (fake_input, "nimfx", "regression test");
   }
   else if (keyboard_manager != NULL && seat != NULL)
   {

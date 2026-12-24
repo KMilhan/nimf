@@ -8,7 +8,7 @@ case $mode in sanitize|analyze) ;; *) echo 'Expected sanitize or analyze' >&2; e
 mkdir -p build
 results=$(mktemp -d "$PWD/build/memory-$distro-$mode-XXXXXX")
 echo "Results: $results"
-base="nimf-mozc-$distro:test"
+base="nimfx-mozc-$distro:test"
 # Some hosts cannot reach the mirrors from a container network. This affects
 # builds only.
 network=()
@@ -16,7 +16,7 @@ if [[ -n ${BUILD_NETWORK:-} ]]; then network=(--network "$BUILD_NETWORK"); fi
 if [[ ${REUSE_BASE:-0} != 1 ]]; then
     if [[ $distro == ubuntu ]]; then
         podman build "${network[@]}" --pull -f .docker/ubuntu.2404.Dockerfile \
-            -t nimf-mozc-ubuntu:build . > "$results/base-build.log" 2>&1
+            -t nimfx-mozc-ubuntu:build . > "$results/base-build.log" 2>&1
     fi
     pull=()
     if [[ $distro == arch ]]; then pull=(--pull); fi
@@ -25,10 +25,10 @@ if [[ ${REUSE_BASE:-0} != 1 ]]; then
 fi
 podman build --network none -f tests/memory/Dockerfile \
     --build-arg "BASE_IMAGE=$base" --build-arg "CHECK_MODE=$mode" \
-    -t "nimf-memory-$distro:$mode" . > "$results/build.log" 2>&1
-podman image inspect "nimf-memory-$distro:$mode" > "$results/image.json"
+    -t "nimfx-memory-$distro:$mode" . > "$results/build.log" 2>&1
+podman image inspect "nimfx-memory-$distro:$mode" > "$results/image.json"
 container=$(podman create --init --network none --cap-drop ALL \
-    --security-opt no-new-privileges --shm-size 256m "nimf-memory-$distro:$mode")
+    --security-opt no-new-privileges --shm-size 256m "nimfx-memory-$distro:$mode")
 # shellcheck disable=SC2329
 cleanup() {
     local status=$?

@@ -55,13 +55,13 @@ module over the test image using the same final product source.
   controller existed when the widget was first attached.
 - Server teardown retains the input-context array until services release their
   contexts. The original crash was confirmed in GDB at
-  `nimf_service_ic_finalize` calling `g_ptr_array_remove_fast` on the freed array.
+  `nimfx_service_ic_finalize` calling `g_ptr_array_remove_fast` on the freed array.
 - m17n is disabled by default and excluded from this implementation and its
   validation. Default build images, Arch/RPM recipes, and the installer no longer
   require or automatically install it. The legacy source option remains explicit.
-  Debian's `nimf-i18n` package and dependencies require `pkg.nimf.m17n`.
+  Debian's `nimfx-i18n` package and dependencies require `pkg.nimfx.m17n`.
 
-Debian metadata checks select only `nimf` and omit m17n build dependencies by
+Debian metadata checks select only `nimfx` and omit m17n build dependencies by
 default. The explicit legacy profile selects both binaries. A mocked installer
 check downloaded and installed only the core Debian package. These checks did
 not install a package on the host or validate the legacy m17n engine.
@@ -96,6 +96,6 @@ Original failing baselines remain in `build/mozc-ubuntu-H2cG0q/` and
 are in `build/mozc-diagnosis/`.
 
 Native Wayland compositor integration, global desktop shortcuts, browser input,
-other distribution builds, and installation of distributable Nimf packages were
+other distribution builds, and installation of distributable Nimfx packages were
 not tested. The default m17n exclusion does not establish that its legacy tests
 pass when explicitly enabled.

@@ -1,7 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Nimf Settings
-Exec=nimf-settings-wrapper
-Icon=nimf-logo
-Terminal=false
-Categories=Settings;

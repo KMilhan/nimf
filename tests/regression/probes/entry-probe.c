@@ -74,7 +74,7 @@ on_activate (GtkApplication *app, gpointer data)
   button = gtk_button_new_with_label ("button");
   gtk_box_append (GTK_BOX (box), entry);
   gtk_box_append (GTK_BOX (box), button);
-  gtk_window_set_title (GTK_WINDOW (window), "nimf-entry-probe");
+  gtk_window_set_title (GTK_WINDOW (window), "nimfx-entry-probe");
   gtk_window_set_decorated (GTK_WINDOW (window), FALSE);
   gtk_window_fullscreen (GTK_WINDOW (window));
   gtk_window_set_child (GTK_WINDOW (window), box);
@@ -97,7 +97,7 @@ on_activate (GtkApplication *app, gpointer data)
 int
 main (int argc, char **argv)
 {
-  GtkApplication *app = gtk_application_new ("org.nimf.EntryProbe",
+  GtkApplication *app = gtk_application_new ("org.nimfx.EntryProbe",
                                              G_APPLICATION_NON_UNIQUE);
   int             status;
 

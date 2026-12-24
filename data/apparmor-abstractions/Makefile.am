@@ -1,5 +1,5 @@
 abstractionsdir = /etc/apparmor.d/abstractions
 
-abstractions_DATA = nimf
+abstractions_DATA = nimfx
 
 DISTCLEANFILES = Makefile.in

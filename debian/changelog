@@ -1,3 +1,9 @@
+nimfx (1.4.19) unstable; urgency=medium
+
+  * Rename the project from nimf to nimfx.
+
+ -- Milhan Kim <milhan.kim@umed.jp>  Thu, 24 Dec 2026 15:00:00 +0900
+
 nimf (1.4.19) stable; urgency=medium
 
   * Release v1.4.19

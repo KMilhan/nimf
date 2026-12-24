@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Nimfx Settings
+Exec=nimfx-settings-wrapper --gapplication-service
+NoDisplay=true
+Icon=nimfx-logo
+Terminal=false
+Categories=System;Utility;
+X-GNOME-AutoRestart=false
+X-GNOME-Autostart-Notify=false
+X-GNOME-Autostart-Phase=Application
+X-KDE-autostart-after=panel
+X-KDE-StartupNotify=false

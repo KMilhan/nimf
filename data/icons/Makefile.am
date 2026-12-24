@@ -2,13 +2,13 @@ icon_themedir = $(datadir)/icons/hicolor
 
 status_scalable_icondir   = $(icon_themedir)/scalable/status/
 status_scalable_icon_DATA = \
-	scalable/nimf-logo.svg \
-	scalable/nimf-focus-out.svg \
-	scalable/nimf-system-keyboard.svg \
-	scalable/nimf-libhangul.svg \
-	scalable/nimf-mozc.svg \
-	scalable/nimf-rime-simplified.svg \
-	scalable/nimf-rime-traditional.svg
+	scalable/nimfx-logo.svg \
+	scalable/nimfx-focus-out.svg \
+	scalable/nimfx-system-keyboard.svg \
+	scalable/nimfx-libhangul.svg \
+	scalable/nimfx-mozc.svg \
+	scalable/nimfx-rime-simplified.svg \
+	scalable/nimfx-rime-traditional.svg
 
 # 16x16 icons
 

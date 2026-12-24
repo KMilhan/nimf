@@ -1,13 +1,13 @@
-Nimf is a lightweight, fast and extensible input method framework.
+Nimfx is a lightweight, fast and extensible input method framework.
 
 Because this document contains upstream content, there may be errors in the build.
 If you have any questions, please visit the address below.
 https://github.com/hamonikr/nimf/wiki
-https://github.com/hamonikr/nimf/issues
+https://github.com/KMilhan/nimfx/issues
 
-Nimf provides:
+Nimfx provides:
   * Input Method Server:
-    * nimf
+    * nimfx
   * Language Engines:
     * System keyboard
     * Chinese (based on librime)
@@ -17,30 +17,30 @@ Nimf provides:
   * Service Modules:
     * Indicator (based on appindicator)
     * Wayland
-    * NIM (Nimf Input Method)
+    * NIM (Nimfx Input Method)
     * XIM (based on IMdkit)
     * Preedit window
     * Candidate
   * Client Modules:
     * GTK+2, GTK+3, Qt5
-  * Settings tool to configure the Nimf:
-    * nimf-settings
+  * Settings tool to configure the Nimfx:
+    * nimfx-settings
   * Development files:
     * C library, headers and documents
 
 Project Homepage:
-  * https://github.com/hamonikr/nimf
+  * https://github.com/KMilhan/nimfx
 
 
 License
 -------
 
-  Nimf is free software: you can redistribute it and/or modify it
+  Nimfx is free software: you can redistribute it and/or modify it
   under the terms of the GNU Lesser General Public License as published
   by the Free Software Foundation, either version 3 of the License, or
   (at your option) any later version.
 
-  Nimf is distributed in the hope that it will be useful, but
+  Nimfx is distributed in the hope that it will be useful, but
   WITHOUT ANY WARRANTY; without even the implied warranty of
   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
   See the GNU Lesser General Public License for more details.
@@ -56,11 +56,11 @@ Downloads
 
   * Clone with HTTPS
 
-    git clone https://github.com/hamonikr/nimf/nimf.git
+    git clone https://github.com/KMilhan/nimfx.git
 
   * Download tar.gz
 
-    https://github.com/hamonikr/nimf/archive/master/nimf-master.tar.gz
+    https://github.com/KMilhan/nimfx/archive/master/nimfx-master.tar.gz
 
 
 
@@ -78,10 +78,10 @@ Compiling and installing
       username:~$ cd
       username:~$ mkdir tmp-build
       username:~$ cd tmp-build
-      username:~/tmp-build$ wget https://github.com/hamonikr/nimf/archive/master/nimf-master.tar.gz
-      username:~/tmp-build$ tar zxf nimf-master.tar.gz
-      username:~/tmp-build$ cd nimf-master
-      username:~/tmp-build/nimf-master$ dpkg-checkbuilddeps
+      username:~/tmp-build$ wget https://github.com/KMilhan/nimfx/archive/master/nimfx-master.tar.gz
+      username:~/tmp-build$ tar zxf nimfx-master.tar.gz
+      username:~/tmp-build$ cd nimfx-master
+      username:~/tmp-build/nimfx-master$ dpkg-checkbuilddeps
 
     You may see something like:
 
@@ -89,40 +89,28 @@ Compiling and installing
 
     Install all dependent packages and perform the following commands.
 
-      username:~/tmp-build/nimf-master$ debuild -b -uc -us
-      username:~/tmp-build/nimf-master$ cd ..
+      username:~/tmp-build/nimfx-master$ debuild -b -uc -us
+      username:~/tmp-build/nimfx-master$ cd ..
       username:~/tmp-build$ ls
-      libnimf1_YYYY.mm.dd_amd64.deb
-      libnimf1-dbgsym_YYYY.mm.dd_amd64.deb
-      nimf_YYYY.mm.dd_amd64.build
-      nimf_YYYY.mm.dd_amd64.buildinfo
-      nimf_YYYY.mm.dd_amd64.changes
-      nimf_YYYY.mm.dd_amd64.deb
-      nimf_YYYY.mm.dd.dsc
-      nimf_YYYY.mm.dd.tar.xz
-      nimf-dbgsym_YYYY.mm.dd_amd64.deb
-      nimf-dev_YYYY.mm.dd_amd64.deb
-      nimf-libhangul_YYYY.mm.dd_amd64.deb
-      nimf-libhangul-dbgsym_YYYY.mm.dd_amd64.deb
-      nimf-m17n_YYYY.mm.dd_amd64.deb
-      nimf-m17n-dbgsym_YYYY.mm.dd_amd64.deb
-      nimf-master
-      nimf-rime_YYYY.mm.dd_amd64.deb
-      nimf-rime-dbgsym_YYYY.mm.dd_amd64.deb
+      nimfx_YYYY.mm.dd_amd64.build
+      nimfx_YYYY.mm.dd_amd64.buildinfo
+      nimfx_YYYY.mm.dd_amd64.changes
+      nimfx_YYYY.mm.dd_amd64.deb
+      nimfx_YYYY.mm.dd.dsc
+      nimfx_YYYY.mm.dd.tar.xz
+      nimfx-dbgsym_YYYY.mm.dd_amd64.deb
+      nimfx-master
 
-    Install deb packages.
+    Install the deb package.
 
-      username:~/tmp-build$ sudo dpkg -i nimf_YYYY.mm.dd_amd64.deb \
-      libnimf1_YYYY.mm.dd_amd64.deb \
-      nimf-libhangul_YYYY.mm.dd_amd64.deb nimf-m17n_YYYY.mm.dd_amd64.deb \
-      nimf-rime_YYYY.mm.dd_amd64.deb
+      username:~/tmp-build$ sudo apt install ./nimfx_YYYY.mm.dd_amd64.deb
 
   * CentOS
 
     Open the terminal and run the following commands step by step.
 
-    git clone https://github.com/hamonikr/nimf
-    tar -cvf master.tar.gz nimf
+    git clone https://github.com/KMilhan/nimfx
+    tar -cvf master.tar.gz nimfx
     cp master.tar.gz ~/rpmbuild/SOURCES/
 
     sudo yum install epel-release
@@ -133,20 +121,20 @@ Compiling and installing
       libhangul-devel libxkbcommon-devel wayland-devel \
       libxklavier-devel gtk-doc
 
-    rpmbuild -bb nimf/nimf.spec
+    rpmbuild -bb nimfx/nimfx.spec
 
     ls -R ~/rpmbuild/RPMS/
 
-    sudo yum install ~/rpmbuild/RPMS/`uname -m`/nimf-*.rpm
+    sudo yum install ~/rpmbuild/RPMS/`uname -m`/nimfx-*.rpm
 
   * Other Linux distributions
 
     There are configuration options. Use it for your situation.
 
       --disable-hardening     Disable hardening
-      --disable-nimf-m17n     Disable nimf-m17n
-      --disable-nimf-mozc     Disable nimf-mozc
-      --disable-nimf-rime     Disable nimf-rime
+      --disable-nimfx-m17n    Disable nimfx-m17n
+      --disable-nimfx-mozc    Disable nimfx-mozc
+      --disable-nimfx-rime    Disable nimfx-rime
       --with-im-config-data   Install im-config data
       --with-imsettings-data  Install imsettings data
 
@@ -155,9 +143,9 @@ Compiling and installing
       username:~$ cd
       username:~$ mkdir tmp-build
       username:~$ cd tmp-build
-      username:~/tmp-build$ wget https://gitlab.com/nimf-i18n/nimf/-/archive/master/nimf-master.tar.gz
-      username:~/tmp-build$ tar zxf nimf-master.tar.gz
-      username:~/tmp-build$ cd nimf-master
+      username:~/tmp-build$ wget https://github.com/KMilhan/nimfx/archive/master/nimfx-master.tar.gz
+      username:~/tmp-build$ tar zxf nimfx-master.tar.gz
+      username:~/tmp-build$ cd nimfx-master
 
     If you are using im-config
 
@@ -177,7 +165,7 @@ Compiling and installing
       sudo make update-gtk-im-cache
       sudo make update-gtk-icon-cache
 
-    To uninstall nimf, run the following command.
+    To uninstall nimfx, run the following command.
 
       sudo make uninstall
 
@@ -190,32 +178,32 @@ Configure
     https://github.com/ubuntu/gnome-shell-extension-appindicator
     https://extensions.gnome.org/extension/615/appindicator-support/
 
-  * How to enable Nimf on systems using im-config
+  * How to enable Nimfx on systems using im-config
 
-      im-config -n nimf
+      im-config -n nimfx
 
-  * How to enable Nimf on systems using im-chooser
+  * How to enable Nimfx on systems using im-chooser
 
-      imsettings-switch nimf
+      imsettings-switch nimfx
 
-  * How to enable Nimf on systems using systemd v233 or later
+  * How to enable Nimfx on systems using systemd v233 or later
 
-    Run nimf-settings.
-    Turn on the "Setup environment variables" option in the Nimf menu.
+    Run nimfx-settings.
+    Turn on the "Setup environment variables" option in the Nimfx menu.
 
 
 Debugging
 ---------
 
-  nimf --debug
-  nimf-settings --gapplication-service & # for nimf-indicator
+  nimfx --debug
+  nimfx-settings --gapplication-service & # for nimfx-indicator
   tail -f /var/log/daemon.log # or /var/log/syslog
 
-  export GTK_IM_MODULE="nimf"
+  export GTK_IM_MODULE="nimfx"
   export QT4_IM_MODULE="xim"
-  export QT_IM_MODULE="nimf"
-  export XMODIFIERS="@im=nimf"
-  export G_MESSAGES_DEBUG=nimf
+  export QT_IM_MODULE="nimfx"
+  export XMODIFIERS="@im=nimfx"
+  export G_MESSAGES_DEBUG=nimfx
   gedit # or kate for Qt
 
 
@@ -225,19 +213,19 @@ Participate
   * Development
 
     You may send pull requests.
-    https://github.com/hamonikr/nimf/pulls
+    https://github.com/KMilhan/nimfx/pulls
 
   * Translation
 
-    You can make nimf.pot using the following commands.
+    You can make nimfx.pot using the following commands.
 
-      git clone https://github.com/hamonikr/nimf/nimf.git
-      cd nimf
+      git clone https://github.com/KMilhan/nimfx.git
+      cd nimfx
       ./autogen.sh
       cd po
-      make nimf.pot
+      make nimfx.pot
 
-    Then, you may translate nimf.pot into your native language.
+    Then, you may translate nimfx.pot into your native language.
 
 
 References

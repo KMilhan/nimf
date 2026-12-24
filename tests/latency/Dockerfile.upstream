@@ -1,8 +1,8 @@
-# Upstream hamonikr/nimf for fork-versus-upstream comparison. Layered on the Nimf latency image.
+# Upstream hamonikr/nimf for fork-versus-upstream comparison. Layered on the Nimfx latency image.
 # The pinned revision matches the 2026-11-08 archive so both records stay comparable.
 # Upstream has no Mozc engine, so this image only serves INPUT_LANGUAGE=ko.
 # The base image has no libanthy, so the build leaves out the Anthy engine of upstream.
-ARG BASE_IMAGE=nimf-latency-ubuntu:test
+ARG BASE_IMAGE=nimfx-latency-ubuntu:test
 FROM ${BASE_IMAGE}
 ARG UPSTREAM_REPOSITORY=https://github.com/hamonikr/nimf.git
 ARG UPSTREAM_REVISION=b4a141aec1c833541f163da8b1beb9ab1e0c0615

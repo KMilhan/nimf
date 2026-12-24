@@ -1,12 +1,12 @@
 #!/bin/bash
 set -euo pipefail
 ulimit -c 0
-if [[ ${PROFILE:-0} == 1 && ${IM_FRAMEWORK:-nimf} != nimf ]]; then
-    echo 'Profiling supports nimf only; unset PROFILE or set IM_FRAMEWORK=nimf' >&2
+if [[ ${PROFILE:-0} == 1 && ${IM_FRAMEWORK:-nimfx} != nimfx ]]; then
+    echo 'Profiling supports nimfx only; unset PROFILE or set IM_FRAMEWORK=nimfx' >&2
     exit 2
 fi
-if [[ ${IM_FRAMEWORK:-nimf} == upstream && ${INPUT_LANGUAGE:-ja} == ja ]]; then
-    echo 'Upstream Nimf has no Mozc engine; set INPUT_LANGUAGE=ko or use IM_FRAMEWORK=nimf' >&2
+if [[ ${IM_FRAMEWORK:-nimfx} == upstream && ${INPUT_LANGUAGE:-ja} == ja ]]; then
+    echo 'Upstream Nimf has no Mozc engine; set INPUT_LANGUAGE=ko or use IM_FRAMEWORK=nimfx' >&2
     exit 2
 fi
 {
@@ -30,11 +30,11 @@ fi
     if [[ -f /opt/upstream-info ]]; then cat /opt/upstream-info; fi
     sha256sum /usr/bin/mozc_emacs_helper /usr/lib/mozc/mozc_server
     printf 'iterations=%s warmup=%s poll_us=%s\n' "${ITERATIONS:-100}" "${WARMUP:-10}" "${POLL_US:-500}"
-    printf 'framework=%s language=%s\n' "${IM_FRAMEWORK:-nimf}" "${INPUT_LANGUAGE:-ja}"
+    printf 'framework=%s language=%s\n' "${IM_FRAMEWORK:-nimfx}" "${INPUT_LANGUAGE:-ja}"
     uname -a
     sed -n '/^model name/ {p;q;}' /proc/cpuinfo
 } > /results/versions.txt
-if ldd /usr/bin/nimf | grep -Eq 'libasan|libubsan'; then
+if ldd /usr/bin/nimfx | grep -Eq 'libasan|libubsan'; then
     echo 'Latency measurements require a build without sanitizers' >&2
     exit 1
 fi
@@ -52,13 +52,13 @@ for toolkit in "${toolkits[@]}"; do
             export GDK_DEBUG=gl-disable,vulkan-disable
         fi
     fi
-    profile=$(mktemp -d /tmp/nimf-latency-XXXXXX)
+    profile=$(mktemp -d /tmp/nimfx-latency-XXXXXX)
     mkdir -m 700 "$profile/config" "$profile/runtime"
     mkdir -p "/results/$toolkit"
-    unset NIMF_PROFILE_DIR
+    unset NIMFX_PROFILE_DIR
     if [[ ${PROFILE:-0} == 1 ]]; then
-        export NIMF_PROFILE_DIR="/results/$toolkit/profile"
-        mkdir -m 700 "$NIMF_PROFILE_DIR"
+        export NIMFX_PROFILE_DIR="/results/$toolkit/profile"
+        mkdir -m 700 "$NIMFX_PROFILE_DIR"
     fi
     env HOME="$profile" XDG_CONFIG_HOME="$profile/config" XDG_RUNTIME_DIR="$profile/runtime" \
         xvfb-run -a -s '-screen 0 1024x768x24 -nolisten tcp' \

@@ -11,15 +11,15 @@ import tempfile
 
 def measure(binaries: Path) -> dict:
     samples = {name: [] for name in ("compiled_out", "runtime_off", "wall", "wall_cpu")}
-    with tempfile.TemporaryDirectory(prefix="nimf-profile-overhead-") as directory:
+    with tempfile.TemporaryDirectory(prefix="nimfx-profile-overhead-") as directory:
         for trial in range(5):
             modes = list(samples)
             if trial % 2:
                 modes.reverse()
             for mode in modes:
-                env = {**os.environ, "NIMF_PROFILE_CAPACITY": "131072",
-                       "NIMF_PROFILE_DIR": directory if mode in ("wall", "wall_cpu") else "",
-                       "NIMF_PROFILE_CPU": "1" if mode == "wall_cpu" else "0"}
+                env = {**os.environ, "NIMFX_PROFILE_CAPACITY": "131072",
+                       "NIMFX_PROFILE_DIR": directory if mode in ("wall", "wall_cpu") else "",
+                       "NIMFX_PROFILE_CPU": "1" if mode == "wall_cpu" else "0"}
                 binary = binaries / ("disabled" if mode == "compiled_out" else "enabled")
                 result = subprocess.run([str(binary), "calibrate"], env=env, check=True,
                                         capture_output=True, text=True)

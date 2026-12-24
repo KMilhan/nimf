@@ -8,12 +8,12 @@
 ]>
 <screen>
     <link linkend="GObject">GObject</link>
-    <phrase role="lineart">&#9500;&#9472;&#9472;</phrase> <link linkend="NimfEngine">NimfEngine</link>
-    <phrase role="lineart">&#9500;&#9472;&#9472;</phrase> <link linkend="NimfIM">NimfIM</link>
-    <phrase role="lineart">&#9500;&#9472;&#9472;</phrase> <link linkend="NimfServer">NimfServer</link>
-    <phrase role="lineart">&#9500;&#9472;&#9472;</phrase> <link linkend="NimfService">NimfService</link>
-    <phrase role="lineart">&#9584;&#9472;&#9472;</phrase> <link linkend="NimfServiceIC">NimfServiceIC</link>
+    <phrase role="lineart">&#9500;&#9472;&#9472;</phrase> <link linkend="NimfxEngine">NimfxEngine</link>
+    <phrase role="lineart">&#9500;&#9472;&#9472;</phrase> <link linkend="NimfxIM">NimfxIM</link>
+    <phrase role="lineart">&#9500;&#9472;&#9472;</phrase> <link linkend="NimfxServer">NimfxServer</link>
+    <phrase role="lineart">&#9500;&#9472;&#9472;</phrase> <link linkend="NimfxService">NimfxService</link>
+    <phrase role="lineart">&#9584;&#9472;&#9472;</phrase> <link linkend="NimfxServiceIC">NimfxServiceIC</link>
     <link linkend="GInterface">GInterface</link>
-    <phrase role="lineart">&#9500;&#9472;&#9472;</phrase> <link linkend="NimfCandidatable">NimfCandidatable</link>
-    <phrase role="lineart">&#9584;&#9472;&#9472;</phrase> <link linkend="NimfPreeditable">NimfPreeditable</link>
+    <phrase role="lineart">&#9500;&#9472;&#9472;</phrase> <link linkend="NimfxCandidatable">NimfxCandidatable</link>
+    <phrase role="lineart">&#9584;&#9472;&#9472;</phrase> <link linkend="NimfxPreeditable">NimfxPreeditable</link>
 </screen>

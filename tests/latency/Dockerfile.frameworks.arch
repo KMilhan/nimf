@@ -1,8 +1,8 @@
-# IBus and Fcitx5 packages for framework comparison. Layered on the Nimf latency image.
+# IBus and Fcitx5 packages for framework comparison. Layered on the Nimfx latency image.
 # Arch ships Mozc separately, so the selected framework decides the engine setup.
-ARG BASE_IMAGE=nimf-latency-arch:test
+ARG BASE_IMAGE=nimfx-latency-arch:test
 FROM ${BASE_IMAGE}
-ARG IM_FRAMEWORK=nimf
+ARG IM_FRAMEWORK=nimfx
 ARG INPUT_LANGUAGE=ja
 USER root
 RUN set -eu; case "$IM_FRAMEWORK" in \

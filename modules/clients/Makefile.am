@@ -8,6 +8,6 @@ if HAVE_QT6
 SUBDIRS += qt6
 endif
 
-noinst_HEADERS = nimf-qt-text.h
+noinst_HEADERS = nimfx-qt-text.h
 
 DISTCLEANFILES = Makefile.in

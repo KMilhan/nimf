@@ -1,4 +1,4 @@
-/* Checks that the GTK3 Nimf module re-reports the cursor location after the
+/* Checks that the GTK3 Nimfx module re-reports the cursor location after the
  * application window moves. The caller counts SET_CURSOR_LOCATION messages in
  * the module log, so this program only drives the toolkit. */
 

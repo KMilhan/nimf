@@ -1,0 +1,5 @@
+{
+  "Keys": ["nimfx"],
+  "Library": "libqt6im-nimfx.so",
+  "Version": "1.0"
+}

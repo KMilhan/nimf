@@ -1,14 +1,14 @@
 /* -*- Mode: C; indent-tabs-mode: nil; c-basic-offset: 2; tab-width: 2 -*- */
 /*
  * test-popup.c
- * This file is part of Nimf.
+ * This file is part of Nimfx.
  *
- * Nimf is free software: you can redistribute it and/or modify it
+ * Nimfx is free software: you can redistribute it and/or modify it
  * under the terms of the GNU Lesser General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
  *
- * Nimf is distributed in the hope that it will be useful, but
+ * Nimfx is distributed in the hope that it will be useful, but
  * WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
  * See the GNU Lesser General Public License for more details.
@@ -23,9 +23,9 @@
 #include <gtk/gtk.h>
 #include <glib/gstdio.h>
 #include <unistd.h>
-#include "nimf.h"
-#include "nimf-module-private.h"
-#include "nimf-server-private.h"
+#include "nimfx.h"
+#include "nimfx-module-private.h"
+#include "nimfx-server-private.h"
 #if defined(GDK_WINDOWING_X11) && defined(HAVE_GTK4_X11)
 #include <X11/Xlib.h>
 #include <X11/Xatom.h>
@@ -33,19 +33,19 @@
 
 typedef struct
 {
-  NimfServiceIC parent_instance;
+  NimfxServiceIC parent_instance;
 } TestIC;
 
 typedef struct
 {
-  NimfServiceICClass parent_class;
+  NimfxServiceICClass parent_class;
 } TestICClass;
 
 static GType test_ic_get_type (void);
-G_DEFINE_TYPE (TestIC, test_ic, NIMF_TYPE_SERVICE_IC)
+G_DEFINE_TYPE (TestIC, test_ic, NIMFX_TYPE_SERVICE_IC)
 
 static const gchar *
-test_ic_get_service_id (G_GNUC_UNUSED NimfServiceIC *ic)
+test_ic_get_service_id (G_GNUC_UNUSED NimfxServiceIC *ic)
 {
   return "test";
 }
@@ -58,7 +58,7 @@ test_ic_init (G_GNUC_UNUSED TestIC *ic)
 static void
 test_ic_class_init (TestICClass *klass)
 {
-  NIMF_SERVICE_IC_CLASS (klass)->get_service_id = test_ic_get_service_id;
+  NIMFX_SERVICE_IC_CLASS (klass)->get_service_id = test_ic_get_service_id;
 }
 
 static gboolean
@@ -68,10 +68,10 @@ modules_are_built (void)
          g_file_test (PREEDIT_WINDOW_MODULE_PATH, G_FILE_TEST_EXISTS);
 }
 
-static NimfService *
+static NimfxService *
 load_service (const gchar *path)
 {
-  NimfModule *module = nimf_module_new (path);
+  NimfxModule *module = nimfx_module_new (path);
 
   g_assert_true (g_type_module_use (G_TYPE_MODULE (module)));
   return g_object_new (module->type, NULL);
@@ -83,7 +83,7 @@ load_service (const gchar *path)
 static void
 test_no_display_subprocess (void)
 {
-  g_autofree gchar *runtime_dir = g_dir_make_tmp ("nimf-popup-test-XXXXXX", NULL);
+  g_autofree gchar *runtime_dir = g_dir_make_tmp ("nimfx-popup-test-XXXXXX", NULL);
 
   g_assert_nonnull (runtime_dir);
   g_unsetenv ("DISPLAY");
@@ -93,12 +93,12 @@ test_no_display_subprocess (void)
   /* Keeps GDK from finding a default Wayland socket. */
   g_setenv ("XDG_RUNTIME_DIR", runtime_dir, TRUE);
 
-  NimfService *candidate = load_service (CANDIDATE_MODULE_PATH);
-  NimfService *preedit = load_service (PREEDIT_WINDOW_MODULE_PATH);
+  NimfxService *candidate = load_service (CANDIDATE_MODULE_PATH);
+  NimfxService *preedit = load_service (PREEDIT_WINDOW_MODULE_PATH);
 
-  g_assert_false (nimf_service_start (candidate));
-  g_assert_false (nimf_service_start (preedit));
-  g_assert_false (nimf_service_start (candidate));
+  g_assert_false (nimfx_service_start (candidate));
+  g_assert_false (nimfx_service_start (preedit));
+  g_assert_false (nimfx_service_start (candidate));
 
   g_object_unref (candidate);
   g_object_unref (preedit);
@@ -180,14 +180,14 @@ find_popup (Display *display, XWindowAttributes *found)
 static void
 check_scale (gint scale)
 {
-  const NimfRectangle  cursor = { 200, 150, 2, 20 };
-  XWindowAttributes    popup;
-  Display             *display;
-  g_autofree gchar    *scale_env = g_strdup_printf ("%d", scale);
-  g_autofree gchar    *schema_dir = g_dir_make_tmp ("nimf-popup-test-XXXXXX", NULL);
-  g_autofree gchar    *compiled = g_build_filename (schema_dir, "gschemas.compiled", NULL);
-  gchar               *argv[] = { "glib-compile-schemas", "--targetdir", schema_dir,
-                                  LIBNIMF_SCHEMA_SRCDIR, NULL };
+  const NimfxRectangle  cursor = { 200, 150, 2, 20 };
+  XWindowAttributes     popup;
+  Display              *display;
+  g_autofree gchar     *scale_env = g_strdup_printf ("%d", scale);
+  g_autofree gchar     *schema_dir = g_dir_make_tmp ("nimfx-popup-test-XXXXXX", NULL);
+  g_autofree gchar     *compiled = g_build_filename (schema_dir, "gschemas.compiled", NULL);
+  gchar                *argv[] = { "glib-compile-schemas", "--targetdir", schema_dir,
+                                   LIBNIMFX_SCHEMA_SRCDIR, NULL };
 
   g_assert_true (g_spawn_sync (NULL, argv, NULL, G_SPAWN_SEARCH_PATH, NULL,
                                NULL, NULL, NULL, NULL, NULL));
@@ -199,24 +199,24 @@ check_scale (gint scale)
   g_setenv ("GTK_A11Y", "none", TRUE);
   g_setenv ("GTK_IM_MODULE", "gtk-im-context-simple", TRUE);
 
-  NimfServer    *server = g_object_new (NIMF_TYPE_SERVER, NULL);
-  NimfService   *candidate = load_service (CANDIDATE_MODULE_PATH);
-  NimfService   *preedit = load_service (PREEDIT_WINDOW_MODULE_PATH);
-  NimfServiceIC *ic = g_object_new (test_ic_get_type (), NULL);
+  NimfxServer    *server = g_object_new (NIMFX_TYPE_SERVER, NULL);
+  NimfxService   *candidate = load_service (CANDIDATE_MODULE_PATH);
+  NimfxService   *preedit = load_service (PREEDIT_WINDOW_MODULE_PATH);
+  NimfxServiceIC *ic = g_object_new (test_ic_get_type (), NULL);
 
-  g_assert_true (nimf_service_start (candidate));
-  g_assert_true (nimf_service_start (preedit));
-  nimf_service_ic_set_cursor_location (ic, &cursor);
+  g_assert_true (nimfx_service_start (candidate));
+  g_assert_true (nimfx_service_start (preedit));
+  nimfx_service_ic_set_cursor_location (ic, &cursor);
 
   display = XOpenDisplay (NULL);
   g_assert_nonnull (display);
 
-  NimfCandidatable *candidatable = NIMF_CANDIDATABLE (candidate);
-  nimf_candidatable_clear (candidatable, ic);
+  NimfxCandidatable *candidatable = NIMFX_CANDIDATABLE (candidate);
+  nimfx_candidatable_clear (candidatable, ic);
   for (gint i = 0; i < 5; i++)
-    nimf_candidatable_append (candidatable, "漢字", "extra");
-  nimf_candidatable_set_page_values (candidatable, ic, 1, 1, 5);
-  nimf_candidatable_show (candidatable, ic, FALSE);
+    nimfx_candidatable_append (candidatable, "漢字", "extra");
+  nimfx_candidatable_set_page_values (candidatable, ic, 1, 1, 5);
+  nimfx_candidatable_show (candidatable, ic, FALSE);
   pump (500);
 
   g_assert_true (find_popup (display, &popup));
@@ -225,20 +225,20 @@ check_scale (gint scale)
   /* Five rows of 32 logical pixels, and 200 logical pixels of width. */
   g_assert_cmpint (popup.height, >=, 5 * 32 * scale);
   g_assert_cmpint (popup.width, >=, 200 * scale);
-  nimf_candidatable_hide (candidatable);
+  nimfx_candidatable_hide (candidatable);
   pump (100);
 
-  NimfPreeditable *preeditable = NIMF_PREEDITABLE (preedit);
-  nimf_preeditable_set_text (preeditable, "한글", 2);
-  nimf_preeditable_set_cursor_location (preeditable, &cursor);
-  nimf_preeditable_show (preeditable);
+  NimfxPreeditable *preeditable = NIMFX_PREEDITABLE (preedit);
+  nimfx_preeditable_set_text (preeditable, "한글", 2);
+  nimfx_preeditable_set_cursor_location (preeditable, &cursor);
+  nimfx_preeditable_show (preeditable);
   pump (500);
 
   g_assert_true (find_popup (display, &popup));
   g_assert_cmpint (popup.x, ==, cursor.x * scale);
   g_assert_cmpint (popup.y, ==, (cursor.y + cursor.height) * scale);
   g_assert_cmpint (popup.height, >=, 16 * scale);
-  nimf_preeditable_hide (preeditable);
+  nimfx_preeditable_hide (preeditable);
   pump (100);
 
   XCloseDisplay (display);

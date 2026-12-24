@@ -1,0 +1,647 @@
+<?xml version="1.0"?>
+<!DOCTYPE refentry PUBLIC "-//OASIS//DTD DocBook XML V4.3//EN"
+               "http://www.oasis-open.org/docbook/xml/4.3/docbookx.dtd"
+[
+  <!ENTITY % local.common.attrib "xmlns:xi  CDATA  #FIXED 'http://www.w3.org/2003/XInclude'">
+  <!ENTITY % gtkdocentities SYSTEM "../xml/gtkdocentities.ent">
+  %gtkdocentities;
+]>
+<refentry id="nimfx-types">
+<refmeta>
+<refentrytitle role="top_of_page" id="nimfx-types.top_of_page">Types</refentrytitle>
+<manvolnum>3</manvolnum>
+<refmiscinfo>NIMFX Library</refmiscinfo>
+</refmeta>
+<refnamediv>
+<refname>Types</refname>
+<refpurpose></refpurpose>
+</refnamediv>
+
+<refsect1 id="nimfx-types.functions" role="functions_proto">
+<title role="functions_proto.title">Functions</title>
+<informaltable pgwide="1" frame="none">
+<tgroup cols="2">
+<colspec colname="functions_proto_type" colwidth="150px"/>
+<colspec colname="functions_proto_name"/>
+<tbody>
+<row><entry role="function_type"><link linkend="NimfxKey"><returnvalue>NimfxKey</returnvalue></link>&#160;*
+</entry><entry role="function_name"><link linkend="nimfx-key-new">nimfx_key_new</link>&#160;<phrase role="c_punctuation">()</phrase></entry></row>
+<row><entry role="function_type"><link linkend="NimfxKey"><returnvalue>NimfxKey</returnvalue></link>&#160;*
+</entry><entry role="function_name"><link linkend="nimfx-key-new-from-nicks">nimfx_key_new_from_nicks</link>&#160;<phrase role="c_punctuation">()</phrase></entry></row>
+<row><entry role="function_type"><link linkend="void"><returnvalue>void</returnvalue></link>
+</entry><entry role="function_name"><link linkend="nimfx-key-free">nimfx_key_free</link>&#160;<phrase role="c_punctuation">()</phrase></entry></row>
+<row><entry role="function_type"><link linkend="NimfxKey"><returnvalue>NimfxKey</returnvalue></link>&#160;**
+</entry><entry role="function_name"><link linkend="nimfx-key-newv">nimfx_key_newv</link>&#160;<phrase role="c_punctuation">()</phrase></entry></row>
+<row><entry role="function_type"><link linkend="void"><returnvalue>void</returnvalue></link>
+</entry><entry role="function_name"><link linkend="nimfx-key-freev">nimfx_key_freev</link>&#160;<phrase role="c_punctuation">()</phrase></entry></row>
+<row><entry role="function_type"><link linkend="NimfxPreeditAttr"><returnvalue>NimfxPreeditAttr</returnvalue></link>&#160;*
+</entry><entry role="function_name"><link linkend="nimfx-preedit-attr-new">nimfx_preedit_attr_new</link>&#160;<phrase role="c_punctuation">()</phrase></entry></row>
+<row><entry role="function_type"><link linkend="NimfxPreeditAttr"><returnvalue>NimfxPreeditAttr</returnvalue></link>&#160;**
+</entry><entry role="function_name"><link linkend="nimfx-preedit-attrs-copy">nimfx_preedit_attrs_copy</link>&#160;<phrase role="c_punctuation">()</phrase></entry></row>
+<row><entry role="function_type"><link linkend="void"><returnvalue>void</returnvalue></link>
+</entry><entry role="function_name"><link linkend="nimfx-preedit-attr-free">nimfx_preedit_attr_free</link>&#160;<phrase role="c_punctuation">()</phrase></entry></row>
+<row><entry role="function_type"><link linkend="void"><returnvalue>void</returnvalue></link>
+</entry><entry role="function_name"><link linkend="nimfx-preedit-attr-freev">nimfx_preedit_attr_freev</link>&#160;<phrase role="c_punctuation">()</phrase></entry></row>
+<row><entry role="function_type"><link linkend="NimfxMethodInfo"><returnvalue>NimfxMethodInfo</returnvalue></link>&#160;*
+</entry><entry role="function_name"><link linkend="nimfx-method-info-new">nimfx_method_info_new</link>&#160;<phrase role="c_punctuation">()</phrase></entry></row>
+<row><entry role="function_type"><link linkend="void"><returnvalue>void</returnvalue></link>
+</entry><entry role="function_name"><link linkend="nimfx-method-info-free">nimfx_method_info_free</link>&#160;<phrase role="c_punctuation">()</phrase></entry></row>
+<row><entry role="function_type"><link linkend="void"><returnvalue>void</returnvalue></link>
+</entry><entry role="function_name"><link linkend="nimfx-method-info-freev">nimfx_method_info_freev</link>&#160;<phrase role="c_punctuation">()</phrase></entry></row>
+
+</tbody>
+</tgroup>
+</informaltable>
+</refsect1>
+<refsect1 id="nimfx-types.other" role="other_proto">
+<title role="other_proto.title">Types and Values</title>
+<informaltable pgwide="1" frame="none">
+<tgroup cols="2">
+<colspec colname="other_proto_type" colwidth="150px"/>
+<colspec colname="other_proto_name"/>
+<tbody>
+<row><entry role="datatype_keyword">enum</entry><entry role="function_name"><link linkend="NimfxModifierType">NimfxModifierType</link></entry></row>
+<row><entry role="datatype_keyword"></entry><entry role="function_name"><link linkend="NimfxRectangle">NimfxRectangle</link></entry></row>
+<row><entry role="datatype_keyword"></entry><entry role="function_name"><link linkend="NimfxKey">NimfxKey</link></entry></row>
+<row><entry role="datatype_keyword">enum</entry><entry role="function_name"><link linkend="NimfxPreeditState">NimfxPreeditState</link></entry></row>
+<row><entry role="datatype_keyword">enum</entry><entry role="function_name"><link linkend="NimfxPreeditAttrType">NimfxPreeditAttrType</link></entry></row>
+<row><entry role="datatype_keyword"></entry><entry role="function_name"><link linkend="NimfxPreeditAttr">NimfxPreeditAttr</link></entry></row>
+
+</tbody>
+</tgroup>
+</informaltable>
+</refsect1>
+
+
+<refsect1 id="nimfx-types.description" role="desc">
+<title role="desc.title">Description</title>
+
+</refsect1>
+<refsect1 id="nimfx-types.functions_details" role="details">
+<title role="details.title">Functions</title>
+<refsect2 id="nimfx-key-new" role="function">
+<title>nimfx_key_new&#160;()</title>
+<indexterm zone="nimfx-key-new"><primary sortas="key_new">nimfx_key_new</primary></indexterm>
+<programlisting language="C"><link linkend="NimfxKey"><returnvalue>NimfxKey</returnvalue></link>&#160;*
+nimfx_key_new (<parameter><type>void</type></parameter>);</programlisting>
+<para>Creates a new <link linkend="NimfxKey"><type>NimfxKey</type></link>. All fields are set to 0.</para>
+<para>Return: a new <link linkend="NimfxKey"><type>NimfxKey</type></link>, which should be freed with <link linkend="nimfx-key-free"><function>nimfx_key_free()</function></link>.</para>
+</refsect2>
+<refsect2 id="nimfx-key-new-from-nicks" role="function">
+<title>nimfx_key_new_from_nicks&#160;()</title>
+<indexterm zone="nimfx-key-new-from-nicks"><primary sortas="key_new_from_nicks">nimfx_key_new_from_nicks</primary></indexterm>
+<programlisting language="C"><link linkend="NimfxKey"><returnvalue>NimfxKey</returnvalue></link>&#160;*
+nimfx_key_new_from_nicks (<parameter>const <link linkend="gchar"><type>gchar</type></link> **nicks</parameter>);</programlisting>
+<para>Return: a new <link linkend="NimfxKey"><type>NimfxKey</type></link>, which should be freed with <link linkend="nimfx-key-free"><function>nimfx_key_free()</function></link>.</para>
+<refsect3 id="nimfx-key-new-from-nicks.parameters" role="parameters">
+<title>Parameters</title>
+<informaltable role="parameters_table" pgwide="1" frame="none">
+<tgroup cols="3">
+<colspec colname="parameters_name" colwidth="150px"/>
+<colspec colname="parameters_description"/>
+<colspec colname="parameters_annotations" colwidth="200px"/>
+<tbody>
+<row><entry role="parameter_name"><para>nicks</para></entry>
+<entry role="parameter_description"><para>an array of gchar</para></entry>
+<entry role="parameter_annotations"></entry></row>
+</tbody></tgroup></informaltable>
+</refsect3></refsect2>
+<refsect2 id="nimfx-key-free" role="function">
+<title>nimfx_key_free&#160;()</title>
+<indexterm zone="nimfx-key-free"><primary sortas="key_free">nimfx_key_free</primary></indexterm>
+<programlisting language="C"><link linkend="void"><returnvalue>void</returnvalue></link>
+nimfx_key_free (<parameter><link linkend="NimfxKey"><type>NimfxKey</type></link> *key</parameter>);</programlisting>
+<para>Frees a <parameter>key</parameter>
+</para>
+<refsect3 id="nimfx-key-free.parameters" role="parameters">
+<title>Parameters</title>
+<informaltable role="parameters_table" pgwide="1" frame="none">
+<tgroup cols="3">
+<colspec colname="parameters_name" colwidth="150px"/>
+<colspec colname="parameters_description"/>
+<colspec colname="parameters_annotations" colwidth="200px"/>
+<tbody>
+<row><entry role="parameter_name"><para>key</para></entry>
+<entry role="parameter_description"><para>a <link linkend="NimfxKey"><type>NimfxKey</type></link></para></entry>
+<entry role="parameter_annotations"></entry></row>
+</tbody></tgroup></informaltable>
+</refsect3></refsect2>
+<refsect2 id="nimfx-key-newv" role="function">
+<title>nimfx_key_newv&#160;()</title>
+<indexterm zone="nimfx-key-newv"><primary sortas="key_newv">nimfx_key_newv</primary></indexterm>
+<programlisting language="C"><link linkend="NimfxKey"><returnvalue>NimfxKey</returnvalue></link>&#160;**
+nimfx_key_newv (<parameter>const <link linkend="gchar"><type>gchar</type></link> **keys</parameter>);</programlisting>
+<para>Creates a new array of <link linkend="NimfxKey"><type>NimfxKey</type></link>.</para>
+<refsect3 id="nimfx-key-newv.parameters" role="parameters">
+<title>Parameters</title>
+<informaltable role="parameters_table" pgwide="1" frame="none">
+<tgroup cols="3">
+<colspec colname="parameters_name" colwidth="150px"/>
+<colspec colname="parameters_description"/>
+<colspec colname="parameters_annotations" colwidth="200px"/>
+<tbody>
+<row><entry role="parameter_name"><para>keys</para></entry>
+<entry role="parameter_description"><para>an array of gchar</para></entry>
+<entry role="parameter_annotations"></entry></row>
+</tbody></tgroup></informaltable>
+</refsect3><refsect3 id="nimfx-key-newv.returns" role="returns">
+<title>Returns</title>
+<para> a new array of <link linkend="NimfxKey"><type>NimfxKey</type></link>, which should be freed with
+<link linkend="nimfx-key-freev"><function>nimfx_key_freev()</function></link>.</para>
+</refsect3></refsect2>
+<refsect2 id="nimfx-key-freev" role="function">
+<title>nimfx_key_freev&#160;()</title>
+<indexterm zone="nimfx-key-freev"><primary sortas="key_freev">nimfx_key_freev</primary></indexterm>
+<programlisting language="C"><link linkend="void"><returnvalue>void</returnvalue></link>
+nimfx_key_freev (<parameter><link linkend="NimfxKey"><type>NimfxKey</type></link> **keys</parameter>);</programlisting>
+<para>Frees an array of <parameter>keys</parameter>
+</para>
+<refsect3 id="nimfx-key-freev.parameters" role="parameters">
+<title>Parameters</title>
+<informaltable role="parameters_table" pgwide="1" frame="none">
+<tgroup cols="3">
+<colspec colname="parameters_name" colwidth="150px"/>
+<colspec colname="parameters_description"/>
+<colspec colname="parameters_annotations" colwidth="200px"/>
+<tbody>
+<row><entry role="parameter_name"><para>keys</para></entry>
+<entry role="parameter_description"><para>an array of <link linkend="NimfxKey"><type>NimfxKey</type></link></para></entry>
+<entry role="parameter_annotations"></entry></row>
+</tbody></tgroup></informaltable>
+</refsect3></refsect2>
+<refsect2 id="nimfx-preedit-attr-new" role="function">
+<title>nimfx_preedit_attr_new&#160;()</title>
+<indexterm zone="nimfx-preedit-attr-new"><primary sortas="preedit_attr_new">nimfx_preedit_attr_new</primary></indexterm>
+<programlisting language="C"><link linkend="NimfxPreeditAttr"><returnvalue>NimfxPreeditAttr</returnvalue></link>&#160;*
+nimfx_preedit_attr_new (<parameter><link linkend="NimfxPreeditAttrType"><type>NimfxPreeditAttrType</type></link> type</parameter>,
+                       <parameter><link linkend="guint"><type>guint</type></link> start_index</parameter>,
+                       <parameter><link linkend="guint"><type>guint</type></link> end_index</parameter>);</programlisting>
+<refsect3 id="nimfx-preedit-attr-new.parameters" role="parameters">
+<title>Parameters</title>
+<informaltable role="parameters_table" pgwide="1" frame="none">
+<tgroup cols="3">
+<colspec colname="parameters_name" colwidth="150px"/>
+<colspec colname="parameters_description"/>
+<colspec colname="parameters_annotations" colwidth="200px"/>
+<tbody>
+<row><entry role="parameter_name"><para>type</para></entry>
+<entry role="parameter_description"><para>a <link linkend="NimfxPreeditAttrType"><type>NimfxPreeditAttrType</type></link></para></entry>
+<entry role="parameter_annotations"></entry></row>
+<row><entry role="parameter_name"><para>start_index</para></entry>
+<entry role="parameter_description"><para>start index in characters</para></entry>
+<entry role="parameter_annotations"></entry></row>
+<row><entry role="parameter_name"><para>end_index</para></entry>
+<entry role="parameter_description"><para>end index in characters; The character at this index is not
+included.</para></entry>
+<entry role="parameter_annotations"></entry></row>
+</tbody></tgroup></informaltable>
+</refsect3><refsect3 id="nimfx-preedit-attr-new.returns" role="returns">
+<title>Returns</title>
+<para> a new <link linkend="NimfxPreeditAttr"><type>NimfxPreeditAttr</type></link>, which should be freed with
+<link linkend="nimfx-preedit-attr-free"><function>nimfx_preedit_attr_free()</function></link>.</para>
+</refsect3></refsect2>
+<refsect2 id="nimfx-preedit-attrs-copy" role="function">
+<title>nimfx_preedit_attrs_copy&#160;()</title>
+<indexterm zone="nimfx-preedit-attrs-copy"><primary sortas="preedit_attrs_copy">nimfx_preedit_attrs_copy</primary></indexterm>
+<programlisting language="C"><link linkend="NimfxPreeditAttr"><returnvalue>NimfxPreeditAttr</returnvalue></link>&#160;**
+nimfx_preedit_attrs_copy (<parameter><link linkend="NimfxPreeditAttr"><type>NimfxPreeditAttr</type></link> **attrs</parameter>);</programlisting>
+<refsect3 id="nimfx-preedit-attrs-copy.parameters" role="parameters">
+<title>Parameters</title>
+<informaltable role="parameters_table" pgwide="1" frame="none">
+<tgroup cols="3">
+<colspec colname="parameters_name" colwidth="150px"/>
+<colspec colname="parameters_description"/>
+<colspec colname="parameters_annotations" colwidth="200px"/>
+<tbody>
+<row><entry role="parameter_name"><para>attrs</para></entry>
+<entry role="parameter_description"><para>an array of <link linkend="NimfxPreeditAttr"><type>NimfxPreeditAttr</type></link></para></entry>
+<entry role="parameter_annotations"></entry></row>
+</tbody></tgroup></informaltable>
+</refsect3><refsect3 id="nimfx-preedit-attrs-copy.returns" role="returns">
+<title>Returns</title>
+<para> a new array of <link linkend="NimfxPreeditAttr"><type>NimfxPreeditAttr</type></link>, which should be freed with
+<link linkend="nimfx-preedit-attr-freev"><function>nimfx_preedit_attr_freev()</function></link>.</para>
+</refsect3></refsect2>
+<refsect2 id="nimfx-preedit-attr-free" role="function">
+<title>nimfx_preedit_attr_free&#160;()</title>
+<indexterm zone="nimfx-preedit-attr-free"><primary sortas="preedit_attr_free">nimfx_preedit_attr_free</primary></indexterm>
+<programlisting language="C"><link linkend="void"><returnvalue>void</returnvalue></link>
+nimfx_preedit_attr_free (<parameter><link linkend="NimfxPreeditAttr"><type>NimfxPreeditAttr</type></link> *attr</parameter>);</programlisting>
+<para>Frees a <parameter>attr</parameter>
+</para>
+<refsect3 id="nimfx-preedit-attr-free.parameters" role="parameters">
+<title>Parameters</title>
+<informaltable role="parameters_table" pgwide="1" frame="none">
+<tgroup cols="3">
+<colspec colname="parameters_name" colwidth="150px"/>
+<colspec colname="parameters_description"/>
+<colspec colname="parameters_annotations" colwidth="200px"/>
+<tbody>
+<row><entry role="parameter_name"><para>attr</para></entry>
+<entry role="parameter_description"><para>a <link linkend="NimfxPreeditAttr"><type>NimfxPreeditAttr</type></link></para></entry>
+<entry role="parameter_annotations"></entry></row>
+</tbody></tgroup></informaltable>
+</refsect3></refsect2>
+<refsect2 id="nimfx-preedit-attr-freev" role="function">
+<title>nimfx_preedit_attr_freev&#160;()</title>
+<indexterm zone="nimfx-preedit-attr-freev"><primary sortas="preedit_attr_freev">nimfx_preedit_attr_freev</primary></indexterm>
+<programlisting language="C"><link linkend="void"><returnvalue>void</returnvalue></link>
+nimfx_preedit_attr_freev (<parameter><link linkend="NimfxPreeditAttr"><type>NimfxPreeditAttr</type></link> **attrs</parameter>);</programlisting>
+<para>Frees an array of <parameter>attrs</parameter>
+</para>
+<refsect3 id="nimfx-preedit-attr-freev.parameters" role="parameters">
+<title>Parameters</title>
+<informaltable role="parameters_table" pgwide="1" frame="none">
+<tgroup cols="3">
+<colspec colname="parameters_name" colwidth="150px"/>
+<colspec colname="parameters_description"/>
+<colspec colname="parameters_annotations" colwidth="200px"/>
+<tbody>
+<row><entry role="parameter_name"><para>attrs</para></entry>
+<entry role="parameter_description"><para>an array of <link linkend="NimfxPreeditAttr"><type>NimfxPreeditAttr</type></link></para></entry>
+<entry role="parameter_annotations"></entry></row>
+</tbody></tgroup></informaltable>
+</refsect3></refsect2>
+<refsect2 id="nimfx-method-info-new" role="function">
+<title>nimfx_method_info_new&#160;()</title>
+<indexterm zone="nimfx-method-info-new"><primary sortas="method_info_new">nimfx_method_info_new</primary></indexterm>
+<programlisting language="C"><link linkend="NimfxMethodInfo"><returnvalue>NimfxMethodInfo</returnvalue></link>&#160;*
+nimfx_method_info_new (<parameter><type>void</type></parameter>);</programlisting>
+<refsect3 id="nimfx-method-info-new.returns" role="returns">
+<title>Returns</title>
+<para> a new <link linkend="NimfxMethodInfo"><type>NimfxMethodInfo</type></link>, which should be freed with
+<link linkend="nimfx-method-info-free"><function>nimfx_method_info_free()</function></link>.</para>
+</refsect3></refsect2>
+<refsect2 id="nimfx-method-info-free" role="function">
+<title>nimfx_method_info_free&#160;()</title>
+<indexterm zone="nimfx-method-info-free"><primary sortas="method_info_free">nimfx_method_info_free</primary></indexterm>
+<programlisting language="C"><link linkend="void"><returnvalue>void</returnvalue></link>
+nimfx_method_info_free (<parameter><link linkend="NimfxMethodInfo"><type>NimfxMethodInfo</type></link> *info</parameter>);</programlisting>
+<para>Frees an <parameter>info</parameter>
+.</para>
+<refsect3 id="nimfx-method-info-free.parameters" role="parameters">
+<title>Parameters</title>
+<informaltable role="parameters_table" pgwide="1" frame="none">
+<tgroup cols="3">
+<colspec colname="parameters_name" colwidth="150px"/>
+<colspec colname="parameters_description"/>
+<colspec colname="parameters_annotations" colwidth="200px"/>
+<tbody>
+<row><entry role="parameter_name"><para>info</para></entry>
+<entry role="parameter_description"><para>a <link linkend="NimfxMethodInfo"><type>NimfxMethodInfo</type></link></para></entry>
+<entry role="parameter_annotations"></entry></row>
+</tbody></tgroup></informaltable>
+</refsect3></refsect2>
+<refsect2 id="nimfx-method-info-freev" role="function">
+<title>nimfx_method_info_freev&#160;()</title>
+<indexterm zone="nimfx-method-info-freev"><primary sortas="method_info_freev">nimfx_method_info_freev</primary></indexterm>
+<programlisting language="C"><link linkend="void"><returnvalue>void</returnvalue></link>
+nimfx_method_info_freev (<parameter><link linkend="NimfxMethodInfo"><type>NimfxMethodInfo</type></link> **infos</parameter>);</programlisting>
+<para>Frees an array of <parameter>infos</parameter>
+.</para>
+<refsect3 id="nimfx-method-info-freev.parameters" role="parameters">
+<title>Parameters</title>
+<informaltable role="parameters_table" pgwide="1" frame="none">
+<tgroup cols="3">
+<colspec colname="parameters_name" colwidth="150px"/>
+<colspec colname="parameters_description"/>
+<colspec colname="parameters_annotations" colwidth="200px"/>
+<tbody>
+<row><entry role="parameter_name"><para>infos</para></entry>
+<entry role="parameter_description"><para>an array of <link linkend="NimfxMethodInfo"><type>NimfxMethodInfo</type></link></para></entry>
+<entry role="parameter_annotations"></entry></row>
+</tbody></tgroup></informaltable>
+</refsect3></refsect2>
+
+</refsect1>
+<refsect1 id="nimfx-types.other_details" role="details">
+<title role="details.title">Types and Values</title>
+<refsect2 id="NimfxModifierType" role="enum">
+<title>enum NimfxModifierType</title>
+<indexterm zone="NimfxModifierType"><primary sortas="ModifierType">NimfxModifierType</primary></indexterm>
+<para>A set of bit-flags to indicate the state of modifier keys and mouse buttons
+in various event types. Typical modifier keys are Shift, Control, Meta,
+Super, Hyper, Alt, Compose, Apple, CapsLock or ShiftLock.</para>
+<refsect3 id="NimfxModifierType.members" role="enum_members">
+<title>Members</title>
+<informaltable role="enum_members_table" pgwide="1" frame="none">
+<tgroup cols="3">
+<colspec colname="enum_members_name" colwidth="300px"/>
+<colspec colname="enum_members_description"/>
+<colspec colname="enum_members_annotations" colwidth="200px"/>
+<tbody>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-SHIFT-MASK:CAPS">NIMFX_SHIFT_MASK</para></entry>
+<entry role="enum_member_description"><para>the Shift key.</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-LOCK-MASK:CAPS">NIMFX_LOCK_MASK</para></entry>
+<entry role="enum_member_description"><para>a Lock key (depending on the modifier mapping of the
+X server this may either be CapsLock or ShiftLock).</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-CONTROL-MASK:CAPS">NIMFX_CONTROL_MASK</para></entry>
+<entry role="enum_member_description"><para>the Control key.</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-MOD1-MASK:CAPS">NIMFX_MOD1_MASK</para></entry>
+<entry role="enum_member_description"><para>the fourth modifier key (it depends on the modifier
+mapping of the X server which key is interpreted as this modifier, but
+normally it is the Alt key).</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-MOD2-MASK:CAPS">NIMFX_MOD2_MASK</para></entry>
+<entry role="enum_member_description"><para>the fifth modifier key (it depends on the modifier
+mapping of the X server which key is interpreted as this modifier).</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-MOD3-MASK:CAPS">NIMFX_MOD3_MASK</para></entry>
+<entry role="enum_member_description"><para>the sixth modifier key (it depends on the modifier
+mapping of the X server which key is interpreted as this modifier).</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-MOD4-MASK:CAPS">NIMFX_MOD4_MASK</para></entry>
+<entry role="enum_member_description"><para>the seventh modifier key (it depends on the modifier
+mapping of the X server which key is interpreted as this modifier).</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-MOD5-MASK:CAPS">NIMFX_MOD5_MASK</para></entry>
+<entry role="enum_member_description"><para>the eighth modifier key (it depends on the modifier
+mapping of the X server which key is interpreted as this modifier).</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-BUTTON1-MASK:CAPS">NIMFX_BUTTON1_MASK</para></entry>
+<entry role="enum_member_description"><para>the first mouse button.</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-BUTTON2-MASK:CAPS">NIMFX_BUTTON2_MASK</para></entry>
+<entry role="enum_member_description"><para>the second mouse button.</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-BUTTON3-MASK:CAPS">NIMFX_BUTTON3_MASK</para></entry>
+<entry role="enum_member_description"><para>the third mouse button.</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-BUTTON4-MASK:CAPS">NIMFX_BUTTON4_MASK</para></entry>
+<entry role="enum_member_description"><para>the fourth mouse button.</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-BUTTON5-MASK:CAPS">NIMFX_BUTTON5_MASK</para></entry>
+<entry role="enum_member_description"><para>the fifth mouse button.</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-MODIFIER-RESERVED-13-MASK:CAPS">NIMFX_MODIFIER_RESERVED_13_MASK</para></entry>
+<entry role="enum_member_description"><para>A reserved bit flag; do not use in your own code</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-MODIFIER-RESERVED-14-MASK:CAPS">NIMFX_MODIFIER_RESERVED_14_MASK</para></entry>
+<entry role="enum_member_description"><para>A reserved bit flag; do not use in your own code</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-MODIFIER-RESERVED-15-MASK:CAPS">NIMFX_MODIFIER_RESERVED_15_MASK</para></entry>
+<entry role="enum_member_description"><para>A reserved bit flag; do not use in your own code</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-MODIFIER-RESERVED-16-MASK:CAPS">NIMFX_MODIFIER_RESERVED_16_MASK</para></entry>
+<entry role="enum_member_description"><para>A reserved bit flag; do not use in your own code</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-MODIFIER-RESERVED-17-MASK:CAPS">NIMFX_MODIFIER_RESERVED_17_MASK</para></entry>
+<entry role="enum_member_description"><para>A reserved bit flag; do not use in your own code</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-MODIFIER-RESERVED-18-MASK:CAPS">NIMFX_MODIFIER_RESERVED_18_MASK</para></entry>
+<entry role="enum_member_description"><para>A reserved bit flag; do not use in your own code</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-MODIFIER-RESERVED-19-MASK:CAPS">NIMFX_MODIFIER_RESERVED_19_MASK</para></entry>
+<entry role="enum_member_description"><para>A reserved bit flag; do not use in your own code</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-MODIFIER-RESERVED-20-MASK:CAPS">NIMFX_MODIFIER_RESERVED_20_MASK</para></entry>
+<entry role="enum_member_description"><para>A reserved bit flag; do not use in your own code</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-MODIFIER-RESERVED-21-MASK:CAPS">NIMFX_MODIFIER_RESERVED_21_MASK</para></entry>
+<entry role="enum_member_description"><para>A reserved bit flag; do not use in your own code</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-MODIFIER-RESERVED-22-MASK:CAPS">NIMFX_MODIFIER_RESERVED_22_MASK</para></entry>
+<entry role="enum_member_description"><para>A reserved bit flag; do not use in your own code</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-MODIFIER-RESERVED-23-MASK:CAPS">NIMFX_MODIFIER_RESERVED_23_MASK</para></entry>
+<entry role="enum_member_description"><para>A reserved bit flag; do not use in your own code</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-MODIFIER-RESERVED-24-MASK:CAPS">NIMFX_MODIFIER_RESERVED_24_MASK</para></entry>
+<entry role="enum_member_description"><para>A reserved bit flag; do not use in your own code</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-MODIFIER-RESERVED-25-MASK:CAPS">NIMFX_MODIFIER_RESERVED_25_MASK</para></entry>
+<entry role="enum_member_description"><para>A reserved bit flag; do not use in your own code</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-SUPER-MASK:CAPS">NIMFX_SUPER_MASK</para></entry>
+<entry role="enum_member_description"><para>the Super modifier.</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-HYPER-MASK:CAPS">NIMFX_HYPER_MASK</para></entry>
+<entry role="enum_member_description"><para>the Hyper modifier.</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-META-MASK:CAPS">NIMFX_META_MASK</para></entry>
+<entry role="enum_member_description"><para>the Meta modifier.</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-MODIFIER-RESERVED-29-MASK:CAPS">NIMFX_MODIFIER_RESERVED_29_MASK</para></entry>
+<entry role="enum_member_description"><para>A reserved bit flag; do not use in your own code</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-RELEASE-MASK:CAPS">NIMFX_RELEASE_MASK</para></entry>
+<entry role="enum_member_description"><para>exists because of compatibility.</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-MODIFIER-MASK:CAPS">NIMFX_MODIFIER_MASK</para></entry>
+<entry role="enum_member_description"><para>a mask covering all modifier types.</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+</tbody></tgroup></informaltable>
+</refsect3></refsect2>
+<refsect2 id="NimfxRectangle" role="struct">
+<title>NimfxRectangle</title>
+<indexterm zone="NimfxRectangle"><primary sortas="Rectangle">NimfxRectangle</primary></indexterm>
+<programlisting language="C">typedef struct {
+  int x, y;
+  int width, height;
+} NimfxRectangle;
+</programlisting>
+<para>Defines the position and size of a rectangle.</para>
+<refsect3 id="NimfxRectangle.members" role="struct_members">
+<title>Members</title>
+<informaltable role="struct_members_table" pgwide="1" frame="none">
+<tgroup cols="3">
+<colspec colname="struct_members_name" colwidth="300px"/>
+<colspec colname="struct_members_description"/>
+<colspec colname="struct_members_annotations" colwidth="200px"/>
+<tbody>
+<row role="member"><entry role="struct_member_name"><para><link linkend="int"><type>int</type></link>&#160;<structfield id="NimfxRectangle.x">x</structfield>;</para></entry>
+<entry role="struct_member_description"><para>x</para></entry>
+<entry role="struct_member_annotations"></entry>
+</row>
+<row role="member"><entry role="struct_member_name"><para><link linkend="int"><type>int</type></link>&#160;<structfield id="NimfxRectangle.y">y</structfield>;</para></entry>
+<entry role="struct_member_description"><para>y</para></entry>
+<entry role="struct_member_annotations"></entry>
+</row>
+<row role="member"><entry role="struct_member_name"><para><link linkend="int"><type>int</type></link>&#160;<structfield id="NimfxRectangle.width">width</structfield>;</para></entry>
+<entry role="struct_member_description"><para>width</para></entry>
+<entry role="struct_member_annotations"></entry>
+</row>
+<row role="member"><entry role="struct_member_name"><para><link linkend="int"><type>int</type></link>&#160;<structfield id="NimfxRectangle.height">height</structfield>;</para></entry>
+<entry role="struct_member_description"><para>height</para></entry>
+<entry role="struct_member_annotations"></entry>
+</row>
+</tbody></tgroup></informaltable>
+</refsect3>
+</refsect2>
+<refsect2 id="NimfxKey" role="struct">
+<title>NimfxKey</title>
+<indexterm zone="NimfxKey"><primary sortas="Key">NimfxKey</primary></indexterm>
+<programlisting language="C">typedef struct {
+  guint32 state;
+  guint32 keyval;
+} NimfxKey;
+</programlisting>
+<refsect3 id="NimfxKey.members" role="struct_members">
+<title>Members</title>
+<informaltable role="struct_members_table" pgwide="1" frame="none">
+<tgroup cols="3">
+<colspec colname="struct_members_name" colwidth="300px"/>
+<colspec colname="struct_members_description"/>
+<colspec colname="struct_members_annotations" colwidth="200px"/>
+<tbody>
+<row role="member"><entry role="struct_member_name"><para><link linkend="guint32"><type>guint32</type></link>&#160;<structfield id="NimfxKey.state">state</structfield>;</para></entry>
+<entry role="struct_member_description"><para>a bit-mask representing the state of the modifier keys</para></entry>
+<entry role="struct_member_annotations"></entry>
+</row>
+<row role="member"><entry role="struct_member_name"><para><link linkend="guint32"><type>guint32</type></link>&#160;<structfield id="NimfxKey.keyval">keyval</structfield>;</para></entry>
+<entry role="struct_member_description"><para>the key that was pressed or released.</para></entry>
+<entry role="struct_member_annotations"></entry>
+</row>
+</tbody></tgroup></informaltable>
+</refsect3>
+</refsect2>
+<refsect2 id="NimfxPreeditState" role="enum">
+<title>enum NimfxPreeditState</title>
+<indexterm zone="NimfxPreeditState"><primary sortas="PreeditState">NimfxPreeditState</primary></indexterm>
+<refsect3 id="NimfxPreeditState.members" role="enum_members">
+<title>Members</title>
+<informaltable role="enum_members_table" pgwide="1" frame="none">
+<tgroup cols="3">
+<colspec colname="enum_members_name" colwidth="300px"/>
+<colspec colname="enum_members_description"/>
+<colspec colname="enum_members_annotations" colwidth="200px"/>
+<tbody>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-PREEDIT-STATE-START:CAPS">NIMFX_PREEDIT_STATE_START</para></entry>
+<entry role="enum_member_description"><para>presents preedit-start state.</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-PREEDIT-STATE-END:CAPS">NIMFX_PREEDIT_STATE_END</para></entry>
+<entry role="enum_member_description"><para>presents preedit-end state.</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+</tbody></tgroup></informaltable>
+</refsect3></refsect2>
+<refsect2 id="NimfxPreeditAttrType" role="enum">
+<title>enum NimfxPreeditAttrType</title>
+<indexterm zone="NimfxPreeditAttrType"><primary sortas="PreeditAttrType">NimfxPreeditAttrType</primary></indexterm>
+<refsect3 id="NimfxPreeditAttrType.members" role="enum_members">
+<title>Members</title>
+<informaltable role="enum_members_table" pgwide="1" frame="none">
+<tgroup cols="3">
+<colspec colname="enum_members_name" colwidth="300px"/>
+<colspec colname="enum_members_description"/>
+<colspec colname="enum_members_annotations" colwidth="200px"/>
+<tbody>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-PREEDIT-ATTR-UNDERLINE:CAPS">NIMFX_PREEDIT_ATTR_UNDERLINE</para></entry>
+<entry role="enum_member_description"><para>whether the text has an underline</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-PREEDIT-ATTR-HIGHLIGHT:CAPS">NIMFX_PREEDIT_ATTR_HIGHLIGHT</para></entry>
+<entry role="enum_member_description"><para>whether the text has a highlight</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+</tbody></tgroup></informaltable>
+</refsect3></refsect2>
+<refsect2 id="NimfxPreeditAttr" role="struct">
+<title>NimfxPreeditAttr</title>
+<indexterm zone="NimfxPreeditAttr"><primary sortas="PreeditAttr">NimfxPreeditAttr</primary></indexterm>
+<programlisting language="C">typedef struct {
+  NimfxPreeditAttrType type;
+  guint start_index; /* in characters */
+  guint end_index; /* in characters. The character at this index is not included */
+} NimfxPreeditAttr;
+</programlisting>
+<refsect3 id="NimfxPreeditAttr.members" role="struct_members">
+<title>Members</title>
+<informaltable role="struct_members_table" pgwide="1" frame="none">
+<tgroup cols="3">
+<colspec colname="struct_members_name" colwidth="300px"/>
+<colspec colname="struct_members_description"/>
+<colspec colname="struct_members_annotations" colwidth="200px"/>
+<tbody>
+<row role="member"><entry role="struct_member_name"><para><link linkend="NimfxPreeditAttrType"><type>NimfxPreeditAttrType</type></link>&#160;<structfield id="NimfxPreeditAttr.type">type</structfield>;</para></entry>
+<entry role="struct_member_description"><para>a <link linkend="NimfxPreeditAttrType"><type>NimfxPreeditAttrType</type></link></para></entry>
+<entry role="struct_member_annotations"></entry>
+</row>
+<row role="member"><entry role="struct_member_name"><para><link linkend="guint"><type>guint</type></link>&#160;<structfield id="NimfxPreeditAttr.start-index">start_index</structfield>;</para></entry>
+<entry role="struct_member_description"><para>the start index of the range (in characters).</para></entry>
+<entry role="struct_member_annotations"></entry>
+</row>
+<row role="member"><entry role="struct_member_name"><para><link linkend="guint"><type>guint</type></link>&#160;<structfield id="NimfxPreeditAttr.end-index">end_index</structfield>;</para></entry>
+<entry role="struct_member_description"><para>end index of the range (in characters). The character at this
+index is not included in the range.</para></entry>
+<entry role="struct_member_annotations"></entry>
+</row>
+</tbody></tgroup></informaltable>
+</refsect3>
+</refsect2>
+
+</refsect1>
+
+</refentry>

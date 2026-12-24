@@ -18,7 +18,7 @@ class ProfileTests(unittest.TestCase):
 
     def run_fixture(self, scenario="nested", enabled=True, **environment):
         binary = Path(os.environ["PROFILE_TEST_BIN"]) / ("enabled" if enabled else "disabled")
-        env = {**os.environ, "NIMF_PROFILE_DIR": str(self.directory), "NIMF_PROFILE_CPU": "1", **environment}
+        env = {**os.environ, "NIMFX_PROFILE_DIR": str(self.directory), "NIMFX_PROFILE_CPU": "1", **environment}
         return subprocess.run([str(binary), scenario], env=env, capture_output=True, text=True, check=True)
 
     def test_nested_early_return(self):
@@ -38,11 +38,11 @@ class ProfileTests(unittest.TestCase):
 
     def test_compile_and_runtime_disabled(self):
         self.run_fixture(enabled=False)
-        self.run_fixture(NIMF_PROFILE_DIR="")
+        self.run_fixture(NIMFX_PROFILE_DIR="")
         self.assertEqual(list(self.directory.iterdir()), [])
 
     def test_overflow_is_rejected(self):
-        self.run_fixture("overflow", NIMF_PROFILE_CAPACITY="256")
+        self.run_fixture("overflow", NIMFX_PROFILE_CAPACITY="256")
         with self.assertRaisesRegex(ValueError, "incomplete trace"):
             read_spans(self.directory)
 
@@ -72,8 +72,8 @@ class ProfileTests(unittest.TestCase):
         profile.mkdir()
         for pid, name, start, end in ((1, "client.filter", 110000, 190000),
                                       (2, "server.filter", 120000, 170000)):
-            (profile / f"nimf-{pid}-1.csv").write_text(
-                f"# nimf-profile-v1 pid={pid} thread=1 cpu=0 records=1 dropped=0 incomplete=0 clock_errors=0\n"
+            (profile / f"nimfx-{pid}-1.csv").write_text(
+                f"# nimfx-profile-v1 pid={pid} thread=1 cpu=0 records=1 dropped=0 incomplete=0 clock_errors=0\n"
                 "id,parent,span,detail,start_ns,end_ns,cpu_start_ns,cpu_end_ns\n"
                 f"1,0,{name},0,{start},{end},0,0\n")
         (self.directory / "samples.csv").write_text(
@@ -87,7 +87,7 @@ class ProfileTests(unittest.TestCase):
         self.assertIsNone(report[0]["cpu_p50_us"])
         for pid, name, start, end in ((1, "client.filter", 191000, 199000),
                                       (2, "server.filter", 192000, 198000)):
-            file = profile / f"nimf-{pid}-1.csv"
+            file = profile / f"nimfx-{pid}-1.csv"
             file.write_text(file.read_text().replace("records=1", "records=2") +
                             f"2,0,{name},0,{start},{end},0,0\n")
         analyze(self.directory)
@@ -95,7 +95,7 @@ class ProfileTests(unittest.TestCase):
         self.assertEqual(int(keys[0]["filter_calls"]), 2)
         self.assertEqual(float(keys[0]["client_us"]), 88)
         self.assertEqual(float(keys[0]["client_span_us"]), 89)
-        client_file = profile / "nimf-1-1.csv"
+        client_file = profile / "nimfx-1-1.csv"
         complete = client_file.read_text()
         for start, end in ((150000, 30000000), (90000, 105000)):
             client_file.write_text(complete.replace("records=2", "records=3") +
@@ -103,7 +103,7 @@ class ProfileTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "crosses an input window"):
                 analyze(self.directory)
         client_file.write_text(complete)
-        (profile / "nimf-3-1.csv").write_text((profile / "nimf-1-1.csv").read_text().replace("pid=1", "pid=3"))
+        (profile / "nimfx-3-1.csv").write_text((profile / "nimfx-1-1.csv").read_text().replace("pid=1", "pid=3"))
         with self.assertRaisesRegex(ValueError, "expected one client"):
             analyze(self.directory)
 

@@ -31,9 +31,9 @@ A suite that cannot run counts as a failure. The exception is `sway` on openSUSE
 Leap, which may lack the package.
 
 The compositors are the distribution's own, run headless with software
-rendering. `nimf-inject` types through virtual-keyboard-v1 in sway and through
+rendering. `nimfx-inject` types through virtual-keyboard-v1 in sway and through
 the fake-input protocol in KWin. The entry probes log the text, preedit, keys and
-focus that a real program sees. In the `ibus` suite, `nimf-ibus-probe` selects the
+focus that a real program sees. In the `ibus` suite, `nimfx-ibus-probe` selects the
 engine and types through `ibus-daemon`, as GNOME Shell does.
 
 ## Adding a case

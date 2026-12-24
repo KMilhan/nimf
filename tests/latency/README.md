@@ -18,7 +18,7 @@ REUSE_BASE=1 bash tests/latency/run.sh arch
 
 Podman is required. Set `BUILD_NETWORK=host` if its build network cannot
 reach package mirrors. Runtime containers have no network, host mounts, desktop
-sockets, or session bus access. Each toolkit receives a fresh home, Nimf/Mozc
+sockets, or session bus access. Each toolkit receives a fresh home, Nimfx/Mozc
 profile, D-Bus session, and Xvfb display. Host input settings remain untouched.
 
 ## What is measured
@@ -39,7 +39,7 @@ Japanese cycles type `a`, press Enter, then press Backspace:
 | commit | empty | `あ` | Composition decoration disappears |
 | erase | empty | empty | Committed character disappears |
 
-`INPUT_LANGUAGE=ko` selects Nimf's libhangul engine with its default Dubeolsik
+`INPUT_LANGUAGE=ko` selects Nimfx's libhangul engine with its default Dubeolsik
 layout. Each Korean cycle types `g`, `k`, `s`, Enter, and Backspace. The required
 preedits are `ㅎ`, `하`, and `한`; Enter commits `한`, and Backspace clears it.
 Each composition step has its own timing distribution. The standalone driver
@@ -58,7 +58,7 @@ Two negative controls run after each toolkit benchmark:
   entry region. It must time out at the first key with the final raster unchanged.
 - GTK's simple input context displays `a` or `g` instead. It must time out.
 
-The first cycle is recorded separately. For Nimf/Mozc its first key includes lazy
+The first cycle is recorded separately. For Nimfx/Mozc its first key includes lazy
 helper and server startup. It is not a cold filesystem-cache measurement. Ten warmup
 cycles follow; only the next 100 cycles enter the reported percentiles. A fixed
 random seed adds 0–20 ms before each key to vary its phase against GTK's frame
@@ -138,7 +138,7 @@ REUSE_BASE=1 ITERATIONS=200 WARMUP=20 POLL_US=1000 \
 
 `RUN_TIMEOUT` sets the whole-container timeout in seconds, default 600. Large
 sample budgets may need a longer timeout. The standalone driver also accepts
-`--timeout-ms` per key; see `nimf-latency-driver --help` inside the image.
+`--timeout-ms` per key; see `nimfx-latency-driver --help` inside the image.
 No machine-independent latency threshold is enforced.
 Set `TOOLKIT=gtk3` or `TOOLKIT=gtk4` to run one toolkit; the default runs both.
 
@@ -156,40 +156,41 @@ IM_FRAMEWORK=ibus INPUT_LANGUAGE=ja bash tests/latency/run.sh ubuntu
 IM_FRAMEWORK=fcitx5 INPUT_LANGUAGE=ko REUSE_BASE=1 bash tests/latency/run.sh arch
 ```
 
-`IM_FRAMEWORK` selects `nimf`, `ibus`, `fcitx5`, or `upstream` for the whole run. The default
-is `nimf`. The runner rejects an unknown `IM_FRAMEWORK` or `INPUT_LANGUAGE`
+`IM_FRAMEWORK` selects `nimfx`, `ibus`, `fcitx5`, or `upstream` for the whole run. The default
+is `nimfx`. The runner rejects an unknown `IM_FRAMEWORK` or `INPUT_LANGUAGE`
 before it builds anything, then passes the selected framework to the container.
-A comparison run builds `nimf-latency-<distro>:frameworks-<framework>` on top of
-`nimf-latency-<distro>:test`, so Nimf images stay free of IBus and Fcitx5
+A comparison run builds `nimfx-latency-<distro>:frameworks-<framework>` on top of
+`nimfx-latency-<distro>:test`, so Nimfx images stay free of IBus and Fcitx5
 packages. `tests/latency/Dockerfile.frameworks.ubuntu` and
 `tests/latency/Dockerfile.frameworks.arch` install the framework, its GTK3 and
 GTK4 modules, and the language engine. The layer build writes
 `frameworks-build.log`. `REUSE_BASE=1` skips only the dependency images, so the
-Nimf image and the comparison layer still build. The same probe and driver
+Nimfx image and the comparison layer still build. The same probe and driver
 binaries serve every framework.
 
 `IM_FRAMEWORK=upstream` measures this fork's direct upstream, `hamonikr/nimf`.
 `tests/latency/Dockerfile.upstream` clones the revision pinned in
 `UPSTREAM_REVISION` (default `b4a141aec1c833541f163da8b1beb9ab1e0c0615`, the
 revision used by the 2026-11-08 archive) and installs its library, server, GTK3
-and GTK4 modules, and Hangul engine over `nimf-latency-<distro>:test` with `-g
--O2`. The tag is `nimf-latency-<distro>:upstream` and the build log is
+and GTK4 modules, and Hangul engine next to Nimfx in `nimfx-latency-<distro>:test`
+with `-g -O2`. The tag is `nimfx-latency-<distro>:upstream` and the build log is
 `upstream-build.log`. Upstream has no Mozc engine, so `IM_FRAMEWORK=upstream`
 with `INPUT_LANGUAGE=ja` exits before any image build. The upstream build leaves
 out its Anthy engine. `versions.txt` copies the repository, revision, and flags from
-`/opt/upstream-info`. Upstream keeps the `nimf` daemon and socket path, so the
-same driver and readiness check apply. Upstream does not exit on SIGTERM, so
-its runs record `forced` in `shutdown.txt`.
+`/opt/upstream-info`. The daemon, socket, settings and input modules of
+upstream are called `nimf`, so they do not overwrite those of Nimfx in the
+image. The same driver and readiness check apply. Upstream does not exit on
+SIGTERM, so its runs record `forced` in `shutdown.txt`.
 
 Arch IBus Japanese builds the IBus Mozc engine from the same source revision as
-the Mozc server that Nimf uses, so both frameworks talk to one server binary.
+the Mozc server that Nimfx uses, so both frameworks talk to one server binary.
 Arch Fcitx5 Japanese installs the packaged Mozc engine instead, which replaces
 `/usr/lib/mozc/mozc_server` in that image only. Korean keeps the source-built
 server. `versions.txt` records package versions plus server and helper hashes, so
 the engine difference stays visible in the evidence. Ubuntu uses packaged Mozc for
 all three frameworks.
 
-`PROFILE=1` is Nimf only. Combining it with `ibus`, `fcitx5`, or `upstream` fails before an
+`PROFILE=1` is Nimfx only. Combining it with `ibus`, `fcitx5`, or `upstream` fails before an
 image build, and the container session rejects the same combination. The known
 Ubuntu IBus 1.5.29 failure of the Japanese GTK4 commit gate needs `TOOLKIT=gtk3`
 for that combination. `bash tests/latency/check.sh` verifies runner argument
@@ -199,7 +200,7 @@ passing and these rejections without starting a container.
 uses Dubeolsik with word commit and automatic reordering disabled. Japanese uses
 Mozc's Hiragana mode. IBus keeps its default panel enabled. Its Mozc engine uses
 the packaged candidate renderer, with the IBus panel available as a fallback.
-Nimf and Fcitx5 also keep their candidate UI enabled. Only one framework is
+Nimfx and Fcitx5 also keep their candidate UI enabled. Only one framework is
 launched in each session.
 Both negative controls run for every framework, language, and toolkit.
 
@@ -212,13 +213,13 @@ neither widget callbacks nor these whole-stack results isolate framework CPU cos
 
 ## Related checks
 
-`bash tests/cursor/run.sh nimf-latency-ubuntu:test` reuses the images built here to prove
+`bash tests/cursor/run.sh nimfx-latency-ubuntu:test` reuses the images built here to prove
 that a window move still produces a fresh cursor location. It is the correctness gate for
 the cached root coordinates in the GTK client modules, described in tests/cursor/README.md.
 
 ## Recorded results
 
-The [2026-11-16 framework comparison](RESULTS.md) records Nimf against packaged IBus and Fcitx5 on Ubuntu and Arch in GTK3 and GTK4, with engine parity notes.
+The [2026-11-16 framework comparison](RESULTS.md) records Nimfx against packaged IBus and Fcitx5 on Ubuntu and Arch in GTK3 and GTK4, with engine parity notes.
 
 For internal hotspots, use the [optional input-path profiler](../profile/README.md).
 It separates IPC waits, toolkit callbacks, engine work, and helper requests.

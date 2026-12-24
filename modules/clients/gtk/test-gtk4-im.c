@@ -1,14 +1,14 @@
 /* -*- Mode: C; indent-tabs-mode: nil; c-basic-offset: 2; tab-width: 2 -*- */
 /*
  * test-gtk4-im.c
- * This file is part of Nimf.
+ * This file is part of Nimfx.
  *
- * Nimf is free software: you can redistribute it and/or modify it
+ * Nimfx is free software: you can redistribute it and/or modify it
  * under the terms of the GNU Lesser General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
  *
- * Nimf is distributed in the hope that it will be useful, but
+ * Nimfx is distributed in the hope that it will be useful, but
  * WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
  * See the GNU Lesser General Public License for more details.
@@ -17,8 +17,8 @@
  * along with this program;  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include "im-nimf-gtk4.c"
-#include "nimf-message-private.h"
+#include "im-nimfx-gtk4.c"
+#include "nimfx-message-private.h"
 #include <gio/gunixsocketaddress.h>
 #include <glib/gstdio.h>
 #include <string.h>
@@ -86,13 +86,13 @@ serve_gtk4 (gpointer data)
   GSocket *conn = g_socket_accept (server->listener, NULL, NULL);
   g_assert_nonnull (conn);
 
-  NimfMessage *message;
-  while ((message = nimf_recv_message (conn)))
+  NimfxMessage *message;
+  while ((message = nimfx_recv_message (conn)))
   {
     guint16 icid = message->header.icid;
-    NimfMessageType type = message->header.type;
+    NimfxMessageType type = message->header.type;
 
-    if (type == NIMF_MESSAGE_SET_SURROUNDING)
+    if (type == NIMFX_MESSAGE_SET_SURROUNDING)
     {
       gsize text_len = strlen (message->data);
       gint len = 0;
@@ -108,13 +108,13 @@ serve_gtk4 (gpointer data)
       server->last_surrounding_cursor = cursor;
       g_mutex_unlock (&server->lock);
     }
-    else if (type == NIMF_MESSAGE_SET_CURSOR_LOCATION)
+    else if (type == NIMFX_MESSAGE_SET_CURSOR_LOCATION)
     {
       g_mutex_lock (&server->lock);
       server->cursor_location_count++;
       g_mutex_unlock (&server->lock);
     }
-    else if (type == NIMF_MESSAGE_RESET)
+    else if (type == NIMFX_MESSAGE_RESET)
     {
       gboolean probe;
       g_mutex_lock (&server->lock);
@@ -123,30 +123,30 @@ serve_gtk4 (gpointer data)
 
       if (probe)
       {
-        g_assert_true (nimf_send_message (conn, icid,
-                                          NIMF_MESSAGE_RETRIEVE_SURROUNDING,
-                                          NULL, 0, NULL));
-        NimfMessage *reply = nimf_recv_message (conn);
+        g_assert_true (nimfx_send_message (conn, icid,
+                                           NIMFX_MESSAGE_RETRIEVE_SURROUNDING,
+                                           NULL, 0, NULL));
+        NimfxMessage *reply = nimfx_recv_message (conn);
         g_assert_nonnull (reply);
         g_assert_cmpint (reply->header.type, ==,
-                         NIMF_MESSAGE_RETRIEVE_SURROUNDING_REPLY);
+                         NIMFX_MESSAGE_RETRIEVE_SURROUNDING_REPLY);
         g_assert_cmpuint (reply->header.data_len, ==, sizeof (gboolean));
         gboolean retrieve_val = FALSE;
         memcpy (&retrieve_val, reply->data, sizeof (gboolean));
-        nimf_message_unref (reply);
+        nimfx_message_unref (reply);
 
         gint delete_args[2] = { -2, 1 };
-        g_assert_true (nimf_send_message (conn, icid,
-                                          NIMF_MESSAGE_DELETE_SURROUNDING,
-                                          delete_args, sizeof (delete_args), NULL));
-        reply = nimf_recv_message (conn);
+        g_assert_true (nimfx_send_message (conn, icid,
+                                           NIMFX_MESSAGE_DELETE_SURROUNDING,
+                                           delete_args, sizeof (delete_args), NULL));
+        reply = nimfx_recv_message (conn);
         g_assert_nonnull (reply);
         g_assert_cmpint (reply->header.type, ==,
-                         NIMF_MESSAGE_DELETE_SURROUNDING_REPLY);
+                         NIMFX_MESSAGE_DELETE_SURROUNDING_REPLY);
         g_assert_cmpuint (reply->header.data_len, ==, sizeof (gboolean));
         gboolean delete_val = FALSE;
         memcpy (&delete_val, reply->data, sizeof (gboolean));
-        nimf_message_unref (reply);
+        nimfx_message_unref (reply);
 
         g_mutex_lock (&server->lock);
         server->got_retrieve_reply = TRUE;
@@ -157,8 +157,8 @@ serve_gtk4 (gpointer data)
       }
     }
 
-    nimf_message_unref (message);
-    g_assert_true (nimf_send_message (conn, icid, type + 1, NULL, 0, NULL));
+    nimfx_message_unref (message);
+    g_assert_true (nimfx_send_message (conn, icid, type + 1, NULL, 0, NULL));
   }
 
   g_object_unref (conn);
@@ -228,7 +228,7 @@ handle_delete_surrounding (G_GNUC_UNUSED GtkIMContext *context,
 static void
 test_dynamic_type_registration (void)
 {
-  GType type = NIMF_GTK4_TYPE_IM_CONTEXT;
+  GType type = NIMFX_GTK4_TYPE_IM_CONTEXT;
   g_assert_true (g_type_is_a (type, GTK_TYPE_IM_CONTEXT));
   g_assert_true (g_type_get_plugin (type) == G_TYPE_PLUGIN (test_module));
 }
@@ -237,7 +237,7 @@ static void
 test_surrounding_signal_return_values (void)
 {
   FakeGtk4Server *server = start_server ();
-  GtkIMContext *context = g_object_new (NIMF_GTK4_TYPE_IM_CONTEXT, NULL);
+  GtkIMContext *context = g_object_new (NIMFX_GTK4_TYPE_IM_CONTEXT, NULL);
   SurroundingSignalState state = {
     .retrieve_result = TRUE,
     .delete_result = TRUE,
@@ -288,7 +288,7 @@ static void
 test_surrounding_offsets_and_selection (void)
 {
   FakeGtk4Server *server = start_server ();
-  GtkIMContext *context = g_object_new (NIMF_GTK4_TYPE_IM_CONTEXT, NULL);
+  GtkIMContext *context = g_object_new (NIMFX_GTK4_TYPE_IM_CONTEXT, NULL);
   const gchar *mixed = "a한😀b";
 
   /* Cursor byte 8 -> char 3; anchor byte 1 stays byte 1 on simple context. */
@@ -301,13 +301,13 @@ test_surrounding_offsets_and_selection (void)
   g_mutex_unlock (&server->lock);
 
   /* NULL text is ignored safely without sending a message. */
-  nimf_gtk4_im_context_set_surrounding_with_selection (context, NULL, -1, 0, 0);
+  nimfx_gtk4_im_context_set_surrounding_with_selection (context, NULL, -1, 0, 0);
   g_mutex_lock (&server->lock);
   g_assert_cmpuint (server->surrounding_count, ==, 1);
   g_mutex_unlock (&server->lock);
 
   /* Explicit len and out-of-range cursor_index clamp to UTF-8 character count. */
-  nimf_gtk4_im_context_set_surrounding (context, mixed, 4, 99);
+  nimfx_gtk4_im_context_set_surrounding (context, mixed, 4, 99);
   g_mutex_lock (&server->lock);
   g_assert_cmpuint (server->surrounding_count, ==, 2);
   g_assert_cmpstr (server->last_surrounding_text, ==, "a한");
@@ -315,7 +315,7 @@ test_surrounding_offsets_and_selection (void)
   g_assert_cmpint (server->last_surrounding_cursor, ==, 2);
   g_mutex_unlock (&server->lock);
 
-  nimf_gtk4_im_context_set_surrounding (context, mixed, -1, -5);
+  nimfx_gtk4_im_context_set_surrounding (context, mixed, -1, -5);
   g_mutex_lock (&server->lock);
   g_assert_cmpuint (server->surrounding_count, ==, 3);
   g_assert_cmpint (server->last_surrounding_len, ==, -1);
@@ -330,10 +330,10 @@ static void
 test_null_event_and_no_surface_cursor (void)
 {
   FakeGtk4Server *server = start_server ();
-  GtkIMContext *context = g_object_new (NIMF_GTK4_TYPE_IM_CONTEXT, NULL);
+  GtkIMContext *context = g_object_new (NIMFX_GTK4_TYPE_IM_CONTEXT, NULL);
   GdkRectangle area = { 12, 34, 2, 16 };
 
-  g_assert_false (nimf_gtk4_im_context_filter_keypress (context, NULL));
+  g_assert_false (nimfx_gtk4_im_context_filter_keypress (context, NULL));
 
   gtk_im_context_set_cursor_location (context, &area);
   g_mutex_lock (&server->lock);
@@ -348,10 +348,10 @@ test_null_event_and_no_surface_cursor (void)
 int
 main (int argc, char **argv)
 {
-  g_autofree gchar *runtime = g_dir_make_tmp ("nimf-test-gtk4-im-XXXXXX", NULL);
+  g_autofree gchar *runtime = g_dir_make_tmp ("nimfx-test-gtk4-im-XXXXXX", NULL);
   g_assert_nonnull (runtime);
   g_setenv ("XDG_RUNTIME_DIR", runtime, TRUE);
-  g_autofree gchar *directory = g_build_filename (runtime, "nimf", NULL);
+  g_autofree gchar *directory = g_build_filename (runtime, "nimfx", NULL);
   g_assert_cmpint (g_mkdir (directory, 0700), ==, 0);
   socket_path = g_build_filename (directory, "socket", NULL);
 
@@ -360,8 +360,8 @@ main (int argc, char **argv)
   g_unsetenv ("WAYLAND_DISPLAY");
   g_setenv ("GSK_RENDERER", "cairo", TRUE);
   g_setenv ("GDK_DISABLE", "gl,vulkan", TRUE);
-  /* Prevent GTK4 from loading an installed libim-nimf-gtk4.so plugin that
-   * would register NimfGtk4IMContext before test_module does. */
+  /* Prevent GTK4 from loading an installed libim-nimfx-gtk4.so plugin that
+   * would register NimfxGtk4IMContext before test_module does. */
   g_setenv ("GTK_IM_MODULE", "none", TRUE);
   g_setenv ("GIO_MODULE_DIR", runtime, TRUE);
   g_setenv ("GTK_PATH", runtime, TRUE);
@@ -372,7 +372,7 @@ main (int argc, char **argv)
 
   test_module = g_object_new (test_type_module_get_type (), NULL);
   g_assert_true (g_type_module_use (G_TYPE_MODULE (test_module)));
-  nimf_gtk4_im_context_register_type (G_TYPE_MODULE (test_module));
+  nimfx_gtk4_im_context_register_type (G_TYPE_MODULE (test_module));
 
   g_test_add_func ("/gtk4/im/dynamic-type", test_dynamic_type_registration);
   g_test_add_func ("/gtk4/im/surrounding-signal-return",

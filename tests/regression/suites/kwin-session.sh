@@ -6,11 +6,11 @@ export XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=KDE
 
 # KWin offers fake input only to programs whose desktop file asks for it.
 mkdir -p "$XDG_DATA_HOME/applications"
-cat > "$XDG_DATA_HOME/applications/nimf-inject.desktop" <<EOF
+cat > "$XDG_DATA_HOME/applications/nimfx-inject.desktop" <<EOF
 [Desktop Entry]
 Type=Application
-Name=nimf-inject
-Exec=$(command -v nimf-inject)
+Name=nimfx-inject
+Exec=$(command -v nimfx-inject)
 NoDisplay=true
 X-KDE-Wayland-Interfaces=org_kde_kwin_fake_input
 EOF

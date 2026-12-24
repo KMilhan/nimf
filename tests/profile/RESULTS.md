@@ -22,14 +22,14 @@ The first cold/profile-startup cycle is excluded. CPU-clock instrumentation was 
 
 `client.filter` includes synchronous IPC and callbacks before the API returns. It is different
 from injection-to-model and injection-to-framebuffer. The model can update before filtering finishes.
-Preedit dispatch self time includes Nimf state updates and toolkit signal handlers, excluding
-instrumented nested IPC calls. It does not isolate GTK/Pango from Nimf bookkeeping.
+Preedit dispatch self time includes Nimfx state updates and toolkit signal handlers, excluding
+instrumented nested IPC calls. It does not isolate GTK/Pango from Nimfx bookkeeping.
 
 The Korean `hangul_ic_process` calculation is already far below 100 us. Preedit delivery and
 synchronous callback round trips dominate these measured filters. GTK4 also filters each
 unhandled Enter and Backspace twice in this workload. Both calls are retained in per-key totals.
 
-Japanese helper wait/read P50 was 414.03–486.94 us, with only 14.36–14.75 us of Nimf-thread CPU time.
+Japanese helper wait/read P50 was 414.03–486.94 us, with only 14.36–14.75 us of Nimfx-thread CPU time.
 That gap includes remote work and scheduling, not just socket overhead. The helper and Mozc server
 are not internally instrumented. S-expression parsing added 29.93–30.88 us P50.
 

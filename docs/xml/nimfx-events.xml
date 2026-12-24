@@ -1,0 +1,255 @@
+<?xml version="1.0"?>
+<!DOCTYPE refentry PUBLIC "-//OASIS//DTD DocBook XML V4.3//EN"
+               "http://www.oasis-open.org/docbook/xml/4.3/docbookx.dtd"
+[
+  <!ENTITY % local.common.attrib "xmlns:xi  CDATA  #FIXED 'http://www.w3.org/2003/XInclude'">
+  <!ENTITY % gtkdocentities SYSTEM "../xml/gtkdocentities.ent">
+  %gtkdocentities;
+]>
+<refentry id="nimfx-events">
+<refmeta>
+<refentrytitle role="top_of_page" id="nimfx-events.top_of_page">Events</refentrytitle>
+<manvolnum>3</manvolnum>
+<refmiscinfo>NIMFX Library</refmiscinfo>
+</refmeta>
+<refnamediv>
+<refname>Events</refname>
+<refpurpose></refpurpose>
+</refnamediv>
+
+<refsect1 id="nimfx-events.functions" role="functions_proto">
+<title role="functions_proto.title">Functions</title>
+<informaltable pgwide="1" frame="none">
+<tgroup cols="2">
+<colspec colname="functions_proto_type" colwidth="150px"/>
+<colspec colname="functions_proto_name"/>
+<tbody>
+<row><entry role="function_type"><link linkend="NimfxEvent"><returnvalue>NimfxEvent</returnvalue></link>&#160;*
+</entry><entry role="function_name"><link linkend="nimfx-event-new">nimfx_event_new</link>&#160;<phrase role="c_punctuation">()</phrase></entry></row>
+<row><entry role="function_type"><link linkend="void"><returnvalue>void</returnvalue></link>
+</entry><entry role="function_name"><link linkend="nimfx-event-free">nimfx_event_free</link>&#160;<phrase role="c_punctuation">()</phrase></entry></row>
+<row><entry role="function_type"><link linkend="gboolean"><returnvalue>gboolean</returnvalue></link>
+</entry><entry role="function_name"><link linkend="nimfx-event-matches">nimfx_event_matches</link>&#160;<phrase role="c_punctuation">()</phrase></entry></row>
+<row><entry role="function_type"><link linkend="guint"><returnvalue>guint</returnvalue></link>
+</entry><entry role="function_name"><link linkend="nimfx-event-keycode-to-qwerty-keyval">nimfx_event_keycode_to_qwerty_keyval</link>&#160;<phrase role="c_punctuation">()</phrase></entry></row>
+
+</tbody>
+</tgroup>
+</informaltable>
+</refsect1>
+<refsect1 id="nimfx-events.other" role="other_proto">
+<title role="other_proto.title">Types and Values</title>
+<informaltable pgwide="1" frame="none">
+<tgroup cols="2">
+<colspec colname="other_proto_type" colwidth="150px"/>
+<colspec colname="other_proto_name"/>
+<tbody>
+<row><entry role="datatype_keyword">enum</entry><entry role="function_name"><link linkend="NimfxEventType">NimfxEventType</link></entry></row>
+<row><entry role="datatype_keyword">struct</entry><entry role="function_name"><link linkend="NimfxEventKey">NimfxEventKey</link></entry></row>
+<row><entry role="datatype_keyword">union</entry><entry role="function_name"><link linkend="NimfxEvent">NimfxEvent</link></entry></row>
+
+</tbody>
+</tgroup>
+</informaltable>
+</refsect1>
+
+
+<refsect1 id="nimfx-events.description" role="desc">
+<title role="desc.title">Description</title>
+
+</refsect1>
+<refsect1 id="nimfx-events.functions_details" role="details">
+<title role="details.title">Functions</title>
+<refsect2 id="nimfx-event-new" role="function">
+<title>nimfx_event_new&#160;()</title>
+<indexterm zone="nimfx-event-new"><primary sortas="event_new">nimfx_event_new</primary></indexterm>
+<programlisting language="C"><link linkend="NimfxEvent"><returnvalue>NimfxEvent</returnvalue></link>&#160;*
+nimfx_event_new (<parameter><link linkend="NimfxEventType"><type>NimfxEventType</type></link> type</parameter>);</programlisting>
+<para>Creates a new event of the given type. All fields are set to 0.</para>
+<refsect3 id="nimfx-event-new.parameters" role="parameters">
+<title>Parameters</title>
+<informaltable role="parameters_table" pgwide="1" frame="none">
+<tgroup cols="3">
+<colspec colname="parameters_name" colwidth="150px"/>
+<colspec colname="parameters_description"/>
+<colspec colname="parameters_annotations" colwidth="200px"/>
+<tbody>
+<row><entry role="parameter_name"><para>type</para></entry>
+<entry role="parameter_description"><para>a <link linkend="NimfxEventType"><type>NimfxEventType</type></link></para></entry>
+<entry role="parameter_annotations"></entry></row>
+</tbody></tgroup></informaltable>
+</refsect3><refsect3 id="nimfx-event-new.returns" role="returns">
+<title>Returns</title>
+<para> a new <link linkend="NimfxEvent"><type>NimfxEvent</type></link>, which should be freed with <link linkend="nimfx-event-free"><function>nimfx_event_free()</function></link>.</para>
+</refsect3></refsect2>
+<refsect2 id="nimfx-event-free" role="function">
+<title>nimfx_event_free&#160;()</title>
+<indexterm zone="nimfx-event-free"><primary sortas="event_free">nimfx_event_free</primary></indexterm>
+<programlisting language="C"><link linkend="void"><returnvalue>void</returnvalue></link>
+nimfx_event_free (<parameter><link linkend="NimfxEvent"><type>NimfxEvent</type></link> *event</parameter>);</programlisting>
+<para>Frees <parameter>event</parameter>
+.</para>
+<refsect3 id="nimfx-event-free.parameters" role="parameters">
+<title>Parameters</title>
+<informaltable role="parameters_table" pgwide="1" frame="none">
+<tgroup cols="3">
+<colspec colname="parameters_name" colwidth="150px"/>
+<colspec colname="parameters_description"/>
+<colspec colname="parameters_annotations" colwidth="200px"/>
+<tbody>
+<row><entry role="parameter_name"><para>event</para></entry>
+<entry role="parameter_description"><para>a <link linkend="NimfxEvent"><type>NimfxEvent</type></link></para></entry>
+<entry role="parameter_annotations"></entry></row>
+</tbody></tgroup></informaltable>
+</refsect3></refsect2>
+<refsect2 id="nimfx-event-matches" role="function">
+<title>nimfx_event_matches&#160;()</title>
+<indexterm zone="nimfx-event-matches"><primary sortas="event_matches">nimfx_event_matches</primary></indexterm>
+<programlisting language="C"><link linkend="gboolean"><returnvalue>gboolean</returnvalue></link>
+nimfx_event_matches (<parameter><link linkend="NimfxEvent"><type>NimfxEvent</type></link> *event</parameter>,
+                    <parameter>const <link linkend="NimfxKey"><type>NimfxKey</type></link> **keys</parameter>);</programlisting>
+<para>Checks if <parameter>event</parameter>
+ matches one of the <parameter>keys</parameter>
+.</para>
+<refsect3 id="nimfx-event-matches.parameters" role="parameters">
+<title>Parameters</title>
+<informaltable role="parameters_table" pgwide="1" frame="none">
+<tgroup cols="3">
+<colspec colname="parameters_name" colwidth="150px"/>
+<colspec colname="parameters_description"/>
+<colspec colname="parameters_annotations" colwidth="200px"/>
+<tbody>
+<row><entry role="parameter_name"><para>event</para></entry>
+<entry role="parameter_description"><para>a <link linkend="NimfxEvent"><type>NimfxEvent</type></link></para></entry>
+<entry role="parameter_annotations"></entry></row>
+<row><entry role="parameter_name"><para>keys</para></entry>
+<entry role="parameter_description"><para>a <link linkend="NULL:CAPS"><literal>NULL</literal></link>-terminated array of <link linkend="NimfxKey"><type>NimfxKey</type></link></para></entry>
+<entry role="parameter_annotations"></entry></row>
+</tbody></tgroup></informaltable>
+</refsect3><refsect3 id="nimfx-event-matches.returns" role="returns">
+<title>Returns</title>
+<para> <link linkend="TRUE:CAPS"><type>TRUE</type></link> if a match was found.</para>
+</refsect3></refsect2>
+<refsect2 id="nimfx-event-keycode-to-qwerty-keyval" role="function">
+<title>nimfx_event_keycode_to_qwerty_keyval&#160;()</title>
+<indexterm zone="nimfx-event-keycode-to-qwerty-keyval"><primary sortas="event_keycode_to_qwerty_keyval">nimfx_event_keycode_to_qwerty_keyval</primary></indexterm>
+<programlisting language="C"><link linkend="guint"><returnvalue>guint</returnvalue></link>
+nimfx_event_keycode_to_qwerty_keyval (<parameter>const <link linkend="NimfxEvent"><type>NimfxEvent</type></link> *event</parameter>);</programlisting>
+<para>Converts <parameter>event</parameter>
+ to qwerty keyval. Use only for PC keyboards.</para>
+<refsect3 id="nimfx-event-keycode-to-qwerty-keyval.parameters" role="parameters">
+<title>Parameters</title>
+<informaltable role="parameters_table" pgwide="1" frame="none">
+<tgroup cols="3">
+<colspec colname="parameters_name" colwidth="150px"/>
+<colspec colname="parameters_description"/>
+<colspec colname="parameters_annotations" colwidth="200px"/>
+<tbody>
+<row><entry role="parameter_name"><para>event</para></entry>
+<entry role="parameter_description"><para>a <link linkend="NimfxEvent"><type>NimfxEvent</type></link></para></entry>
+<entry role="parameter_annotations"></entry></row>
+</tbody></tgroup></informaltable>
+</refsect3><refsect3 id="nimfx-event-keycode-to-qwerty-keyval.returns" role="returns">
+<title>Returns</title>
+<para> the <link linkend="guint"><type>guint</type></link> value</para>
+</refsect3></refsect2>
+
+</refsect1>
+<refsect1 id="nimfx-events.other_details" role="details">
+<title role="details.title">Types and Values</title>
+<refsect2 id="NimfxEventType" role="enum">
+<title>enum NimfxEventType</title>
+<indexterm zone="NimfxEventType"><primary sortas="EventType">NimfxEventType</primary></indexterm>
+<refsect3 id="NimfxEventType.members" role="enum_members">
+<title>Members</title>
+<informaltable role="enum_members_table" pgwide="1" frame="none">
+<tgroup cols="3">
+<colspec colname="enum_members_name" colwidth="300px"/>
+<colspec colname="enum_members_description"/>
+<colspec colname="enum_members_annotations" colwidth="200px"/>
+<tbody>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-EVENT-NOTHING:CAPS">NIMFX_EVENT_NOTHING</para></entry>
+<entry role="enum_member_description"><para>a special code to indicate a null event.</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-EVENT-KEY-PRESS:CAPS">NIMFX_EVENT_KEY_PRESS</para></entry>
+<entry role="enum_member_description"><para>a key has been pressed.</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+<row role="constant"><entry role="enum_member_name"><para id="NIMFX-EVENT-KEY-RELEASE:CAPS">NIMFX_EVENT_KEY_RELEASE</para></entry>
+<entry role="enum_member_description"><para>a key has been released.</para>
+</entry>
+<entry role="enum_member_annotations"></entry>
+</row>
+</tbody></tgroup></informaltable>
+</refsect3></refsect2>
+<refsect2 id="NimfxEventKey" role="struct">
+<title>struct NimfxEventKey</title>
+<indexterm zone="NimfxEventKey"><primary sortas="EventKey">NimfxEventKey</primary></indexterm>
+<programlisting language="C">struct NimfxEventKey {
+  NimfxEventType type;
+  guint32       state;
+  guint32       keyval;
+  guint32       hardware_keycode;
+};
+</programlisting>
+<para>Describes a key press or key release event.</para>
+<refsect3 id="NimfxEventKey.members" role="struct_members">
+<title>Members</title>
+<informaltable role="struct_members_table" pgwide="1" frame="none">
+<tgroup cols="3">
+<colspec colname="struct_members_name" colwidth="300px"/>
+<colspec colname="struct_members_description"/>
+<colspec colname="struct_members_annotations" colwidth="200px"/>
+<tbody>
+<row role="member"><entry role="struct_member_name"><para><link linkend="NimfxEventType"><type>NimfxEventType</type></link>&#160;<structfield id="NimfxEventKey.type">type</structfield>;</para></entry>
+<entry role="struct_member_description"><para>the type of the event (<link linkend="NIMFX-EVENT-KEY-PRESS:CAPS"><literal>NIMFX_EVENT_KEY_PRESS</literal></link> or
+<link linkend="NIMFX-EVENT-KEY-RELEASE:CAPS"><literal>NIMFX_EVENT_KEY_RELEASE</literal></link>).</para></entry>
+<entry role="struct_member_annotations"></entry>
+</row>
+<row role="member"><entry role="struct_member_name"><para><link linkend="guint32"><type>guint32</type></link>&#160;<structfield id="NimfxEventKey.state">state</structfield>;</para></entry>
+<entry role="struct_member_description"><para>a bit-mask representing the state of
+the modifier keys (e.g. Control, Shift and Alt) and the pointer
+buttons. See <link linkend="NimfxModifierType"><type>NimfxModifierType</type></link>. </para></entry>
+<entry role="struct_member_annotations"><emphasis role="annotation">[<acronym>type</acronym> NimfxModifierType]</emphasis></entry>
+</row>
+<row role="member"><entry role="struct_member_name"><para><link linkend="guint32"><type>guint32</type></link>&#160;<structfield id="NimfxEventKey.keyval">keyval</structfield>;</para></entry>
+<entry role="struct_member_description"><para>the key that was pressed or released. See the
+<literal>nimfx-key-syms.h</literal> header file for a complete list of Nimfx key codes.</para></entry>
+<entry role="struct_member_annotations"></entry>
+</row>
+<row role="member"><entry role="struct_member_name"><para><link linkend="guint32"><type>guint32</type></link>&#160;<structfield id="NimfxEventKey.hardware-keycode">hardware_keycode</structfield>;</para></entry>
+<entry role="struct_member_description"><para>the raw code of the key that was pressed or released.</para></entry>
+<entry role="struct_member_annotations"></entry>
+</row>
+</tbody></tgroup></informaltable>
+</refsect3>
+</refsect2>
+<refsect2 id="NimfxEvent" role="union">
+<title>union NimfxEvent</title>
+<indexterm zone="NimfxEvent"><primary sortas="Event">NimfxEvent</primary></indexterm>
+<para>A <link linkend="NimfxEvent"><type>NimfxEvent</type></link> contains a union.</para>
+<refsect3 id="NimfxEvent.members" role="union_members">
+<title>Members</title>
+<informaltable role="union_members_table" pgwide="1" frame="none">
+<tgroup cols="3">
+<colspec colname="union_members_name" colwidth="300px"/>
+<colspec colname="union_members_description"/>
+<colspec colname="union_members_annotations" colwidth="200px"/>
+<tbody>
+<row><entry role="union_member_name"><para><link linkend="NimfxEventType"><type>NimfxEventType</type></link>&#160;<structfield id="NimfxEvent.type">type</structfield>;</para></entry>
+<entry role="union_member_description"><para>a <link linkend="NimfxEventType"><type>NimfxEventType</type></link></para></entry>
+<entry role="union_member_annotations"></entry>
+</row>
+<row><entry role="union_member_name"><para><link linkend="NimfxEventKey"><type>NimfxEventKey</type></link>&#160;<structfield id="NimfxEvent.key">key</structfield>;</para></entry>
+<entry role="union_member_description"><para>a <link linkend="NimfxEventKey"><type>NimfxEventKey</type></link></para></entry>
+<entry role="union_member_annotations"></entry>
+</row>
+</tbody></tgroup></informaltable>
+</refsect3></refsect2>
+
+</refsect1>
+
+</refentry>

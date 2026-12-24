@@ -33,7 +33,7 @@ IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 #include <X11/Xresource.h>
 #include "Xi18n.h"
 #include "XimFunc.h"
-#include "nimf-xim.h"
+#include "nimfx-xim.h"
 
 typedef struct
 {
@@ -96,7 +96,7 @@ static void CountAttrList(IMListOfAttr *attr, int *total_count)
     }
 }
 
-static XIMAttr *CreateAttrList (NimfXim *xim,
+static XIMAttr *CreateAttrList (NimfxXim *xim,
                                 IMListOfAttr *attr,
                                 int *total_count)
 {
@@ -132,7 +132,7 @@ static XIMAttr *CreateAttrList (NimfXim *xim,
     return args;
 }
 
-void _Xi18nInitAttrList (NimfXim *xim)
+void _Xi18nInitAttrList (NimfxXim *xim)
 {
     XIMAttr *args;
     int	total_count;
@@ -156,7 +156,7 @@ void _Xi18nInitAttrList (NimfXim *xim)
     xim->address.xic_attr = (XICAttr *) args;
 }
 
-void _Xi18nInitExtension(NimfXim *xim)
+void _Xi18nInitExtension(NimfxXim *xim)
 {
     register int i;
     IMExtList *extensions = (IMExtList *) Default_Extension;

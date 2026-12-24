@@ -1,6 +1,6 @@
 # Memory ownership and validation
 
-Nimf uses GLib ownership facilities with its existing C toolchains. Selecting
+Nimfx uses GLib ownership facilities with its existing C toolchains. Selecting
 C23 alone does not give pointers ownership, bounds checks, or automatic cleanup.
 The supported GLib minimum is 2.56. GCC and Clang support the cleanup extensions
 used by `g_autoptr` and `g_autofree`.
@@ -34,7 +34,7 @@ used by `g_autoptr` and `g_autofree`.
   or failed transport cancels pending waits. Shared client socket dispatch uses
   the same mutex as synchronous requests.
 
-Reference-counted messages must always use `nimf_message_unref`, including when
+Reference-counted messages must always use `nimfx_message_unref`, including when
 they belong to a result. Never free their struct directly. The message owns its
 header by value and releases its body through the supplied destroy callback.
 
@@ -55,7 +55,7 @@ bash tests/memory/run.sh arch analyze
 
 The default commands refresh their distribution base. Arch uses `archlinux:latest`
 and a full package upgrade. `REUSE_BASE=1` reuses an existing
-`nimf-mozc-<distribution>:test` image for local iteration. Reused images do not
+`nimfx-mozc-<distribution>:test` image for local iteration. Reused images do not
 establish that distribution packages are current.
 
 Builds, source, and test profiles stay inside the images and containers. Runtime
@@ -63,7 +63,7 @@ containers have no network, no host display, no host input configuration, and no
 Linux capabilities. Results are copied to `build/memory-<distribution>-<mode>-*/`.
 The directory includes build logs, runtime logs, package versions, and screenshots.
 
-The sanitizer mode instruments Nimf, its enabled modules, and the toolkit probes
+The sanitizer mode instruments Nimfx, its enabled modules, and the toolkit probes
 with AddressSanitizer and UndefinedBehaviorSanitizer. LeakSanitizer runs at normal
 process exit. The analysis mode runs GCC `-fanalyzer` over enabled C code and
 fails on analyzer diagnostics. Both modes reject implicit function declarations,
@@ -85,7 +85,7 @@ matrix entry fails the workflow; logs are uploaded even after failure.
 ## Exceptions and limits
 
 `tests/memory/lsan.supp` records one leak exception, for the Fontconfig caches.
-There are no blanket GLib, GTK, allocator, or Nimf suppressions. Accessibility
+There are no blanket GLib, GTK, allocator, or Nimfx suppressions. Accessibility
 bridge startup is disabled only in the isolated sanitizer environment.
 GTK4 uses Cairo with GL/Vulkan disabled to avoid initializing unused Mesa
 driver caches in Xvfb. GPU rendering and accessibility are outside this test.

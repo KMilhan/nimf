@@ -1,0 +1,4 @@
+usr/lib/*/nimfx/modules/libnimfx-m17n*.so
+usr/share/icons/hicolor/*/status/nimfx-m17n-*.png
+usr/share/icons/hicolor/scalable/status/nimfx-m17n-*.svg
+usr/share/glib-2.0/schemas/org.nimfx.engines.nimfx-m17n*.gschema.xml

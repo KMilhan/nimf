@@ -28,7 +28,7 @@ changed (GtkEditable *editable, gpointer data)
                    gtk_widget_has_focus (focus_widget (1)) ? 2 : 0;
   gchar *state = g_strdup_printf ("%s\n%s\n%u\n", first, second, focused);
   GError *error = NULL;
-  if (!g_file_set_contents (g_getenv ("NIMF_TEST_STATE"), state, -1, &error))
+  if (!g_file_set_contents (g_getenv ("NIMFX_TEST_STATE"), state, -1, &error))
     g_error ("Cannot write test state: %s", error->message);
   g_print ("TEXT %s", state);
   g_free (state);
@@ -49,13 +49,13 @@ activate (GtkApplication *app, gpointer data)
   (void) data;
   GtkWidget *window = gtk_application_window_new (app);
   GtkWidget *box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 20);
-  gtk_window_set_title (GTK_WINDOW (window), "Nimf Mozc probe");
+  gtk_window_set_title (GTK_WINDOW (window), "Nimfx Mozc probe");
   gtk_window_set_default_size (GTK_WINDOW (window), 650, 220);
   gtk_widget_set_margin_start (box, 24);
   gtk_widget_set_margin_end (box, 24);
   gtk_widget_set_margin_top (box, 24);
 #if GTK_MAJOR_VERSION >= 4
-  if (g_getenv ("NIMF_TEST_CSD"))
+  if (g_getenv ("NIMFX_TEST_CSD"))
     gtk_window_set_titlebar (GTK_WINDOW (window), gtk_header_bar_new ());
   gtk_window_set_child (GTK_WINDOW (window), box);
 #else
@@ -83,7 +83,7 @@ activate (GtkApplication *app, gpointer data)
 int
 main (int argc, char **argv)
 {
-  GtkApplication *app = gtk_application_new ("org.nimf.MozcProbe", G_APPLICATION_NON_UNIQUE);
+  GtkApplication *app = gtk_application_new ("org.nimfx.MozcProbe", G_APPLICATION_NON_UNIQUE);
   g_signal_connect (app, "activate", G_CALLBACK (activate), NULL);
   int status = g_application_run (G_APPLICATION (app), argc, argv);
   g_object_unref (app);

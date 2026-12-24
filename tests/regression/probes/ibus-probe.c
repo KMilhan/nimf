@@ -125,7 +125,7 @@ on_update_preedit_text (IBusInputContext *source, IBusText *preedit, guint curso
 static gboolean
 focus (void)
 {
-  context = ibus_bus_create_input_context (bus, "nimf-ibus-probe");
+  context = ibus_bus_create_input_context (bus, "nimfx-ibus-probe");
   if (context == NULL)
     return FALSE;
 

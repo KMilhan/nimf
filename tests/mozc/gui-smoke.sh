@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 toolkit=$1
-if [[ ${NIMF_CHECK_MODE:-} == sanitize ]]; then
+if [[ ${NIMFX_CHECK_MODE:-} == sanitize ]]; then
     # The Xvfb test uses Cairo; do not initialize unused GPU driver caches
     # in either GTK4 clients or the GTK4 candidate/preedit daemon modules.
     export GDK_DISABLE=gl,vulkan GTK_A11Y=none
@@ -9,28 +9,28 @@ if [[ ${NIMF_CHECK_MODE:-} == sanitize ]]; then
         export GDK_DEBUG=gl-disable,vulkan-disable
     fi
 fi
-export NIMF_TEST_STATE=/results/$toolkit.state
+export NIMFX_TEST_STATE=/results/$toolkit.state
 status=0
 app_pid=
-gsettings set org.nimf setup-environment-variables false
+gsettings set org.nimfx setup-environment-variables false
 # Rime's first-run dictionary maintenance is unrelated to the Mozc scenarios.
-gsettings set org.nimf.engines.nimf-rime active-engine false
-gsettings set org.nimf.engines.nimf-mozc active-engine true
-gsettings set org.nimf.engines default-engine nimf-mozc
-nimf --no-daemon --debug > "/results/$toolkit-nimf.log" 2>&1 &
-nimf_pid=$!
+gsettings set org.nimfx.engines.nimfx-rime active-engine false
+gsettings set org.nimfx.engines.nimfx-mozc active-engine true
+gsettings set org.nimfx.engines default-engine nimfx-mozc
+nimfx --no-daemon --debug > "/results/$toolkit-nimfx.log" 2>&1 &
+nimfx_pid=$!
 # Called by the EXIT trap.
 # shellcheck disable=SC2329
 cleanup() {
     local result=$? app_result=0 server_result=0
     trap - EXIT
-    kill "$nimf_pid" 2>/dev/null || true
+    kill "$nimfx_pid" 2>/dev/null || true
     # Keep the client connected until the server has released its contexts.
     for ((i=0; i<20; i++)); do
-        if ! kill -0 "$nimf_pid" 2>/dev/null; then break; fi
+        if ! kill -0 "$nimfx_pid" 2>/dev/null; then break; fi
         sleep 0.1
     done
-    kill -KILL "$nimf_pid" 2>/dev/null || true
+    kill -KILL "$nimfx_pid" 2>/dev/null || true
     if [[ -n $app_pid ]]; then
         if kill -0 "$app_pid" 2>/dev/null && [[ -n ${window:-} ]]; then
             xdotool windowactivate --sync "$window" key alt+F4 || true
@@ -42,7 +42,7 @@ cleanup() {
         kill -KILL "$app_pid" 2>/dev/null || true
         wait "$app_pid" 2>/dev/null || app_result=$?
     fi
-    wait "$nimf_pid" 2>/dev/null || server_result=$?
+    wait "$nimfx_pid" 2>/dev/null || server_result=$?
     if ((server_result != 0 || app_result != 0)); then
         echo "FAIL $toolkit shutdown: server=$server_result app=$app_result"
         result=1
@@ -53,31 +53,31 @@ cleanup() {
 }
 trap 'cleanup' EXIT
 for ((i=0; i<100; i++)); do
-    [[ -S $XDG_RUNTIME_DIR/nimf/socket ]] && break
+    [[ -S $XDG_RUNTIME_DIR/nimfx/socket ]] && break
     sleep 0.1
 done
-test -S "$XDG_RUNTIME_DIR/nimf/socket"
+test -S "$XDG_RUNTIME_DIR/nimfx/socket"
 
 wait_text() {
     local expected=$1 line=${2:-1}
     for ((attempt=0; attempt<100; attempt++)); do
-        if [[ -f $NIMF_TEST_STATE ]] && [[ $(sed -n "${line}p" "$NIMF_TEST_STATE") == "$expected" ]]; then return; fi
+        if [[ -f $NIMFX_TEST_STATE ]] && [[ $(sed -n "${line}p" "$NIMFX_TEST_STATE") == "$expected" ]]; then return; fi
         sleep 0.1
     done
     printf 'Expected entry/state line %s: %s\nActual:\n' "$line" "$expected" >&2
-    cat "$NIMF_TEST_STATE" >&2
+    cat "$NIMFX_TEST_STATE" >&2
     return 1
 }
 
 wait_other_text() {
     local previous=$1 current
     for ((attempt=0; attempt<100; attempt++)); do
-        current=$(head -n1 "$NIMF_TEST_STATE")
+        current=$(head -n1 "$NIMFX_TEST_STATE")
         if [[ -n $current && $current != "$previous" ]]; then return; fi
         sleep 0.1
     done
     echo "Expected a nonempty commit different from: $previous" >&2
-    cat "$NIMF_TEST_STATE" >&2
+    cat "$NIMFX_TEST_STATE" >&2
     return 1
 }
 
@@ -88,7 +88,7 @@ clear_entry() {
 
 check_candidate_position() {
     local candidate app_x app_y app_width app_height popup_x popup_y
-    if ! candidate=$(timeout 3 xdotool search --sync --onlyvisible --pid "$nimf_pid" | head -n1); then
+    if ! candidate=$(timeout 3 xdotool search --sync --onlyvisible --pid "$nimfx_pid" | head -n1); then
         echo "FAIL $toolkit candidate window missing"
         return 1
     fi
@@ -102,9 +102,9 @@ check_candidate_position() {
     echo "PASS $toolkit candidate position: popup=$popup_x,$popup_y app=$app_x,$app_y"
 }
 
-"nimf-$toolkit-probe" > "/results/$toolkit.log" 2>&1 &
+"nimfx-$toolkit-probe" > "/results/$toolkit.log" 2>&1 &
 app_pid=$!
-window=$(timeout 15 xdotool search --sync --onlyvisible --pid "$app_pid" --name 'Nimf Mozc probe' | head -n1)
+window=$(timeout 15 xdotool search --sync --onlyvisible --pid "$app_pid" --name 'Nimfx Mozc probe' | head -n1)
 xdotool windowmove --sync "$window" 400 300
 xdotool windowactivate --sync "$window"
 wait_text 1 3
@@ -147,7 +147,7 @@ echo "PASS $toolkit focus transfer"
 xdotool key shift+Tab
 wait_text 1 3
 clear_entry
-old_helper=$(pgrep -P "$nimf_pid" -f mozc_emacs_helper)
+old_helper=$(pgrep -P "$nimfx_pid" -f mozc_emacs_helper)
 kill "$old_helper"
 sleep 0.2
 xdotool type --clearmodifiers x
@@ -156,7 +156,7 @@ clear_entry
 xdotool type --clearmodifiers --delay 80 nihongo
 xdotool key space Return
 wait_text 日本語
-new_helper=$(pgrep -P "$nimf_pid" -f mozc_emacs_helper)
+new_helper=$(pgrep -P "$nimfx_pid" -f mozc_emacs_helper)
 [[ $old_helper != "$new_helper" ]]
 echo "PASS $toolkit helper recovery"
 
@@ -164,7 +164,7 @@ clear_entry
 xdotool type --clearmodifiers --delay 80 nihongo
 xdotool key space space Up
 candidate=
-if candidate=$(timeout 3 xdotool search --sync --onlyvisible --pid "$nimf_pid" | head -n1); then
+if candidate=$(timeout 3 xdotool search --sync --onlyvisible --pid "$nimfx_pid" | head -n1); then
     check_candidate_position || status=1
 else
     echo "FAIL $toolkit candidate window missing"
@@ -188,7 +188,7 @@ clear_entry
 xdotool type --clearmodifiers --delay 80 nihongo
 xdotool key space space Up Return
 wait_other_text ''
-first_candidate=$(head -n1 "$NIMF_TEST_STATE")
+first_candidate=$(head -n1 "$NIMFX_TEST_STATE")
 clear_entry
 xdotool type --clearmodifiers --delay 80 nihongo
 xdotool key space space Up Next

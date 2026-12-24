@@ -50,7 +50,7 @@ if [ "$CURRENT_VERSION" = "v0.0.0" ]; then
     exit 1
 fi
 
-CURRENT_VERSION_FROM_CONFIG=$(grep "AC_INIT" configure.ac | sed -nE 's/AC_INIT\(\[?nimf\]?, \[?([^])]+)\]?\)/\1/p')
+CURRENT_VERSION_FROM_CONFIG=$(grep "AC_INIT" configure.ac | sed -nE 's/AC_INIT\(\[?nimfx\]?, \[?([^])]+)\]?\)/\1/p')
 if [ "v$CURRENT_VERSION_FROM_CONFIG" != "$CURRENT_VERSION" ]; then
     echo -e "${YELLOW}경고: configure.ac 버전(v$CURRENT_VERSION_FROM_CONFIG)과 최신 태그(${CURRENT_VERSION})가 다릅니다.${NC}"
     echo -e "${YELLOW}릴리즈는 최신 태그를 기준으로 계속 진행합니다.${NC}"
@@ -109,7 +109,7 @@ for arg in "$@"; do
             echo -e "${RED}Error: 알 수 없는 파라미터: $arg${NC}"
             echo -e "${YELLOW}사용법: $0 [major|minor|patch] [--yes|-yes|-y|-Y]${NC}"
             echo -e "${YELLOW}       $0 -y  (patch 버전 자동 증가)${NC}"
-            echo -e "${YELLOW}이 스크립트는 configure.ac, PKGBUILD, nimf.spec 버전을 업데이트합니다.${NC}"
+            echo -e "${YELLOW}이 스크립트는 configure.ac, PKGBUILD, nimfx.spec 버전을 업데이트합니다.${NC}"
             exit 1
             ;;
     esac
@@ -132,10 +132,10 @@ grep "AC_INIT" configure.ac
 # OS 확인 후 적절한 sed 명령어 사용
 if [[ "$OSTYPE" == "darwin"* ]]; then
     # macOS
-    sed -i '' -E "s/AC_INIT\(\[?nimf\]?, \[?[0-9.]+\]?\)/AC_INIT([nimf], [${NEW_VERSION#v}])/" configure.ac
+    sed -i '' -E "s/AC_INIT\(\[?nimfx\]?, \[?[0-9.]+\]?\)/AC_INIT([nimfx], [${NEW_VERSION#v}])/" configure.ac
 else
     # Linux 및 기타
-    sed -i -E "s/AC_INIT\(\[?nimf\]?, \[?[0-9.]+\]?\)/AC_INIT([nimf], [${NEW_VERSION#v}])/" configure.ac
+    sed -i -E "s/AC_INIT\(\[?nimfx\]?, \[?[0-9.]+\]?\)/AC_INIT([nimfx], [${NEW_VERSION#v}])/" configure.ac
 fi
 
 echo -e "${YELLOW}업데이트 후 configure.ac 버전:${NC}"
@@ -152,21 +152,21 @@ if [ -f "PKGBUILD" ]; then
     echo -e "${GREEN}PKGBUILD 버전 업데이트 완료${NC}"
 fi
 
-# nimf.spec 버전 업데이트
-if [ -f "nimf.spec" ]; then
-    echo -e "\n${YELLOW}nimf.spec 버전 업데이트 중...${NC}"
-    echo -e "${YELLOW}업데이트 전 nimf.spec 버전:${NC}"
-    grep "^Version:" nimf.spec
+# nimfx.spec 버전 업데이트
+if [ -f "nimfx.spec" ]; then
+    echo -e "\n${YELLOW}nimfx.spec 버전 업데이트 중...${NC}"
+    echo -e "${YELLOW}업데이트 전 nimfx.spec 버전:${NC}"
+    grep "^Version:" nimfx.spec
     
     if [[ "$OSTYPE" == "darwin"* ]]; then
-        sed -i '' "s/^Version:.*$/Version:  ${NEW_VERSION#v}/" nimf.spec
+        sed -i '' "s/^Version:.*$/Version:  ${NEW_VERSION#v}/" nimfx.spec
     else
-        sed -i "s/^Version:.*$/Version:  ${NEW_VERSION#v}/" nimf.spec
+        sed -i "s/^Version:.*$/Version:  ${NEW_VERSION#v}/" nimfx.spec
     fi
     
-    echo -e "${YELLOW}업데이트 후 nimf.spec 버전:${NC}"
-    grep "^Version:" nimf.spec
-    echo -e "${GREEN}nimf.spec 버전 업데이트 완료${NC}"
+    echo -e "${YELLOW}업데이트 후 nimfx.spec 버전:${NC}"
+    grep "^Version:" nimfx.spec
+    echo -e "${GREEN}nimfx.spec 버전 업데이트 완료${NC}"
 fi
 
 # README.md 버전 배지 업데이트
@@ -235,7 +235,7 @@ if [ -f "debian/changelog" ]; then
         CHANGELOG_DATE=$(date -R)
         
         # 새 changelog 엔트리 생성
-        NEW_ENTRY="nimf (${NEW_VERSION#v}) $DISTRIBUTION; urgency=medium\n\n"
+        NEW_ENTRY="nimfx (${NEW_VERSION#v}) $DISTRIBUTION; urgency=medium\n\n"
         if [ -n "$CHANGELOG_ENTRIES" ]; then
             NEW_ENTRY="${NEW_ENTRY}${CHANGELOG_ENTRIES}"
         else
@@ -282,8 +282,8 @@ git add configure.ac
 if [ -f "PKGBUILD" ]; then
     git add PKGBUILD
 fi
-if [ -f "nimf.spec" ]; then
-    git add nimf.spec
+if [ -f "nimfx.spec" ]; then
+    git add nimfx.spec
 fi
 if [ -f "README.md" ]; then
     git add README.md

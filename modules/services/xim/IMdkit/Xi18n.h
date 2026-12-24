@@ -67,7 +67,7 @@ IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 #define LOCALES		"LOCALES"
 #define TRANSPORT	"TRANSPORT"
 
-typedef struct _NimfXim NimfXim;
+typedef struct _NimfxXim NimfxXim;
 
 typedef struct _XIMPending
 {
@@ -445,7 +445,7 @@ typedef union _IMProtocol
     long pad[32];
 } IMProtocol;
 
-typedef int (*IMProtoHandler) (NimfXim *, IMProtocol*, void*);
+typedef int (*IMProtoHandler) (NimfxXim *, IMProtocol*, void*);
 
 /* Xi18nAddressRec structure */
 typedef struct _Xi18nAddressRec

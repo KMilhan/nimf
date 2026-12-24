@@ -1,14 +1,14 @@
-#include "nimf-nim-ic.h"
-#include "nimf-connection.h"
-#include "nimf-message-private.h"
+#include "nimfx-nim-ic.h"
+#include "nimfx-connection.h"
+#include "nimfx-message-private.h"
 #include <string.h>
 #include <sys/socket.h>
 
-void nimf_nim_ic_emit_commit (NimfServiceIC *ic, const gchar *text);
-void nimf_nim_ic_emit_preedit_changed (NimfServiceIC *ic,
-                                       const gchar *preedit_string,
-                                       NimfPreeditAttr **attrs,
-                                       gint cursor_pos);
+void nimfx_nim_ic_emit_commit (NimfxServiceIC *ic, const gchar *text);
+void nimfx_nim_ic_emit_preedit_changed (NimfxServiceIC *ic,
+                                        const gchar *preedit_string,
+                                        NimfxPreeditAttr **attrs,
+                                        gint cursor_pos);
 
 typedef struct
 {
@@ -30,22 +30,22 @@ on_connection_incoming (GSocket *socket,
                         GIOCondition condition,
                         gpointer user_data)
 {
-  NimfConnection *connection = user_data;
-  NimfMessage *message = NULL;
+  NimfxConnection *connection = user_data;
+  NimfxMessage *message = NULL;
 
   if (!(condition & (G_IO_HUP | G_IO_ERR)))
-    message = nimf_recv_message (socket);
+    message = nimfx_recv_message (socket);
 
   if (message == NULL)
   {
     connection->result->cancelled = TRUE;
-    g_clear_pointer (&connection->result->reply, nimf_message_unref);
+    g_clear_pointer (&connection->result->reply, nimfx_message_unref);
     connection->result->is_dispatched = TRUE;
     return G_SOURCE_REMOVE;
   }
 
-  nimf_result_push_reply (connection->result, message);
-  nimf_message_unref (message);
+  nimfx_result_push_reply (connection->result, message);
+  nimfx_message_unref (message);
   return G_SOURCE_CONTINUE;
 }
 
@@ -53,11 +53,11 @@ static gpointer
 run_fake_client (gpointer data)
 {
   FakeClient *client = data;
-  NimfMessage *message;
+  NimfxMessage *message;
 
-  while ((message = nimf_recv_message (client->socket)) != NULL)
+  while ((message = nimfx_recv_message (client->socket)) != NULL)
   {
-    if (message->header.type == NIMF_MESSAGE_COMMIT)
+    if (message->header.type == NIMFX_MESSAGE_COMMIT)
     {
       g_assert_cmpuint (message->header.data_len, <=, G_MAXUINT16 - 1);
       g_assert_true (g_utf8_validate (message->data,
@@ -69,20 +69,20 @@ run_fake_client (gpointer data)
 
       if (client->send_out_of_order)
       {
-        g_assert_true (nimf_send_message (client->socket, 99,
-                                          NIMF_MESSAGE_COMMIT_REPLY,
-                                          NULL, 0, NULL));
+        g_assert_true (nimfx_send_message (client->socket, 99,
+                                           NIMFX_MESSAGE_COMMIT_REPLY,
+                                           NULL, 0, NULL));
         client->send_out_of_order = FALSE;
       }
-      g_assert_true (nimf_send_message (client->socket, message->header.icid,
-                                        NIMF_MESSAGE_COMMIT_REPLY,
-                                        NULL, 0, NULL));
+      g_assert_true (nimfx_send_message (client->socket, message->header.icid,
+                                         NIMFX_MESSAGE_COMMIT_REPLY,
+                                         NULL, 0, NULL));
     }
-    else if (message->header.type == NIMF_MESSAGE_PREEDIT_CHANGED)
+    else if (message->header.type == NIMFX_MESSAGE_PREEDIT_CHANGED)
     {
       gsize text_len = strlen (message->data);
       gsize attrs_bytes = message->header.data_len - text_len - 1 - sizeof (gint);
-      gsize n_attrs = attrs_bytes / sizeof (NimfPreeditAttr);
+      gsize n_attrs = attrs_bytes / sizeof (NimfxPreeditAttr);
       gint cursor = 0;
 
       g_assert_cmpuint (message->header.data_len, <=, G_MAXUINT16);
@@ -102,11 +102,11 @@ run_fake_client (gpointer data)
       client->preedit_cursor = cursor;
       g_mutex_unlock (&client->lock);
 
-      g_assert_true (nimf_send_message (client->socket, message->header.icid,
-                                        NIMF_MESSAGE_PREEDIT_CHANGED_REPLY,
-                                        NULL, 0, NULL));
+      g_assert_true (nimfx_send_message (client->socket, message->header.icid,
+                                         NIMFX_MESSAGE_PREEDIT_CHANGED_REPLY,
+                                         NULL, 0, NULL));
     }
-    nimf_message_unref (message);
+    nimfx_message_unref (message);
   }
 
   return NULL;
@@ -114,10 +114,10 @@ run_fake_client (gpointer data)
 
 typedef struct
 {
-  NimfConnection *connection;
-  NimfNimIC      *nic;
-  GSocket        *peer;
-  FakeClient     *client;
+  NimfxConnection *connection;
+  NimfxNimIC      *nic;
+  GSocket         *peer;
+  FakeClient      *client;
 } TestHarness;
 
 static TestHarness *
@@ -127,7 +127,7 @@ harness_new (gboolean send_out_of_order)
   gint fds[2];
 
   g_assert_cmpint (socketpair (AF_UNIX, SOCK_STREAM, 0, fds), ==, 0);
-  h->connection = nimf_connection_new ();
+  h->connection = nimfx_connection_new ();
   h->connection->socket = g_socket_new_from_fd (fds[0], NULL);
   h->connection->source = g_socket_create_source (h->connection->socket, G_IO_IN, NULL);
   g_source_set_can_recurse (h->connection->source, TRUE);
@@ -139,7 +139,7 @@ harness_new (gboolean send_out_of_order)
 #pragma GCC diagnostic pop
   g_source_attach (h->connection->source, NULL);
 
-  h->nic = NIMF_NIM_IC (g_type_create_instance (NIMF_TYPE_NIM_IC));
+  h->nic = NIMFX_NIM_IC (g_type_create_instance (NIMFX_TYPE_NIM_IC));
   g_set_weak_pointer (&h->nic->connection, h->connection);
   h->nic->icid = 7;
 
@@ -149,7 +149,7 @@ harness_new (gboolean send_out_of_order)
   h->client->send_out_of_order = send_out_of_order;
   g_mutex_init (&h->client->lock);
   h->client->committed = g_string_new (NULL);
-  h->client->preedit_attrs = g_array_new (FALSE, FALSE, sizeof (NimfPreeditAttr));
+  h->client->preedit_attrs = g_array_new (FALSE, FALSE, sizeof (NimfxPreeditAttr));
   h->client->thread = g_thread_new ("fake-client", run_fake_client, h->client);
 
   return h;
@@ -182,7 +182,7 @@ test_commit_chunks_utf8_over_64k (void)
   while (text->len < 100000)
     g_string_append (text, "가나다라");
 
-  nimf_nim_ic_emit_commit (NIMF_SERVICE_IC (h->nic), text->str);
+  nimfx_nim_ic_emit_commit (NIMFX_SERVICE_IC (h->nic), text->str);
 
   g_mutex_lock (&h->client->lock);
   g_assert_cmpuint (h->client->commit_chunks, >=, 2);
@@ -201,7 +201,7 @@ test_commit_chunks_boundary_65534 (void)
   memset (text, 'a', 65534);
   text[65534] = '\0';
 
-  nimf_nim_ic_emit_commit (NIMF_SERVICE_IC (h->nic), text);
+  nimfx_nim_ic_emit_commit (NIMFX_SERVICE_IC (h->nic), text);
 
   g_mutex_lock (&h->client->lock);
   g_assert_cmpuint (h->client->commit_chunks, ==, 2);
@@ -221,13 +221,13 @@ test_preedit_truncates_and_clamps_attrs (void)
   while (text->len < 70000)
     g_string_append (text, "한글");
 
-  NimfPreeditAttr a0 = { NIMF_PREEDIT_ATTR_UNDERLINE, 0, 10 };
-  NimfPreeditAttr a1 = { NIMF_PREEDIT_ATTR_HIGHLIGHT, 5, 99999 };
-  NimfPreeditAttr a2 = { NIMF_PREEDIT_ATTR_UNDERLINE, 50000, 60000 };
-  NimfPreeditAttr a3 = { NIMF_PREEDIT_ATTR_UNDERLINE, 1, 4 };
-  NimfPreeditAttr *attrs[] = { &a0, &a1, &a2, &a3, NULL };
+  NimfxPreeditAttr a0 = { NIMFX_PREEDIT_ATTR_UNDERLINE, 0, 10 };
+  NimfxPreeditAttr a1 = { NIMFX_PREEDIT_ATTR_HIGHLIGHT, 5, 99999 };
+  NimfxPreeditAttr a2 = { NIMFX_PREEDIT_ATTR_UNDERLINE, 50000, 60000 };
+  NimfxPreeditAttr a3 = { NIMFX_PREEDIT_ATTR_UNDERLINE, 1, 4 };
+  NimfxPreeditAttr *attrs[] = { &a0, &a1, &a2, &a3, NULL };
 
-  nimf_nim_ic_emit_preedit_changed (NIMF_SERVICE_IC (h->nic), text->str, attrs, 99999);
+  nimfx_nim_ic_emit_preedit_changed (NIMFX_SERVICE_IC (h->nic), text->str, attrs, 99999);
 
   g_mutex_lock (&h->client->lock);
   g_assert_true (h->client->got_preedit);
@@ -237,7 +237,7 @@ test_preedit_truncates_and_clamps_attrs (void)
   g_assert_true (g_str_has_prefix (text->str, h->client->preedit_text));
   glong got_chars = g_utf8_strlen (h->client->preedit_text, (gssize) got_bytes);
   g_assert_cmpint (h->client->preedit_cursor, ==, got_chars);
-  /* 65526 UTF-8 bytes leaves 4 packet bytes (< sizeof (NimfPreeditAttr)). */
+  /* 65526 UTF-8 bytes leaves 4 packet bytes (< sizeof (NimfxPreeditAttr)). */
   g_assert_cmpuint (h->client->preedit_attrs->len, ==, 0);
   g_mutex_unlock (&h->client->lock);
   g_assert_false (g_socket_is_closed (h->connection->socket));
@@ -253,29 +253,29 @@ test_preedit_fits_text_caps_trailing_attrs (void)
   memset (text, 'z', 65500);
   text[65500] = '\0';
 
-  NimfPreeditAttr attrs_buf[10];
-  NimfPreeditAttr *attrs[11];
+  NimfxPreeditAttr attrs_buf[10];
+  NimfxPreeditAttr *attrs[11];
   for (gsize i = 0; i < 10; i++)
   {
-    attrs_buf[i].type = NIMF_PREEDIT_ATTR_UNDERLINE;
+    attrs_buf[i].type = NIMFX_PREEDIT_ATTR_UNDERLINE;
     attrs_buf[i].start_index = (guint) i;
     attrs_buf[i].end_index = (guint) (i + 1);
     attrs[i] = &attrs_buf[i];
   }
   attrs[10] = NULL;
 
-  nimf_nim_ic_emit_preedit_changed (NIMF_SERVICE_IC (h->nic), text, attrs, 42);
+  nimfx_nim_ic_emit_preedit_changed (NIMFX_SERVICE_IC (h->nic), text, attrs, 42);
 
   g_mutex_lock (&h->client->lock);
   g_assert_true (h->client->got_preedit);
   g_assert_cmpuint (h->client->preedit_size, <=, G_MAXUINT16);
   g_assert_cmpstr (h->client->preedit_text, ==, text);
   g_assert_cmpint (h->client->preedit_cursor, ==, 42);
-  gsize expected = (G_MAXUINT16 - (65500 + 1 + sizeof (gint))) / sizeof (NimfPreeditAttr);
+  gsize expected = (G_MAXUINT16 - (65500 + 1 + sizeof (gint))) / sizeof (NimfxPreeditAttr);
   g_assert_cmpuint (h->client->preedit_attrs->len, ==, expected);
   for (gsize i = 0; i < expected; i++)
   {
-    NimfPreeditAttr got = g_array_index (h->client->preedit_attrs, NimfPreeditAttr, i);
+    NimfxPreeditAttr got = g_array_index (h->client->preedit_attrs, NimfxPreeditAttr, i);
     g_assert_cmpuint (got.start_index, ==, (guint) i);
     g_assert_cmpuint (got.end_index, ==, (guint) (i + 1));
   }
@@ -289,23 +289,23 @@ static void
 test_preedit_caps_excess_attrs_and_null_attrs (void)
 {
   TestHarness *h = harness_new (FALSE);
-  NimfPreeditAttr sample = { NIMF_PREEDIT_ATTR_UNDERLINE, 0, 1 };
+  NimfxPreeditAttr sample = { NIMFX_PREEDIT_ATTR_UNDERLINE, 0, 1 };
   const gsize count = 6000;
-  g_autofree NimfPreeditAttr **attrs = g_new0 (NimfPreeditAttr *, count + 1);
+  g_autofree NimfxPreeditAttr **attrs = g_new0 (NimfxPreeditAttr *, count + 1);
 
   for (gsize i = 0; i < count; i++)
     attrs[i] = &sample;
 
-  nimf_nim_ic_emit_preedit_changed (NIMF_SERVICE_IC (h->nic), "a", attrs, 1);
+  nimfx_nim_ic_emit_preedit_changed (NIMFX_SERVICE_IC (h->nic), "a", attrs, 1);
 
   g_mutex_lock (&h->client->lock);
   g_assert_true (h->client->got_preedit);
   g_assert_cmpuint (h->client->preedit_size, <=, G_MAXUINT16);
-  gsize expected_max = (G_MAXUINT16 - (2 + sizeof (gint))) / sizeof (NimfPreeditAttr);
+  gsize expected_max = (G_MAXUINT16 - (2 + sizeof (gint))) / sizeof (NimfxPreeditAttr);
   g_assert_cmpuint (h->client->preedit_attrs->len, ==, expected_max);
   g_mutex_unlock (&h->client->lock);
 
-  nimf_nim_ic_emit_preedit_changed (NIMF_SERVICE_IC (h->nic), "b", NULL, 0);
+  nimfx_nim_ic_emit_preedit_changed (NIMFX_SERVICE_IC (h->nic), "b", NULL, 0);
 
   g_mutex_lock (&h->client->lock);
   g_assert_cmpstr (h->client->preedit_text, ==, "b");
@@ -321,8 +321,8 @@ test_null_commit_guard (void)
 {
   if (g_test_subprocess ())
   {
-    NimfNimIC *nic = NIMF_NIM_IC (g_type_create_instance (NIMF_TYPE_NIM_IC));
-    nimf_nim_ic_emit_commit (NIMF_SERVICE_IC (nic), NULL);
+    NimfxNimIC *nic = NIMFX_NIM_IC (g_type_create_instance (NIMFX_TYPE_NIM_IC));
+    nimfx_nim_ic_emit_commit (NIMFX_SERVICE_IC (nic), NULL);
     g_object_unref (nic);
     return;
   }
@@ -337,8 +337,8 @@ test_null_preedit_guard (void)
 {
   if (g_test_subprocess ())
   {
-    NimfNimIC *nic = NIMF_NIM_IC (g_type_create_instance (NIMF_TYPE_NIM_IC));
-    nimf_nim_ic_emit_preedit_changed (NIMF_SERVICE_IC (nic), NULL, NULL, 0);
+    NimfxNimIC *nic = NIMFX_NIM_IC (g_type_create_instance (NIMFX_TYPE_NIM_IC));
+    nimfx_nim_ic_emit_preedit_changed (NIMFX_SERVICE_IC (nic), NULL, NULL, 0);
     g_object_unref (nic);
     return;
   }

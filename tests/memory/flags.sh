@@ -1,6 +1,6 @@
 #!/bin/bash
 # Sourced by the isolated build and runtime entry points.
-case ${NIMF_CHECK_MODE:-sanitize} in
+case ${NIMFX_CHECK_MODE:-sanitize} in
     sanitize)
         export CFLAGS='-O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer'
         export CXXFLAGS="$CFLAGS"

@@ -33,33 +33,33 @@ IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 #define _XimFunc_h
 
 /* i18nAttr.c */
-void _Xi18nInitAttrList (NimfXim *xim);
-void _Xi18nInitExtension(NimfXim *xim);
+void _Xi18nInitAttrList (NimfxXim *xim);
+void _Xi18nInitExtension(NimfxXim *xim);
 
 /* i18nClbk.c */
-int _Xi18nGeometryCallback (NimfXim *xim, IMProtocol *call_data);
-int _Xi18nPreeditStartCallback (NimfXim *xim, IMProtocol *call_data);
-int _Xi18nPreeditDrawCallback (NimfXim *xim, IMProtocol *call_data);
-int _Xi18nPreeditCaretCallback (NimfXim *xim, IMProtocol *call_data);
-int _Xi18nPreeditDoneCallback (NimfXim *xim, IMProtocol *call_data);
-int _Xi18nStatusStartCallback (NimfXim *xim, IMProtocol *call_data);
-int _Xi18nStatusDrawCallback (NimfXim *xim, IMProtocol *call_data);
-int _Xi18nStatusDoneCallback (NimfXim *xim, IMProtocol *call_data);
-int _Xi18nStringConversionCallback (NimfXim *xim, IMProtocol *call_data);
+int _Xi18nGeometryCallback (NimfxXim *xim, IMProtocol *call_data);
+int _Xi18nPreeditStartCallback (NimfxXim *xim, IMProtocol *call_data);
+int _Xi18nPreeditDrawCallback (NimfxXim *xim, IMProtocol *call_data);
+int _Xi18nPreeditCaretCallback (NimfxXim *xim, IMProtocol *call_data);
+int _Xi18nPreeditDoneCallback (NimfxXim *xim, IMProtocol *call_data);
+int _Xi18nStatusStartCallback (NimfxXim *xim, IMProtocol *call_data);
+int _Xi18nStatusDrawCallback (NimfxXim *xim, IMProtocol *call_data);
+int _Xi18nStatusDoneCallback (NimfxXim *xim, IMProtocol *call_data);
+int _Xi18nStringConversionCallback (NimfxXim *xim, IMProtocol *call_data);
 
 /* i18nIc.c */
-void _Xi18nChangeIC (NimfXim *xim, IMProtocol *call_data, unsigned char *p,
+void _Xi18nChangeIC (NimfxXim *xim, IMProtocol *call_data, unsigned char *p,
                      int create_flag);
-void _Xi18nGetIC (NimfXim *xim, IMProtocol *call_data, unsigned char *p);
+void _Xi18nGetIC (NimfxXim *xim, IMProtocol *call_data, unsigned char *p);
 
 /* i18nUtil.c */
-int _Xi18nNeedSwap (NimfXim *xim, CARD16 connect_id);
-Xi18nClient *_Xi18nNewClient(NimfXim *xim);
-Xi18nClient *_Xi18nFindClient (NimfXim *xim, CARD16 connect_id);
-void _Xi18nDeleteClient (NimfXim *xim, CARD16 connect_id);
-void _Xi18nSendMessage (NimfXim *xim, CARD16 connect_id, CARD8 major_opcode,
+int _Xi18nNeedSwap (NimfxXim *xim, CARD16 connect_id);
+Xi18nClient *_Xi18nNewClient(NimfxXim *xim);
+Xi18nClient *_Xi18nFindClient (NimfxXim *xim, CARD16 connect_id);
+void _Xi18nDeleteClient (NimfxXim *xim, CARD16 connect_id);
+void _Xi18nSendMessage (NimfxXim *xim, CARD16 connect_id, CARD8 major_opcode,
                         CARD8 minor_opcode, unsigned char *data, long length);
-void _Xi18nSetEventMask (NimfXim *xim, CARD16 connect_id, CARD16 im_id,
+void _Xi18nSetEventMask (NimfxXim *xim, CARD16 connect_id, CARD16 im_id,
                          CARD16 ic_id, CARD32 forward_mask, CARD32 sync_mask);
 
 #endif

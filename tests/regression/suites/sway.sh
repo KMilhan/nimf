@@ -31,16 +31,16 @@ export WAYLAND_DISPLAY
 sway --version
 
 start_injector || { fail 'the injector did not start'; exit; }
-start_nimf
-if ! wait_for 20 nimf_is_ready 'global: zwp_input_method_manager_v2'; then
+start_nimfx
+if ! wait_for 20 nimfx_is_ready 'global: zwp_input_method_manager_v2'; then
     fail 'the daemon did not start'
     exit
 fi
-if ! start_probe nimf-entry-probe GTK_IM_MODULE=wayland GDK_BACKEND=wayland; then
+if ! start_probe nimfx-entry-probe GTK_IM_MODULE=wayland GDK_BACKEND=wayland; then
     fail 'the probe window did not get the focus'
     exit
 fi
-if wait_for 5 grep -q 'v2_keyboard_keymap' "$results/nimf.log"; then
+if wait_for 5 grep -q 'v2_keyboard_keymap' "$results/nimfx.log"; then
     pass 'uses input-method-v2'
 else
     fail 'the daemon did not grab the keyboard through input-method-v2'

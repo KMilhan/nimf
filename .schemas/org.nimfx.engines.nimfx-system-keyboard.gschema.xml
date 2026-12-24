@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.nimfx.engines.nimfx-system-keyboard"
+          path="/org/nimfx/engines/nimfx-system-keyboard/" gettext-domain="nimfx">
+    <key type="s" name="hidden-schema-name">
+      <default l10n="messages">'System Keyboard'</default>
+      <summary>schema name for nimfx-settings</summary>
+      <description>This key is intended for nimfx-settings.</description>
+    </key>
+    <key type="as" name="shortcuts-to-lang">
+      <default>[]</default>
+      <summary>Shortcuts to switch to system keyboard</summary>
+      <description>Shortcuts to switch to system keyboard</description>
+    </key>
+  </schema>
+</schemalist>

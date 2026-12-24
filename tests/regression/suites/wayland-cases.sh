@@ -126,12 +126,12 @@ run_wayland_cases() {
     case_repeat
     case_click_while_composing "$1"
     case_release_after_focus_change
-    if kill -0 "$nimf_pid" 2>/dev/null; then
+    if kill -0 "$nimfx_pid" 2>/dev/null; then
         pass 'the daemon survives'
     else
         fail 'the daemon died'
     fi
-    if grep -E 'CRITICAL|ERROR' "$results/nimf.log" | grep -v rime; then
+    if grep -E 'CRITICAL|ERROR' "$results/nimfx.log" | grep -v rime; then
         fail 'the daemon logged critical messages'
     fi
 }

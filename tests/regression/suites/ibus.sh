@@ -7,7 +7,7 @@ cd "$(dirname "$0")" || exit 1
 # shellcheck source=tests/regression/suites/lib.sh
 source ./lib.sh
 
-for program in ibus-daemon nimf-ibus-probe gdbus; do
+for program in ibus-daemon nimfx-ibus-probe gdbus; do
     command -v "$program" > /dev/null || { fail "$program is not installed"; exit; }
 done
 # Well below the limit of GNOME, so that a pass does not depend on timing.
@@ -16,17 +16,17 @@ engine_limit_ms=2000
 # The engine starts the daemon by name. This one only records the request, as a
 # daemon that waits for the display does not listen yet either.
 mkdir "$session/bin"
-cat > "$session/bin/nimf" << EOF
+cat > "$session/bin/nimfx" << EOF
 #!/bin/sh
 touch "$session/daemon-requested"
 EOF
-chmod +x "$session/bin/nimf"
+chmod +x "$session/bin/nimfx"
 
 PATH=$session/bin:$PATH ibus-daemon --panel disable --config disable \
     > "$results/ibus-daemon.log" 2>&1 &
 pids+=("$!")
 probe_log=$results/probe.log
-start_commands "$probe_log" nimf-ibus-probe || { fail 'cannot connect to ibus-daemon'; exit; }
+start_commands "$probe_log" nimfx-ibus-probe || { fail 'cannot connect to ibus-daemon'; exit; }
 
 # The tray item has no well-known bus name, so look for the daemon's process.
 tray_icon() {
@@ -37,13 +37,13 @@ tray_icon() {
         pid=$(gdbus call --session --dest org.freedesktop.DBus \
             --object-path /org/freedesktop/DBus \
             --method org.freedesktop.DBus.GetConnectionUnixProcessID "$name" 2> /dev/null)
-        [[ $pid == "(uint32 $nimf_pid,)" ]] || continue
+        [[ $pid == "(uint32 $nimfx_pid,)" ]] || continue
         gdbus call --session --dest "$name" --object-path /StatusNotifierItem \
             --method org.freedesktop.DBus.Properties.Get \
             org.kde.StatusNotifierItem IconName 2> /dev/null
     done
 }
-shows_hangul() { [[ $(tray_icon) == "(<'nimf-libhangul'>,)" ]]; }
+shows_hangul() { [[ $(tray_icon) == "(<'nimfx-libhangul'>,)" ]]; }
 
 # check_composition NAME TEXT: types without a focus change since the last start.
 check_composition() {
@@ -59,12 +59,12 @@ check_composition() {
     expect_text "$2" "$1: composes"
 }
 
-if inject engine nimf $engine_limit_ms; then
+if inject engine nimfx $engine_limit_ms; then
     pass 'no daemon: the engine starts in time'
 else
-    fail "no daemon: $(grep '^engine nimf' "$probe_log")"
+    fail "no daemon: $(grep '^engine nimfx' "$probe_log")"
     # The rest needs the engine, however long it takes.
-    wait_for 10 inject engine nimf 10000 || { fail 'the engine does not start'; exit; }
+    wait_for 10 inject engine nimfx 10000 || { fail 'the engine does not start'; exit; }
 fi
 if [[ -e $session/daemon-requested ]]; then
     pass 'no daemon: the engine asks for one'
@@ -79,10 +79,10 @@ else
     fail 'no daemon: keys are lost'
 fi
 
-start_nimf
+start_nimfx
 check_composition 'late daemon' '한 '
 
-kill -TERM "$nimf_pid"
-wait "$nimf_pid" 2> /dev/null
-start_nimf
+kill -TERM "$nimfx_pid"
+wait "$nimfx_pid" 2> /dev/null
+start_nimfx
 check_composition 'restarted daemon' '한 한 '

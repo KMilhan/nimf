@@ -39,9 +39,9 @@ IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 #include "Xi18n.h"
 #include "XimFunc.h"
 
-extern Xi18nClient *_Xi18nFindClient (NimfXim *, CARD16);
-extern Xi18nClient *_Xi18nNewClient (NimfXim *);
-extern void _Xi18nDeleteClient (NimfXim *, CARD16);
+extern Xi18nClient *_Xi18nFindClient (NimfxXim *, CARD16);
+extern Xi18nClient *_Xi18nNewClient (NimfxXim *);
+extern void _Xi18nDeleteClient (NimfxXim *, CARD16);
 extern unsigned long _Xi18nLookupPropertyOffset (Xi18nOffsetCache *, Atom);
 extern void _Xi18nSetPropertyOffset (Xi18nOffsetCache *, Atom, unsigned long);
 
@@ -53,7 +53,7 @@ typedef struct _XClient
     Window	accept_win;	/* accept window */
 } XClient;
 
-static XClient *NewXClient (NimfXim *xim, Window new_client)
+static XClient *NewXClient (NimfxXim *xim, Window new_client)
 {
     Xi18nClient *client = _Xi18nNewClient (xim);
     XClient *x_client;
@@ -67,7 +67,7 @@ static XClient *NewXClient (NimfXim *xim, Window new_client)
     return ((XClient *) x_client);
 }
 
-static unsigned char *ReadXIMMessage (NimfXim *xim,
+static unsigned char *ReadXIMMessage (NimfxXim *xim,
                                       XClientMessageEvent *ev,
                                       int *connect_id)
 {
@@ -98,7 +98,7 @@ static unsigned char *ReadXIMMessage (NimfXim *xim,
         CARD8 major_opcode;
         CARD8 minor_opcode;
         CARD16 length;
-        extern int _Xi18nNeedSwap (NimfXim *, CARD16);
+        extern int _Xi18nNeedSwap (NimfxXim *, CARD16);
 
         if (client->byte_order == '?')
         {
@@ -220,7 +220,7 @@ static unsigned char *ReadXIMMessage (NimfXim *xim,
         }
 
         {
-            extern int _Xi18nNeedSwap (NimfXim *, CARD16);
+            extern int _Xi18nNeedSwap (NimfxXim *, CARD16);
             CARD8 major_opcode;
             CARD8 minor_opcode;
             CARD16 pkt_length;
@@ -245,7 +245,7 @@ static unsigned char *ReadXIMMessage (NimfXim *xim,
     return (unsigned char *) p;
 }
 
-void ReadXConnectMessage (NimfXim *xim, XClientMessageEvent *ev)
+void ReadXConnectMessage (NimfxXim *xim, XClientMessageEvent *ev)
 {
     XEvent event;
     Window new_client = ev->data.l[0];
@@ -295,7 +295,7 @@ static char *MakeNewAtom (CARD16 connect_id, char *atomName)
     return atomName;
 }
 
-Bool Xi18nXSend (NimfXim *xim,
+Bool Xi18nXSend (NimfxXim *xim,
                  CARD16 connect_id,
                  unsigned char *reply,
                  long length)
@@ -380,7 +380,7 @@ Bool Xi18nXSend (NimfXim *xim,
 
 static Bool CheckCMEvent (Display *display, XEvent *event, XPointer arg)
 {
-  NimfXim *xim = NIMF_XIM (arg);
+  NimfxXim *xim = NIMFX_XIM (arg);
 
   if ((event->type == ClientMessage) &&
     (event->xclient.message_type == xim->_protocol))
@@ -389,7 +389,7 @@ static Bool CheckCMEvent (Display *display, XEvent *event, XPointer arg)
   return  False;
 }
 
-Bool Xi18nXWait (NimfXim *xim,
+Bool Xi18nXWait (NimfxXim *xim,
                  CARD16 connect_id,
                  CARD8 major_opcode,
                  CARD8 minor_opcode)
@@ -442,7 +442,7 @@ Bool Xi18nXWait (NimfXim *xim,
     /*endfor*/
 }
 
-Bool Xi18nXDisconnect (NimfXim *xim, CARD16 connect_id)
+Bool Xi18nXDisconnect (NimfxXim *xim, CARD16 connect_id)
 {
     Xi18nClient *client = _Xi18nFindClient (xim, connect_id);
     if (client == NULL)
@@ -455,10 +455,10 @@ Bool Xi18nXDisconnect (NimfXim *xim, CARD16 connect_id)
     return True;
 }
 
-Bool WaitXIMProtocol (NimfXim *xim,
-                      XEvent  *ev)
+Bool WaitXIMProtocol (NimfxXim *xim,
+                      XEvent   *ev)
 {
-    extern void _Xi18nMessageHandler (NimfXim *, CARD16, unsigned char *, Bool *);
+    extern void _Xi18nMessageHandler (NimfxXim *, CARD16, unsigned char *, Bool *);
     Bool delete = True;
     unsigned char *packet;
     int connect_id = 0;

@@ -15,16 +15,16 @@
 <row>
 <entry><link linkend="GInterface">GInterface</link></entry>
 <entry><link linkend="GObject">GObject</link></entry>
-<entry><link linkend="NimfCandidatable">NimfCandidatable</link></entry>
+<entry><link linkend="NimfxCandidatable">NimfxCandidatable</link></entry>
 </row>
 <row>
-<entry><link linkend="NimfEngine">NimfEngine</link></entry>
-<entry><link linkend="NimfIM">NimfIM</link></entry>
-<entry><link linkend="NimfPreeditable">NimfPreeditable</link></entry>
+<entry><link linkend="NimfxEngine">NimfxEngine</link></entry>
+<entry><link linkend="NimfxIM">NimfxIM</link></entry>
+<entry><link linkend="NimfxPreeditable">NimfxPreeditable</link></entry>
 </row>
 <row>
-<entry><link linkend="NimfServer">NimfServer</link></entry>
-<entry><link linkend="NimfService">NimfService</link></entry>
-<entry><link linkend="NimfServiceIC">NimfServiceIC</link></entry>
+<entry><link linkend="NimfxServer">NimfxServer</link></entry>
+<entry><link linkend="NimfxService">NimfxService</link></entry>
+<entry><link linkend="NimfxServiceIC">NimfxServiceIC</link></entry>
 </row>
 </tbody></tgroup></informaltable>

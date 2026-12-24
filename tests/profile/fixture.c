@@ -1,4 +1,4 @@
-#include "nimf-profile-private.h"
+#include "nimfx-profile-private.h"
 #include <glib.h>
 #include <stdio.h>
 #include <time.h>
@@ -9,9 +9,9 @@ static volatile guint counter;
 static void
 nested (void)
 {
-  NIMF_PROFILE_SCOPE (NIMF_PROFILE_CLIENT_FILTER, 0);
+  NIMFX_PROFILE_SCOPE (NIMFX_PROFILE_CLIENT_FILTER, 0);
   {
-    NIMF_PROFILE_SCOPE (NIMF_PROFILE_CLIENT_LOCK, 0);
+    NIMFX_PROFILE_SCOPE (NIMFX_PROFILE_CLIENT_LOCK, 0);
     g_usleep (1000);
     return;
   }
@@ -50,8 +50,8 @@ main (int argc, char **argv)
   }
   else if (g_str_equal (argv[1], "collision"))
   {
-    g_autofree gchar *filename = g_strdup_printf ("%s/nimf-%d-1.csv",
-                                                   g_getenv ("NIMF_PROFILE_DIR"), getpid ());
+    g_autofree gchar *filename = g_strdup_printf ("%s/nimfx-%d-1.csv",
+                                                   g_getenv ("NIMFX_PROFILE_DIR"), getpid ());
     if (!g_file_set_contents (filename, "preserved\n", -1, NULL))
       return 1;
     nested ();
@@ -64,7 +64,7 @@ main (int argc, char **argv)
     guint64 start = now ();
     for (guint i = 0; i < count; i++)
     {
-      NIMF_PROFILE_SCOPE (NIMF_PROFILE_HANGUL_PROCESS, 0);
+      NIMFX_PROFILE_SCOPE (NIMFX_PROFILE_HANGUL_PROCESS, 0);
       counter++;
     }
     printf ("%.3f\n", (now () - start) / (double) count);

@@ -1,5 +1,5 @@
-moduledir = $(libdir)/nimf/modules/services
-module_LTLIBRARIES = libnimf-wayland.la
+moduledir = $(libdir)/nimfx/modules/services
+module_LTLIBRARIES = libnimfx-wayland.la
 
 WAYLAND_PROTOCOLS_DIR = `pkg-config --variable=pkgdatadir wayland-protocols`
 WAYLAND_IM_V1_XML_PATH = $(WAYLAND_PROTOCOLS_DIR)/unstable/input-method/input-method-unstable-v1.xml
@@ -29,13 +29,13 @@ BUILT_SOURCES += \
 	virtual-keyboard-unstable-v1-server-protocol.h
 endif
 
-noinst_HEADERS = nimf-wayland-helpers.h
+noinst_HEADERS = nimfx-wayland-helpers.h
 
-libnimf_wayland_la_SOURCES = \
-	nimf-wayland.c \
-	nimf-wayland-helpers.h \
-	nimf-wayland-ic.c \
-	nimf-wayland-ic.h \
+libnimfx_wayland_la_SOURCES = \
+	nimfx-wayland.c \
+	nimfx-wayland-helpers.h \
+	nimfx-wayland-ic.c \
+	nimfx-wayland-ic.h \
 	input-method-unstable-v1-client-protocol.h \
 	input-method-unstable-v1-protocol.c \
 	text-input-unstable-v1-client-protocol.h \
@@ -45,24 +45,24 @@ libnimf_wayland_la_SOURCES = \
 	virtual-keyboard-unstable-v1-protocol.c \
 	$(NULL)
 
-libnimf_wayland_la_CFLAGS = \
+libnimfx_wayland_la_CFLAGS = \
 	$(EXTRA_CFLAGS) \
-	-I$(top_srcdir)/libnimf \
-	-I$(top_builddir)/libnimf \
-	-DG_LOG_DOMAIN=\"nimf\" \
-	$(NIMF_WAYLAND_DEPS_CFLAGS)
+	-I$(top_srcdir)/libnimfx \
+	-I$(top_builddir)/libnimfx \
+	-DG_LOG_DOMAIN=\"nimfx\" \
+	$(NIMFX_WAYLAND_DEPS_CFLAGS)
 
-libnimf_wayland_la_LDFLAGS = -avoid-version -module $(NIMF_WAYLAND_DEPS_LIBS)
-libnimf_wayland_la_LIBADD  = $(top_builddir)/libnimf/libnimf.la
+libnimfx_wayland_la_LDFLAGS = -avoid-version -module $(NIMFX_WAYLAND_DEPS_LIBS)
+libnimfx_wayland_la_LIBADD  = $(top_builddir)/libnimfx/libnimfx.la
 
 check_PROGRAMS = test-wayland-ic
 TESTS = $(check_PROGRAMS)
 test_wayland_ic_SOURCES = \
 	test-wayland-ic.c \
-	nimf-wayland-helpers.h \
+	nimfx-wayland-helpers.h \
 	$(NULL)
-test_wayland_ic_CFLAGS = $(libnimf_wayland_la_CFLAGS) -DNIMF_COMPILATION
-test_wayland_ic_LDADD  = $(top_builddir)/libnimf/libnimf.la $(NIMF_WAYLAND_DEPS_LIBS)
+test_wayland_ic_CFLAGS = $(libnimfx_wayland_la_CFLAGS) -DNIMFX_COMPILATION
+test_wayland_ic_LDADD  = $(top_builddir)/libnimfx/libnimfx.la $(NIMFX_WAYLAND_DEPS_LIBS)
 
 if HAVE_WAYLAND_SERVER
 test_wayland_ic_SOURCES += \
@@ -70,11 +70,11 @@ test_wayland_ic_SOURCES += \
 	input-method-unstable-v2-protocol.c \
 	virtual-keyboard-unstable-v1-protocol.c
 test_wayland_ic_CFLAGS += \
-	$(NIMF_WAYLAND_TEST_DEPS_CFLAGS) \
+	$(NIMFX_WAYLAND_TEST_DEPS_CFLAGS) \
 	-DHAVE_WAYLAND_SERVER_TESTS \
-	-DLIBNIMF_SCHEMA_SRCDIR=\"$(top_srcdir)/libnimf\" \
-	-DNIMF_WAYLAND_MODULE_PATH=\"$(abs_builddir)/.libs/libnimf-wayland.so\"
-test_wayland_ic_LDADD += $(NIMF_WAYLAND_TEST_DEPS_LIBS)
+	-DLIBNIMFX_SCHEMA_SRCDIR=\"$(top_srcdir)/libnimfx\" \
+	-DNIMFX_WAYLAND_MODULE_PATH=\"$(abs_builddir)/.libs/libnimfx-wayland.so\"
+test_wayland_ic_LDADD += $(NIMFX_WAYLAND_TEST_DEPS_LIBS)
 endif
 
 input-method-unstable-v1-client-protocol.h:
@@ -108,11 +108,11 @@ virtual-keyboard-unstable-v1-protocol.c: $(WAYLAND_VK_V1_XML_PATH)
 	$(AM_V_GEN) $(WAYLAND_SCANNER) private-code < $(WAYLAND_VK_V1_XML_PATH) > $@
 
 install-data-hook:
-	chmod -x $(DESTDIR)$(moduledir)/libnimf-wayland.so
-	rm    -f $(DESTDIR)$(moduledir)/libnimf-wayland.la
+	chmod -x $(DESTDIR)$(moduledir)/libnimfx-wayland.so
+	rm    -f $(DESTDIR)$(moduledir)/libnimfx-wayland.la
 
 uninstall-hook:
-	 rm    -f $(DESTDIR)$(moduledir)/libnimf-wayland.so
+	 rm    -f $(DESTDIR)$(moduledir)/libnimfx-wayland.so
 	-rmdir -p $(DESTDIR)$(moduledir)
 
 CLEANFILES = $(BUILT_SOURCES)

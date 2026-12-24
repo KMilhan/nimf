@@ -1,5 +1,5 @@
-# IBus and Fcitx5 packages for framework comparison. Layered on the Nimf latency image.
-ARG BASE_IMAGE=nimf-latency-ubuntu:test
+# IBus and Fcitx5 packages for framework comparison. Layered on the Nimfx latency image.
+ARG BASE_IMAGE=nimfx-latency-ubuntu:test
 FROM ${BASE_IMAGE}
 # Ubuntu ships packaged Mozc for all three frameworks, so this layer installs the
 # same packages for every framework and language. The two tags only differ by name.

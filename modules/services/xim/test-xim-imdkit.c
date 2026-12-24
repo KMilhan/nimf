@@ -1,14 +1,14 @@
 /* -*- Mode: C; indent-tabs-mode: nil; c-basic-offset: 2; tab-width: 2 -*- */
 /*
  * test-xim-imdkit.c
- * This file is part of Nimf.
+ * This file is part of Nimfx.
  *
- * Nimf is free software: you can redistribute it and/or modify it
+ * Nimfx is free software: you can redistribute it and/or modify it
  * under the terms of the GNU Lesser General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
  *
- * Nimf is distributed in the hope that it will be useful, but
+ * Nimfx is distributed in the hope that it will be useful, but
  * WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
  * See the GNU Lesser General Public License for more details.
@@ -29,14 +29,14 @@ static int last_ic_attr_num;
 static int last_preedit_attr_num;
 
 int
-_Xi18nNeedSwap (G_GNUC_UNUSED NimfXim *xim,
-                G_GNUC_UNUSED CARD16   connect_id)
+_Xi18nNeedSwap (G_GNUC_UNUSED NimfxXim *xim,
+                G_GNUC_UNUSED CARD16    connect_id)
 {
   return 0;
 }
 
 void
-_Xi18nSendMessage (G_GNUC_UNUSED NimfXim       *xim,
+_Xi18nSendMessage (G_GNUC_UNUSED NimfxXim      *xim,
                    G_GNUC_UNUSED CARD16         connect_id,
                    CARD8                        major_opcode,
                    G_GNUC_UNUSED CARD8          minor_opcode,
@@ -47,18 +47,18 @@ _Xi18nSendMessage (G_GNUC_UNUSED NimfXim       *xim,
 }
 
 void
-_Xi18nSetEventMask (G_GNUC_UNUSED NimfXim *xim,
-                    G_GNUC_UNUSED CARD16   connect_id,
-                    G_GNUC_UNUSED CARD16   im_id,
-                    G_GNUC_UNUSED CARD16   ic_id,
-                    G_GNUC_UNUSED CARD32   forward_mask,
-                    G_GNUC_UNUSED CARD32   sync_mask)
+_Xi18nSetEventMask (G_GNUC_UNUSED NimfxXim *xim,
+                    G_GNUC_UNUSED CARD16    connect_id,
+                    G_GNUC_UNUSED CARD16    im_id,
+                    G_GNUC_UNUSED CARD16    ic_id,
+                    G_GNUC_UNUSED CARD32    forward_mask,
+                    G_GNUC_UNUSED CARD32    sync_mask)
 {
 }
 
 int
-on_incoming_message (G_GNUC_UNUSED NimfXim *xim,
-                     IMProtocol            *data)
+on_incoming_message (G_GNUC_UNUSED NimfxXim *xim,
+                     IMProtocol             *data)
 {
   on_incoming_calls++;
   if (data->major_code == XIM_CREATE_IC || data->major_code == XIM_SET_IC_VALUES)
@@ -88,7 +88,7 @@ on_incoming_message (G_GNUC_UNUSED NimfXim *xim,
 }
 
 static CARD16
-find_ic_attr_id (NimfXim *xim, const char *name)
+find_ic_attr_id (NimfxXim *xim, const char *name)
 {
   for (int i = 0; i < xim->address.ic_attr_num; i++)
     if (strcmp (xim->address.xic_attr[i].name, name) == 0)
@@ -98,7 +98,7 @@ find_ic_attr_id (NimfXim *xim, const char *name)
 }
 
 static void
-setup_xim (NimfXim *xim)
+setup_xim (NimfxXim *xim)
 {
   memset (xim, 0, sizeof (*xim));
   _Xi18nInitAttrList (xim);
@@ -109,7 +109,7 @@ setup_xim (NimfXim *xim)
 }
 
 static void
-teardown_xim (NimfXim *xim)
+teardown_xim (NimfxXim *xim)
 {
   free (xim->address.xim_attr);
   free (xim->address.xic_attr);
@@ -120,7 +120,7 @@ teardown_xim (NimfXim *xim)
 static void
 test_read_ic_value_bad_lengths (void)
 {
-  NimfXim xim;
+  NimfxXim xim;
   XICAttribute attrs[4];
   unsigned char buf[16];
   unsigned char value_buf[64];
@@ -176,7 +176,7 @@ test_read_ic_value_bad_lengths (void)
 static void
 test_get_ic_value_unknown_ids (void)
 {
-  NimfXim xim;
+  NimfxXim xim;
   XICAttribute attrs[8];
   CARD16 filter_id;
   CARD16 spot_id;
@@ -230,7 +230,7 @@ test_get_ic_value_unknown_ids (void)
 static void
 test_change_and_get_ic_over_ic_size (void)
 {
-  NimfXim xim;
+  NimfxXim xim;
   setup_xim (&xim);
 
   const int count = IC_SIZE + 5;

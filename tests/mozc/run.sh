@@ -13,15 +13,15 @@ network=()
 if [[ -n ${BUILD_NETWORK:-} ]]; then network=(--network "$BUILD_NETWORK"); fi
 if [[ $distro == ubuntu ]]; then
     podman build "${network[@]}" --pull -f .docker/ubuntu.2404.Dockerfile \
-        -t nimf-mozc-ubuntu:build . > "$results/base-build.log" 2>&1
+        -t nimfx-mozc-ubuntu:build . > "$results/base-build.log" 2>&1
 fi
 pull=()
 if [[ $distro == arch ]]; then pull=(--pull); fi
 podman build "${network[@]}" "${pull[@]}" -f "tests/mozc/Dockerfile.$distro" \
-    -t "nimf-mozc-$distro:test" . > "$results/build.log" 2>&1
-podman image inspect "nimf-mozc-$distro:test" > "$results/image.json"
+    -t "nimfx-mozc-$distro:test" . > "$results/build.log" 2>&1
+podman image inspect "nimfx-mozc-$distro:test" > "$results/image.json"
 container=$(podman create --init --network none --cap-drop ALL \
-    --security-opt no-new-privileges --shm-size 256m "nimf-mozc-$distro:test")
+    --security-opt no-new-privileges --shm-size 256m "nimfx-mozc-$distro:test")
 # Called by the EXIT trap, including after interrupts.
 # shellcheck disable=SC2329
 cleanup() {

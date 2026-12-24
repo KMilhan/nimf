@@ -1,5 +1,5 @@
-#include <nimf.h>
-#include "nimf-module-private.h"
+#include <nimfx.h>
+#include "nimfx-module-private.h"
 #include <wayland-server.h>
 
 typedef struct
@@ -43,17 +43,17 @@ main (int argc, char **argv)
   g_setenv ("XDG_SESSION_TYPE", "wayland", TRUE);
   GThread *thread = g_thread_new ("compositor", serve, &compositor);
   /* Registered dynamic types keep their module for the process lifetime. */
-  NimfModule *module = nimf_module_new (argv[1]);
+  NimfxModule *module = nimfx_module_new (argv[1]);
   g_assert_true (g_type_module_use (G_TYPE_MODULE (module)));
   guint before = count_fds ();
   for (guint i = 0; i < 20; i++)
   {
-    NimfService *service = g_object_new (module->type, NULL);
-    g_test_expect_message ("nimf", G_LOG_LEVEL_CRITICAL, "*No input_method global*");
-    g_assert_false (nimf_service_start (service));
+    NimfxService *service = g_object_new (module->type, NULL);
+    g_test_expect_message ("nimfx", G_LOG_LEVEL_CRITICAL, "*No input_method global*");
+    g_assert_false (nimfx_service_start (service));
     g_test_assert_expected_messages ();
-    nimf_service_stop (service);
-    nimf_service_stop (service);
+    nimfx_service_stop (service);
+    nimfx_service_stop (service);
     g_object_unref (service);
   }
   g_atomic_int_set (&compositor.stop, TRUE);

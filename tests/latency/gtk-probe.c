@@ -100,7 +100,7 @@ activate (GtkApplication *app, gpointer data)
   g_object_set (settings, "gtk-cursor-blink", FALSE,
                 "gtk-enable-animations", FALSE, NULL);
   GtkWidget *window = gtk_application_window_new (app);
-  gtk_window_set_title (GTK_WINDOW (window), "Nimf latency probe");
+  gtk_window_set_title (GTK_WINDOW (window), "Nimfx latency probe");
   gtk_window_set_decorated (GTK_WINDOW (window), FALSE);
   gtk_window_set_default_size (GTK_WINDOW (window), 480, 100);
   GtkWidget *entry = gtk_entry_new ();
@@ -108,7 +108,7 @@ activate (GtkApplication *app, gpointer data)
   gtk_widget_set_margin_end (entry, 16);
   gtk_widget_set_margin_top (entry, 16);
   gtk_widget_set_margin_bottom (entry, 16);
-  if (g_getenv ("NIMF_LATENCY_HIDE_ENTRY"))
+  if (g_getenv ("NIMFX_LATENCY_HIDE_ENTRY"))
     gtk_widget_set_opacity (entry, 0);
 #if GTK_MAJOR_VERSION >= 4
   gtk_window_set_child (GTK_WINDOW (window), entry);
@@ -143,7 +143,7 @@ int
 main (int argc, char **argv)
 {
   setvbuf (stdout, NULL, _IOLBF, 0);
-  g_autoptr(GtkApplication) app = gtk_application_new ("org.nimf.LatencyProbe",
+  g_autoptr(GtkApplication) app = gtk_application_new ("org.nimfx.LatencyProbe",
                                                       G_APPLICATION_NON_UNIQUE);
   g_signal_connect (app, "activate", G_CALLBACK (activate), NULL);
   g_unix_signal_add (SIGTERM, quit_probe, app);

@@ -27,8 +27,8 @@ so a passing row proves the raster gate is real:
     BUILD_NETWORK=host REUSE_BASE=1 bash tests/latency/run.sh ubuntu
     BUILD_NETWORK=host REUSE_BASE=1 INPUT_LANGUAGE=ko bash tests/latency/run.sh arch
 
-`IM_FRAMEWORK` selects what is measured: `nimf` (default), `upstream`, `ibus`, or `fcitx5`.
-`PROFILE=1` records Nimf spans as well. `CPUSET` pins the container, and it should be set for
+`IM_FRAMEWORK` selects what is measured: `nimfx` (default), `upstream`, `ibus`, or `fcitx5`.
+`PROFILE=1` records Nimfx spans as well. `CPUSET` pins the container, and it should be set for
 any comparison, because placement dominates the result. `tests/latency/README.md` documents
 every variable.
 
@@ -67,12 +67,12 @@ two runs per arm, pooled.
 
 Steady state `screen_upper_ms` p50, Korean, GTK4, unpinned:
 
-| OS | Nimf | IBus | Fcitx5 |
+| OS | Nimfx | IBus | Fcitx5 |
 |---|---:|---:|---:|
 | ubuntu | 1.36 | 2.70 | 1.90 |
 | arch | 1.36 | 2.62 | 1.58 |
 
-Japanese GTK3 on Ubuntu gives Nimf 1.49 against IBus 2.45 and Fcitx5 2.00. Nimf loses the
+Japanese GTK3 on Ubuntu gives Nimfx 1.49 against IBus 2.45 and Fcitx5 2.00. Nimfx loses the
 first Japanese key, where the Mozc helper and server start costs about 210 ms, while IBus and
 Fcitx5 start their engines with the daemon. Full tables, engine parity notes, and limits are
 in `tests/latency/RESULTS.md`.
@@ -94,7 +94,7 @@ candidate position after a window move.
 
 ## Limits
 
-- Placement dominates. The same Nimf Arch GTK3 Korean cell gives 0.80 ms pinned to four
+- Placement dominates. The same Nimfx Arch GTK3 Korean cell gives 0.80 ms pinned to four
   P-cores, 0.99 ms unpinned, and 2.69 ms on LP cores.
 - `screen_upper_ms` is bounded by `POLL_US`, so a delta below the poll quantum is not
   resolvable.
