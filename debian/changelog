@@ -1,6 +1,7 @@
 nimfx (1.4.19) unstable; urgency=medium
 
   * Rename the project from nimf to nimfx.
+  * Remove the nimf packages when nimfx is installed.
 
  -- Milhan Kim <milhan.kim@umed.jp>  Thu, 24 Dec 2026 15:00:00 +0900
 

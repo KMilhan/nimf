@@ -18,6 +18,44 @@ if [[ -n $left ]]; then
     exit 1
 fi
 
+# A nimfx package must remove nimf. Install empty packages with the old names
+# first. The package suite then checks that they are gone. Their version is
+# higher than that of nimfx, because nimf must go whatever its version is.
+old=$work/old
+mkdir -p "$old"
+case "$ID" in
+debian|ubuntu)
+    for name in nimf nimf-i18n; do
+        depends=
+        if [[ $name == nimf-i18n ]]; then depends='Depends: nimf (= 99)'; fi
+        mkdir -p "$old/$name/DEBIAN"
+        printf '%s\n' "Package: $name" 'Version: 99' 'Architecture: all' \
+            'Maintainer: Test <test@localhost>' ${depends:+"$depends"} \
+            'Description: old package' > "$old/$name/DEBIAN/control"
+        dpkg-deb --build "$old/$name"
+    done
+    dpkg -i "$old/nimf.deb" "$old/nimf-i18n.deb"
+    ;;
+fedora|opensuse*)
+    printf '%s\n' 'Name: nimf' 'Version: 99' 'Release: 1' 'Summary: Old package' \
+        'License: MIT' 'BuildArch: noarch' '%description' 'Old package.' \
+        '%package devel' 'Summary: Old package' 'Requires: nimf = 99' \
+        '%description devel' 'Old package.' '%files' '%files devel' > "$old/nimf.spec"
+    rpmbuild -bb --define "_topdir $old" "$old/nimf.spec"
+    # rpm refuses unsigned packages on Fedora 45.
+    rpm -i --nosignature "$old"/RPMS/noarch/nimf-*.rpm
+    ;;
+arch)
+    # The package that provides nimf can have another name.
+    printf '%s\n' 'pkgname=nimf-gtk' 'pkgver=99' 'pkgrel=1' "arch=('any')" \
+        "provides=('nimf')" 'package() { :; }' > "$old/PKGBUILD"
+    chmod 755 "$work"
+    chown -R builduser "$old"
+    su builduser -c "cd '$old' && makepkg --noconfirm"
+    pacman -U --noconfirm "$old"/nimf-*.pkg.tar*
+    ;;
+esac
+
 case "$ID" in
 debian|ubuntu)
     cp -r "$source_dir" "$work/nimfx"
@@ -41,11 +79,11 @@ arch)
     mkdir -p "$work/src"
     cp -r "$source_dir" "$work/src/nimfx"
     cp "$source_dir/PKGBUILD" "$work/"
-    chmod 755 "$work"
     chown -R builduser "$work"
     su builduser -c "cd '$work' && makepkg --noextract --nodeps --noconfirm"
     mapfile -t packages < <(find "$work" -maxdepth 1 -name 'nimfx-*.pkg.tar*' ! -name '*-debug-*')
-    pacman -U --noconfirm "${packages[@]}"
+    # With --noconfirm, pacman refuses to remove nimf. Answer its question.
+    pacman -U "${packages[@]}" < <(yes)
     ;;
 esac
 ldconfig

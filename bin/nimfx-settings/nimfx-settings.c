@@ -890,7 +890,11 @@ on_setup_environment (GSettings              *settings,
 
     filename = g_build_filename (G_DIR_SEPARATOR_S, g_get_user_config_dir (),
                                  "environment.d", INPUT_CONF, NULL);
-    if (g_access (filename, F_OK))
+    g_autofree gchar *target = g_file_read_link (filename, NULL);
+
+    /* nimf made the same link to its own file, which can stay after nimf is
+     * removed. Replace that link too. */
+    if (g_access (filename, F_OK) || !g_strcmp0 (target, "/etc/input.d/nimf.conf"))
     {
       gchar *path = g_build_filename (G_DIR_SEPARATOR_S, g_get_user_config_dir (),
                                       "environment.d", NULL);

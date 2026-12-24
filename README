@@ -101,7 +101,7 @@ Compiling and installing
       nimfx-dbgsym_YYYY.mm.dd_amd64.deb
       nimfx-master
 
-    Install the deb package.
+    Install the deb package. It removes nimf, which nimfx replaces.
 
       username:~/tmp-build$ sudo apt install ./nimfx_YYYY.mm.dd_amd64.deb
 

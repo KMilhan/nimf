@@ -156,7 +156,7 @@ cd nimfx
 NOCONFIGURE=1 ./autogen.sh
 ./configure --prefix=/usr/local
 make -j "$(nproc)"
-sudo make install
+sudo make install    # Stops if nimf is installed. Uninstall nimf first.
 
 printf '\nexport GTK_IM_MODULE=nimfx\nexport QT_IM_MODULE=nimfx\nexport XMODIFIERS=@im=nimfx\n' >> ~/.bashrc
 printf '\nexport GTK_IM_MODULE=nimfx\nexport QT_IM_MODULE=nimfx\nexport XMODIFIERS=@im=nimfx\n' >> ~/.zshrc

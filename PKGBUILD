@@ -13,8 +13,11 @@ makedepends=('base-devel' 'git' 'glib2' 'glib2-devel' 'gettext'
              'libxkbcommon' 'libxkbfile' 'wayland' 'wayland-protocols' 'gtk-doc')
 depends=('glib2' 'gtk3' 'gtk4' 'qt6-base' 'libibus'
          'libhangul' 'librime' 'libxkbcommon' 'libxkbfile' 'wayland')
-provides=('nimfx-git')
-conflicts=('nimfx-git')         
+# nimf is the old name of nimfx. When you install nimfx, pacman asks to remove
+# the packages in conflicts. "pacman -Syu" uses replaces, and only if a
+# repository has nimfx.
+conflicts=('nimf' 'nimf-git' 'nimf-gtk4')
+replaces=('nimf' 'nimf-git' 'nimf-gtk4')
 optdepends=('emacs-mozc: Japanese input (AUR)'
             'brise: Rime schema repository'
             'noto-fonts-cjk: Google Noto CJK fonts')

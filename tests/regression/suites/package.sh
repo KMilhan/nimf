@@ -42,6 +42,18 @@ else
     fail "missing from the $format package: ${missing[*]}"
 fi
 
+# build-package.sh installed packages with the old name before this one.
+case $format in
+deb) old=$(dpkg-query -W -f '${db:Status-Abbrev}${Package}\n' '*nimf' 'nimf-*' 2>/dev/null | grep '^ii') ;;
+rpm) old=$(rpm -qa 'nimf' 'nimf-*') ;;
+arch) old=$(pacman -Qq nimf 2>/dev/null) ;;
+esac
+if [[ -z $old ]]; then
+    pass 'replaces the nimf packages'
+else
+    fail "leaves nimf packages installed: $old"
+fi
+
 broken=$(while read -r file; do
     [[ -f $file && ($file == *.so* || $file == */bin/* || $file == */nimfx-ibus) ]] || continue
     ldd "$file" 2>/dev/null | grep 'not found' | sed "s|^|$file:|"

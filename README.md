@@ -36,6 +36,8 @@ The old m17n engine is not built by default and is not tested.
 
 This repository has no binary releases yet, so you must build Nimfx yourself. The `install` script downloads a release. It will not work until the first release is out. The packages on the HamoniKR release page contain HamoniKR's Nimf, without the changes above.
 
+You cannot have Nimf and Nimfx installed at the same time. If you use Nimf now, read [Moving from Nimf](#moving-from-nimf) first.
+
 ### Build a package
 
 The build script needs Podman. It builds in a container and writes the package to `dist/<target>/`.
@@ -87,6 +89,26 @@ sudo make install
 ```
 
 `./configure --help` lists the options, such as `--disable-x11` for a Wayland-only build.
+
+### Moving from Nimf
+
+What happens to an installed Nimf depends on how you install Nimfx:
+
+| Installation | Nimf |
+|---|---|
+| `apt` | Removed. Its configuration files stay in `/etc` until you run `sudo apt purge nimf`. |
+| `dnf`, `zypper` | Removed. |
+| `pacman` | `pacman` asks whether to remove it. Answer `y`. With any other answer, `pacman` installs nothing. |
+| `make install` | Stops with an error. Uninstall Nimf first. |
+
+Nimfx does not read the settings of Nimf. To keep your settings and your Rime files, copy them:
+
+```bash
+dconf dump /org/nimf/ | sed 's/nimf/nimfx/g' | dconf load /org/nimfx/
+test ! -d ~/.config/nimf || cp -r ~/.config/nimf ~/.config/nimfx
+```
+
+Commands and input modules also have new names. Change `nimf` to `nimfx` wherever you set `GTK_IM_MODULE`, `QT_IM_MODULE` and `XMODIFIERS`, and in the GNOME input sources. The [Setup](#setup) section has the new values. If you used "Setup environment variables" in `nimf-settings`, turn it off and on again in `nimfx-settings`.
 
 ## Setup
 

@@ -65,6 +65,13 @@ Requires: qt6-qtbase
 Requires: librime
 %endif
 
+# nimf is the old name of nimfx. Obsoletes removes every version of nimf when
+# nimfx is installed. "rpm -i" ignores Obsoletes, so Conflicts stops it.
+Obsoletes: nimf
+Obsoletes: nimf-devel
+Conflicts: nimf
+Conflicts: nimf-devel
+
 Requires(post):   %{_sbindir}/alternatives
 Requires(postun): %{_sbindir}/alternatives
 
@@ -183,6 +190,7 @@ done
 %changelog
 * Thu Dec 24 2026 Milhan Kim <milhan.kim@umed.jp> - 1.4.19-2
 - Rename the package from nimf to nimfx
+- Remove nimf when nimfx is installed
 
 * Fri Jul 26 2024 Kevin Kim <chaeya@gmail.com> - 1.3.8-2
 - Fixed dependancy for opensuse-leap

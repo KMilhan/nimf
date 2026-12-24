@@ -43,20 +43,25 @@ Depends: ${shlibs:Depends}, ${misc:Depends},
          fonts-noto-cjk,
          libhangul-data
 Recommends: im-config
-Replaces: libnimfx1,
-          nimfx-dev,
-          nimfx-libhangul,
-          nimfx-anthy,
-          nimfx-rime
-Conflicts: libnimfx1,
-           nimfx-dev,
-           nimfx-libhangul,
-           nimfx-anthy,
-           nimfx-rime
-Provides: libnimfx1,
-          nimfx-dev,
-          nimfx-libhangul,
-          nimfx-rime
+# nimf is the old name of nimfx. Because of Replaces and Conflicts, apt removes
+# these packages when it installs nimfx. "dpkg -i" does the same, but it stops
+# if another installed package, such as nimf-i18n, depends on nimf.
+Replaces: nimf,
+          nimf-i18n,
+          nimf-m17n,
+          libnimf1,
+          nimf-dev,
+          nimf-libhangul,
+          nimf-anthy,
+          nimf-rime
+Conflicts: nimf,
+           nimf-i18n,
+           nimf-m17n,
+           libnimf1,
+           nimf-dev,
+           nimf-libhangul,
+           nimf-anthy,
+           nimf-rime
 Description: Modern Input Method Framework
  Nimfx is a lightweight, fast and extensible input method framework that supports
  various input methods and platforms.

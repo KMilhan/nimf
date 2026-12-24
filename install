@@ -460,6 +460,15 @@ install_arch() {
         exit 1
     fi
     
+    # With --noconfirm, pacman refuses to replace a conflicting package.
+    # Remove the packages that PKGBUILD lists in conflicts.
+    local old_packages
+    mapfile -t old_packages < <(pacman -Qq nimf nimf-git nimf-gtk4 2>/dev/null | sort -u)
+    if [ ${#old_packages[@]} -gt 0 ]; then
+        print_info "Removing ${old_packages[*]}, which Nimfx replaces..."
+        pacman -R --noconfirm "${old_packages[@]}"
+    fi
+
     print_info "Installing packages..."
     pacman -U --noconfirm *.pkg.tar.zst
     
@@ -578,7 +587,10 @@ configure_nimfx() {
 # Function to configure environment variables
 configure_environment_vars() {
     print_info "Configuring environment variables..."
-    
+
+    # The old installer wrote these files, and they select nimf.
+    rm -f /etc/profile.d/nimf.sh /etc/environment.d/50-nimf.conf
+
     # Create nimfx.sh for system-wide environment variables
     if ! cat > /etc/profile.d/nimfx.sh << 'EOF'; then
 # Nimfx Input Method Framework

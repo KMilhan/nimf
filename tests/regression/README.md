@@ -19,7 +19,7 @@ to a new `build/regression-<distribution>-*` directory.
 
 | Suite | Checks |
 | --- | --- |
-| `package` | files, linkage, no system unit, user unit disabled, IBus component, schemas, Mozc enabled with its helper, Qt6 plugin directory |
+| `package` | files, linkage, removal of an installed nimf, no system unit, user unit disabled, IBus component, schemas, Mozc enabled with its helper, Qt6 plugin directory |
 | `unit` | `make check` with the distribution's libraries, `update-version.sh` |
 | `daemon` | start without a display, XIM registration in plain X11, clean exit |
 | `ibus` | the IBus engine without a daemon, with a daemon that starts late, and after a restart: start time, composition, tray icon |

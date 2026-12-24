@@ -38,6 +38,8 @@ X11과 Wayland에서 동작합니다. GTK3, GTK4, Qt6용 입력 모듈과 IBus �
 
 이 저장소에는 아직 바이너리 릴리스가 없으므로 직접 빌드해야 합니다. `install` 스크립트는 릴리스를 내려받으므로 첫 릴리스가 나오기 전에는 동작하지 않습니다. 하모니카 릴리스 페이지의 패키지는 위 변경사항이 없는 하모니카의 Nimf입니다.
 
+Nimf와 Nimfx는 함께 설치할 수 없습니다. 지금 Nimf를 쓰고 있다면 [Nimf에서 옮기기](#nimf에서-옮기기)를 먼저 읽어 주세요.
+
 ### 패키지 빌드
 
 빌드 스크립트를 쓰려면 Podman이 필요합니다. 컨테이너 안에서 빌드하고 패키지를 `dist/<대상>/`에 저장합니다.
@@ -89,6 +91,26 @@ sudo make install
 ```
 
 `./configure --help`에서 전체 옵션을 볼 수 있습니다. 예를 들어 `--disable-x11`은 Wayland 전용으로 빌드합니다.
+
+### Nimf에서 옮기기
+
+이미 설치된 Nimf는 Nimfx를 설치하는 방법에 따라 다음과 같이 처리됩니다.
+
+| 설치 방법 | 기존 Nimf |
+|---|---|
+| `apt` | 제거합니다. 설정 파일은 `sudo apt purge nimf`를 실행할 때까지 `/etc`에 남습니다. |
+| `dnf`, `zypper` | 제거합니다. |
+| `pacman` | 제거할지 묻습니다. `y`로 답하세요. 다르게 답하면 아무것도 설치하지 않습니다. |
+| `make install` | 오류를 내고 멈춥니다. Nimf를 먼저 제거하세요. |
+
+Nimfx는 Nimf의 설정을 읽지 않습니다. 쓰던 설정과 Rime 파일을 그대로 쓰려면 다음과 같이 복사합니다.
+
+```bash
+dconf dump /org/nimf/ | sed 's/nimf/nimfx/g' | dconf load /org/nimfx/
+test ! -d ~/.config/nimf || cp -r ~/.config/nimf ~/.config/nimfx
+```
+
+명령과 입력 모듈의 이름도 바뀌었습니다. `GTK_IM_MODULE`, `QT_IM_MODULE`, `XMODIFIERS`를 설정한 곳과 GNOME 입력 소스에서 `nimf`를 `nimfx`로 바꿉니다. 새 값은 [설정](#설정) 절에 있습니다. `nimf-settings`에서 "환경 변수 설정"을 켜 두었다면 `nimfx-settings`에서 껐다가 다시 켭니다.
 
 ## 설정
 
