@@ -7,6 +7,13 @@ FROM ${BASE_IMAGE}
 ARG UPSTREAM_REPOSITORY=https://github.com/hamonikr/nimf.git
 ARG UPSTREAM_REVISION=b4a141aec1c833541f163da8b1beb9ab1e0c0615
 USER root
+# Upstream still needs these packages. This fork does not, so its image lacks them.
+RUN if command -v apt-get > /dev/null; then \
+      apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        intltool libayatana-appindicator3-dev libxklavier-dev; \
+    else \
+      pacman -Syu --noconfirm --needed intltool libayatana-appindicator libxklavier; \
+    fi
 RUN git init /opt/upstream-nimf \
  && git -C /opt/upstream-nimf remote add origin "$UPSTREAM_REPOSITORY" \
  && git -C /opt/upstream-nimf fetch --depth 1 origin "$UPSTREAM_REVISION" \
