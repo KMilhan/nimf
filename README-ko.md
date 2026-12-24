@@ -36,124 +36,26 @@ X11과 Wayland에서 동작합니다. GTK3, GTK4, Qt6용 입력 모듈과 IBus �
 
 ## 설치
 
-이 저장소에는 아직 바이너리 릴리스가 없으므로 직접 빌드해야 합니다. `install` 스크립트는 릴리스를 내려받으므로 첫 릴리스가 나오기 전에는 동작하지 않습니다. 하모니카 릴리스 페이지의 패키지는 위 변경사항이 없는 하모니카의 Nimf입니다.
-
-Nimf와 Nimfx는 함께 설치할 수 없습니다. 지금 Nimf를 쓰고 있다면 [Nimf에서 옮기기](#nimf에서-옮기기)를 먼저 읽어 주세요.
-
-### 패키지 빌드
-
-빌드 스크립트를 쓰려면 Podman이 필요합니다. 컨테이너 안에서 빌드하고 패키지를 `dist/<대상>/`에 저장합니다.
+아직 내려받을 수 있는 릴리스가 없으므로 패키지를 직접 빌드합니다. Ubuntu 24.04에서는 다음과 같이 합니다.
 
 ```bash
+sudo apt install git podman
 git clone https://github.com/KMilhan/nimfx
 cd nimfx
 ./scripts/build-docker.sh ubuntu.2404
-```
-
-| 배포판 | x86_64 대상 | arm64 대상 |
-|---|---|---|
-| Ubuntu 22.04 | `ubuntu.2204` | |
-| Ubuntu 24.04 | `ubuntu.2404` | `ubuntu.2404.arm64` |
-| Ubuntu 26.04 | `ubuntu.2604` | `ubuntu.2604.arm64` |
-| Debian 12 | `debian.bookworm` | `debian.bookworm.arm64` |
-| Debian 13 | `debian.trixie` | `debian.trixie.arm64` |
-| Fedora (최신) | `fedora.latest` | `fedora.latest.arm64` |
-| openSUSE Leap 16.1 | `opensuse` | `opensuse.arm64` |
-
-[회귀 테스트](tests/regression/README.md)는 x86_64만 다룹니다. x86_64 컴퓨터에서 arm64 대상을 빌드하려면 먼저 `./scripts/setup-multiarch.sh`를 한 번 실행합니다.
-
-배포판에 맞는 패키지를 설치합니다.
-
-```bash
-# Ubuntu, Debian
 sudo apt install ./dist/ubuntu.2404/nimfx_*.deb
-
-# Fedora
-sudo dnf install ./dist/fedora.latest/nimfx-[0-9]*.x86_64.rpm
-
-# openSUSE
-sudo zypper install ./dist/opensuse/nimfx-[0-9]*.x86_64.rpm
+im-config -n nimfx
 ```
 
-Arch Linux에서는 아래 방법으로 소스에서 빌드합니다. `arch` 대상과 `PKGBUILD`는 이 저장소의 릴리스 태그를 내려받는데, 아직 태그가 없습니다.
+로그아웃했다가 다시 로그인하면 `한/영` 키로 영어와 한국어를 오갈 수 있습니다. 단축키, 언어, 자판은 `nimfx-settings`에서 바꿉니다.
 
-### 소스에서 빌드
+배포판과 데스크톱별 방법은 [INSTALL-ko.md](INSTALL-ko.md)에 있습니다.
 
-[BUILD.md](BUILD.md)에서 배포판에 맞는 의존성을 설치한 뒤 실행합니다.
+- 패키지 설치: [Ubuntu, Debian](INSTALL-ko.md#ubuntu-debian), [Fedora](INSTALL-ko.md#fedora), [openSUSE](INSTALL-ko.md#opensuse-leap-161), [Arch Linux](INSTALL-ko.md#arch-linux), [그 밖의 배포판](INSTALL-ko.md#그-밖의-배포판)
+- 데스크톱 설정: [GNOME](INSTALL-ko.md#gnome-wayland), [KDE](INSTALL-ko.md#kde-plasma-6-wayland), [sway](INSTALL-ko.md#sway)
+- 다른 입력기에서 옮기기: [Fcitx5](INSTALL-ko.md#fcitx5에서-옮기기), [IBus](INSTALL-ko.md#ibus에서-옮기기), [Nimf](INSTALL-ko.md#nimf에서-옮기기)
 
-```bash
-git clone https://github.com/KMilhan/nimfx
-cd nimfx
-NOCONFIGURE=1 ./autogen.sh
-./configure --prefix=/usr/local
-make -j "$(nproc)"
-sudo make install
-```
-
-`./configure --help`에서 전체 옵션을 볼 수 있습니다. 예를 들어 `--disable-x11`은 Wayland 전용으로 빌드합니다.
-
-### Nimf에서 옮기기
-
-이미 설치된 Nimf는 Nimfx를 설치하는 방법에 따라 다음과 같이 처리됩니다.
-
-| 설치 방법 | 기존 Nimf |
-|---|---|
-| `apt` | 제거합니다. 설정 파일은 `sudo apt purge nimf`를 실행할 때까지 `/etc`에 남습니다. |
-| `dnf`, `zypper` | 제거합니다. |
-| `pacman` | 제거할지 묻습니다. `y`로 답하세요. 다르게 답하면 아무것도 설치하지 않습니다. |
-| `make install` | 오류를 내고 멈춥니다. Nimf를 먼저 제거하세요. |
-
-Nimfx는 Nimf의 설정을 읽지 않습니다. 쓰던 설정과 Rime 파일을 그대로 쓰려면 다음과 같이 복사합니다.
-
-```bash
-dconf dump /org/nimf/ | sed 's/nimf/nimfx/g' | dconf load /org/nimfx/
-test ! -d ~/.config/nimf || cp -r ~/.config/nimf ~/.config/nimfx
-```
-
-명령과 입력 모듈의 이름도 바뀌었습니다. `GTK_IM_MODULE`, `QT_IM_MODULE`, `XMODIFIERS`를 설정한 곳과 GNOME 입력 소스에서 `nimf`를 `nimfx`로 바꿉니다. 새 값은 [설정](#설정) 절에 있습니다. `nimf-settings`에서 "환경 변수 설정"을 켜 두었다면 `nimfx-settings`에서 껐다가 다시 켭니다.
-
-## 설정
-
-Debian과 Ubuntu에서는 `im-config -n nimfx`를 실행합니다. 로그인하면 패키지가 Nimfx를 자동으로 시작합니다.
-
-다른 배포판을 쓰거나 소스에서 빌드했다면 로그인할 때 Nimfx가 시작되도록 직접 등록합니다. 저장소 디렉터리에서 실행합니다.
-
-```bash
-mkdir -p ~/.config/autostart
-cp debian/nimfx-autostart.desktop ~/.config/autostart/
-```
-
-그리고 `~/.xprofile`에 다음 변수를 설정합니다. Wayland 세션에서는 `~/.config/environment.d/nimfx.conf`에 `export` 없이 적습니다.
-
-```bash
-export GTK_IM_MODULE=nimfx
-export QT_IM_MODULE=nimfx
-export XMODIFIERS="@im=nimfx"
-```
-
-로그아웃했다가 다시 로그인합니다. `Ctrl+Space`, `Shift+Space`, `한/영` 키로 엔진을 전환합니다. 단축키, 엔진, 자판은 `nimfx-settings`에서 바꿉니다.
-
-### GNOME Wayland
-
-일부 Wayland 앱은 입력을 GNOME에만 보내고, GNOME은 이를 IBus로 넘깁니다. Wayland 모드의 JetBrains IDE, Chromium, Electron 앱이 그렇습니다. 이 앱들은 `GTK_IM_MODULE`과 `QT_IM_MODULE`을 쓰지 않으므로 Nimfx는 IBus 엔진으로 입력을 전달합니다. 이 엔진은 `ibus-1.0`이 있을 때 빌드됩니다.
-
-입력 소스를 Nimfx 하나로 지정합니다.
-
-```bash
-gsettings set org.gnome.desktop.input-sources sources "[('ibus', 'nimfx')]"
-```
-
-**설정 → 키보드 → 입력 소스 → 기타 → Nimfx**에서 추가해도 됩니다.
-
-이 앱들은 `ibus-daemon`이 있어야 입력할 수 있으므로 IBus를 지우거나 끄지 마세요. 하모니카의 `install` 스크립트는 기본으로 `ibus-daemon`을 끕니다. 그 스크립트를 실행했다면 `/usr/bin/ibus-daemon.bak`을 `/usr/bin/ibus-daemon`으로 되돌립니다.
-
-언어는 Nimfx 단축키나 트레이 아이콘으로 전환합니다. 다른 GNOME 입력 소스를 함께 추가하면, 그 소스가 선택된 동안에는 키가 Nimfx에 전달되지 않습니다.
-
-### 트레이 아이콘
-
-트레이 아이콘은 StatusNotifierItem을 지원하는 패널에만 나타납니다. i3bar나 tint2처럼 지원하지 않는 패널에서도 입력은 되며, 설정은 `nimfx-settings`로 엽니다.
-
-GNOME에는 AppIndicator 확장이 필요합니다. Fedora, Debian, Ubuntu, Arch Linux의 패키지 이름은 `gnome-shell-extension-appindicator`입니다. 설치하고 다시 로그인한 뒤 GNOME 확장 앱에서 켭니다.
+`install` 스크립트는 릴리스를 내려받으므로 첫 릴리스가 나오기 전에는 동작하지 않습니다. 하모니카 릴리스 페이지의 패키지는 위 변경사항이 없는 하모니카의 Nimf입니다.
 
 ## 한글 자판 배열 추가
 
@@ -202,6 +104,7 @@ libhangul에서 사용하는 한글 자판 배열은 다음 경로에 XML 파일
 
 ## 문서
 
+- [INSTALL-ko.md](INSTALL-ko.md): 설치, 설정, 다른 입력기에서 옮기기
 - [BUILD.md](BUILD.md): 의존성, 빌드 옵션, 디버깅 (영어)
 - [DOCKER-BUILD.md](DOCKER-BUILD.md): Podman으로 패키지 빌드
 - [BENCHMARK.md](BENCHMARK.md): 하모니카 Nimf 및 다른 입력기와 비교한 입력 지연 시간 (영어)

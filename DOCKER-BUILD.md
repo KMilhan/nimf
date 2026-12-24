@@ -17,7 +17,7 @@
 - openSUSE Leap 16.1
 
 ### Arch 패키지
-- Arch Linux
+- Arch Linux: `PKGBUILD`가 내려받는 릴리스 태그가 아직 없어 컨테이너 빌드는 실패합니다. [INSTALL-ko.md](INSTALL-ko.md#arch-linux)의 방법으로 빌드합니다.
 
 ## 사전 요구사항
 
@@ -39,7 +39,6 @@
 ./scripts/build-docker.sh ubuntu.2604
 ./scripts/build-docker.sh fedora.latest
 ./scripts/build-docker.sh opensuse
-./scripts/build-docker.sh arch
 
 # 생성된 패키지 확인
 find dist/ -name "*.deb" -o -name "*.rpm" -o -name "*.pkg.tar.*"
@@ -146,28 +145,7 @@ dist/
 
 ## 패키지 설치
 
-### Ubuntu/Debian
-```bash
-sudo apt install ./dist/ubuntu.2404/nimfx_*.deb
-# 또는
-sudo apt install ./dist/debian.bookworm/nimfx_*.deb
-sudo apt-get install -f  # 의존성 해결
-```
-
-### Fedora
-```bash
-sudo dnf install dist/fedora.latest/nimfx-*.rpm
-```
-
-### OpenSUSE
-```bash
-sudo zypper install dist/opensuse/nimfx-*.rpm
-```
-
-### Arch Linux
-```bash
-sudo pacman -U dist/arch/nimfx-*.pkg.tar.zst
-```
+배포판별 설치 명령은 [INSTALL-ko.md](INSTALL-ko.md#1-패키지-설치)에 있습니다.
 
 ## 문제 해결
 

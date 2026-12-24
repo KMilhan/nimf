@@ -1,5 +1,7 @@
 # Building Nimfx Packages
 
+To install Nimfx, start with [INSTALL.md](INSTALL.md). It builds the package in a container, so you do not need the dependencies listed here. After a build from this page, continue with [the setup](INSTALL.md#2-set-up-your-desktop).
+
 ## Debian Package
 To build a Debian package for Nimfx, follow these steps:
 
@@ -67,7 +69,15 @@ rpmbuild -ba ~/rpmbuild/SPECS/nimfx.spec
 # Fedora
 sudo dnf install ~/rpmbuild/RPMS/$(uname -m)/nimfx-*.rpm
 # openSUSE
-sudo zypper install ~/rpmbuild/RPMS/$(uname -m)/nimfx-*.rpm
+sudo zypper install --allow-unsigned-rpm ~/rpmbuild/RPMS/$(uname -m)/nimfx-*.rpm
+```
+
+### Sign an RPM Package
+```bash
+echo "%_signature gpg" >> ~/.rpmmacros
+echo "%_gpg_name HamoniKR Team <pkg@hamonikr.org>" >> ~/.rpmmacros
+rpm --addsign ./dist/opensuse/nimfx-*.rpm
+rpm -Kv ./dist/opensuse/nimfx-*.rpm
 ```
 
 ## Arch Linux Package
@@ -83,39 +93,8 @@ sudo pacman -S --needed base-devel git glib2 glib2-devel gettext \
 
 ### Clone and Build:
 
-```bash
-git clone https://github.com/KMilhan/nimfx.git
-cd nimfx
-makepkg -si
-```
-
-## openSUSE Package
-
-```bash
-sudo zypper install -y rpm-build rpmdevtools autoconf automake libtool make \
-    pkgconf-pkg-config gettext-tools gcc gcc-c++ glib2-devel gtk-doc \
-    gtk3-devel gtk4-devel ibus-devel libhangul-devel librime-devel \
-    libexpat-devel libxkbcommon-devel libxkbregistry-devel libX11-devel \
-    libxkbfile-devel wayland-devel wayland-protocols-devel \
-    google-noto-sans-cjk-fonts librsvg-devel rsvg-convert \
-    qt6-base-devel qt6-base-private-devel
-
-git clone https://github.com/KMilhan/nimfx
-cd nimfx
-./scripts/build-docker.sh opensuse
-sudo zypper install ./dist/opensuse/nimfx-*.rpm
-
-printf '\nexport GTK_IM_MODULE=nimfx\nexport QT_IM_MODULE=nimfx\nexport XMODIFIERS=@im=nimfx\n' >> ~/.bashrc
-printf '\nexport GTK_IM_MODULE=nimfx\nexport QT_IM_MODULE=nimfx\nexport XMODIFIERS=@im=nimfx\n' >> ~/.zshrc
-```
-
-### Sign an RPM Package
-```bash
-echo "%_signature gpg" >> ~/.rpmmacros
-echo "%_gpg_name HamoniKR Team <pkg@hamonikr.org>" >> ~/.rpmmacros
-rpm --addsign ./dist/opensuse/nimfx-*.rpm
-rpm -Kv ./dist/opensuse/nimfx-*.rpm
-```
+`PKGBUILD` downloads a release tag, and this repository has no tag yet. Until then,
+build from a clone as described in [INSTALL.md](INSTALL.md#arch-linux).
 
 ## Build from Source
 Open a terminal and run the steps below for your distribution.
@@ -157,9 +136,6 @@ NOCONFIGURE=1 ./autogen.sh
 ./configure --prefix=/usr/local
 make -j "$(nproc)"
 sudo make install    # Stops if nimf is installed. Uninstall nimf first.
-
-printf '\nexport GTK_IM_MODULE=nimfx\nexport QT_IM_MODULE=nimfx\nexport XMODIFIERS=@im=nimfx\n' >> ~/.bashrc
-printf '\nexport GTK_IM_MODULE=nimfx\nexport QT_IM_MODULE=nimfx\nexport XMODIFIERS=@im=nimfx\n' >> ~/.zshrc
 ```
 
 `make install` does not install Mozc. For Japanese input, install
