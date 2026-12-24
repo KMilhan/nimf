@@ -5,7 +5,7 @@ set -uo pipefail
 suites_dir=$(dirname "$0")/suites
 export NIMFX_RESULTS=${NIMFX_RESULTS:-/results}
 suites=("$@")
-if ((${#suites[@]} == 0)); then suites=(package unit daemon ibus toolkits kwin sway); fi
+if ((${#suites[@]} == 0)); then suites=(package migration unit daemon ibus toolkits kwin sway); fi
 
 summary=()
 failed=0

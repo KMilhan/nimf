@@ -2,6 +2,8 @@
 # Adds what the suites need to a build image from .docker.
 set -euo pipefail
 source /etc/os-release
+# migrate.sh moves from these to nimfx and removes them.
+old_input_methods=(fcitx5 fcitx5-hangul fcitx5-mozc ibus-hangul)
 
 case "$ID" in
 debian|ubuntu)
@@ -10,10 +12,15 @@ debian|ubuntu)
     apt-get install -y --no-install-recommends \
         kwin-wayland sway xwayland xvfb x11-utils x11-xkb-utils dbus libcap2-bin locales \
         ibus libglib2.0-bin libwayland-dev libwayland-bin qt6-wayland qt6-qpa-plugins \
-        rime-data-luna-pinyin binutils
+        rime-data-luna-pinyin binutils im-config dconf-cli systemd \
+        "${old_input_methods[@]}"
     # Ubuntu 22.04 has the headless backend of KWin in a separate package.
     if [[ ${VERSION_ID:-} == 22.04 ]]; then
         apt-get install -y --no-install-recommends kwin-wayland-backend-virtual
+    fi
+    # Plasma 6 has the tool that writes its settings in a separate package.
+    if [[ -n $(apt-cache search --names-only '^libkf6config-bin$') ]]; then
+        apt-get install -y --no-install-recommends libkf6config-bin
     fi
     localedef -i ko_KR -f UTF-8 ko_KR.UTF-8
     ;;
@@ -23,21 +30,24 @@ fedora)
         /usr/bin/xprop /usr/bin/xkbcomp /usr/bin/ibus-daemon /usr/bin/dbus-run-session /usr/bin/gsettings \
         /usr/bin/wayland-scanner libcap glibc-langpack-ko qt6-qtwayland \
         gtk3-immodule-xim \
-        binutils findutils shadow-utils
+        binutils findutils shadow-utils dconf /usr/bin/kwriteconfig6 \
+        "${old_input_methods[@]}" fcitx5-autostart
     ;;
 opensuse*)
     # Package names, since zypper does not find every file in the repositories.
     zypper --non-interactive install --no-recommends \
         kwin6 xwayland xorg-x11-server-Xvfb xprop xkbcomp ibus dbus-1-daemon glib2-tools \
         wayland-devel libcap-progs glibc-locale qt6-wayland gtk3-immodule-xim \
-        binutils findutils shadow
+        binutils findutils shadow dconf gsettings-backend-dconf systemd \
+        "${old_input_methods[@]}"
     # Leap may lack sway. run-suites.sh then reports that suite as skipped.
     zypper --non-interactive install --no-recommends sway || true
     ;;
 arch)
     pacman -Syu --noconfirm --needed \
         sway kwin xorg-xwayland xorg-server-xvfb xorg-xprop xorg-xkbcomp \
-        dbus ibus libcap qt6-wayland rime-luna-pinyin binutils
+        dbus ibus libcap qt6-wayland rime-luna-pinyin binutils dconf kconfig \
+        "${old_input_methods[@]}"
     ;;
 *)
     echo "Unsupported distribution: $ID" >&2

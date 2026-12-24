@@ -6,6 +6,7 @@ COPY tests/regression/install-deps.sh /tmp/install-deps.sh
 RUN bash /tmp/install-deps.sh
 COPY . /nimfx
 RUN bash /nimfx/tests/regression/build-package.sh /nimfx
+RUN bash /nimfx/tests/regression/migrate.sh
 RUN bash /nimfx/tests/regression/probes/build.sh /nimfx /usr/local/bin
 # The unit suite runs "make check" in the tree of the base image, which cannot
 # move because it holds absolute paths.

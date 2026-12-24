@@ -62,12 +62,16 @@ configure_nimfx() {
     gsettings set org.nimfx.engines.nimfx-rime active-engine false
 }
 
-# start_nimfx [ENVIRONMENT...]
-start_nimfx() {
-    configure_nimfx
+# start_daemon [ENVIRONMENT...]: with the settings that are there
+start_daemon() {
     env "$@" nimfx --debug --no-daemon > "$results/nimfx.log" 2>&1 &
     nimfx_pid=$!
     pids+=("$nimfx_pid")
+}
+
+start_nimfx() {
+    configure_nimfx
+    start_daemon "$@"
 }
 
 nimfx_is_ready() { [[ -S $XDG_RUNTIME_DIR/nimfx/socket ]] && grep -q "$1" "$results/nimfx.log"; }
@@ -136,10 +140,13 @@ KEY_S=31
 KEY_Z=44
 KEY_A=30
 KEY_ENTER=28
+KEY_F=33
+KEY_M=50
 KEY_SPACE=57
 KEY_LEFTCTRL=29
 KEY_LEFTSHIFT=42
 KEY_LEFTALT=56
+KEY_HANGUL=122
 
 clear_entry() {
     inject down $KEY_LEFTCTRL

@@ -20,12 +20,18 @@ to a new `build/regression-<distribution>-*` directory.
 | Suite | Checks |
 | --- | --- |
 | `package` | files, linkage, removal of an installed nimf, no system unit, user unit disabled, IBus component, schemas, Mozc enabled with its helper, Qt6 plugin directory |
+| `migration` | moving from Fcitx5, IBus and Nimf: removal of the old packages, copied settings, old settings in the home directory, the variables of a new Wayland or X11 login, and typing with the old Korean layout |
 | `unit` | `make check` with the distribution's libraries, `update-version.sh` |
 | `daemon` | start without a display, XIM registration in plain X11, clean exit |
 | `ibus` | the IBus engine without a daemon, with a daemon that starts late, and after a restart: start time, composition, tray icon |
 | `toolkits` | typing Hangul into GTK3, GTK4 and Qt6 programs on Wayland and X11, and through XIM. Then `Ctrl+Alt+J` and Japanese with the Mozc of the distribution |
 | `kwin` | composition, key repeat, clicks and focus changes in KWin with input-method-v1, and with a daemon that KWin did not start |
 | `sway` | the same in sway with input-method-v2 |
+
+The `migration` suite runs the commands of [INSTALL.md](../../INSTALL.md), so it
+fails when a command there is wrong. The suites have no root and no network. For
+this reason `migrate.sh` runs the steps that need the old packages while the image
+builds, and the suite checks the result. Its log is in `migration/migrate.log`.
 
 A suite that cannot run counts as a failure. The exception is `sway` on openSUSE
 Leap, which may lack the package.
@@ -45,6 +51,9 @@ catches a bug, run it on a package without the fix.
 
 - Arch has the Mozc helper only in the AUR, so the Arch run does not type Japanese.
   `tests/mozc` covers Arch with a Mozc built from source.
+- The `migration` suite does not log in. It reads the files that a login reads, in
+  the same order. It does not run the GNOME command of the guide. It checks the KDE
+  step only on Plasma 6, because the guide has no command for Plasma 5.
 - Tray menus, GNOME Shell itself, fractional scaling and ARM64 are not covered.
 - KWin after 6.8 no longer has a renderer that works without a graphics device or
   `/dev/udmabuf`, so the containers will need one of them then.

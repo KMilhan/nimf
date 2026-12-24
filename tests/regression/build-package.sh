@@ -32,6 +32,13 @@ debian|ubuntu)
         printf '%s\n' "Package: $name" 'Version: 99' 'Architecture: all' \
             'Maintainer: Test <test@localhost>' ${depends:+"$depends"} \
             'Description: old package' > "$old/$name/DEBIAN/control"
+        if [[ $name == nimf ]]; then
+            # apt leaves the configuration files of a removed package in /etc.
+            mkdir -p "$old/nimf/etc/input.d"
+            printf '%s\n' GTK_IM_MODULE=nimf QT_IM_MODULE=nimf XMODIFIERS=@im=nimf \
+                > "$old/nimf/etc/input.d/nimf.conf"
+            echo /etc/input.d/nimf.conf > "$old/nimf/DEBIAN/conffiles"
+        fi
         dpkg-deb --build "$old/$name"
     done
     dpkg -i "$old/nimf.deb" "$old/nimf-i18n.deb"
