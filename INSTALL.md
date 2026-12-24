@@ -10,17 +10,19 @@ There are three steps:
 
 If you already use another input method, start with the section for it. It tells you what to save first and what to remove at the end.
 
+Each section gives the order for its own move. Read it first. Do not remove the old input method before the section says to.
+
 - [Moving from Fcitx5](#moving-from-fcitx5)
 - [Moving from IBus](#moving-from-ibus)
 - [Moving from Nimf](#moving-from-nimf)
 
 ## 1. Install the package
 
-There is no release to download yet, so you build the package yourself. On Ubuntu, Debian, Fedora and openSUSE, a script builds it in a Podman container and writes it to `dist/<target>/`. Your system gets only the finished package, not the build tools.
+There is no release to download yet, so you build the package yourself. On Ubuntu, Debian, Fedora and openSUSE, a script builds it in a Podman container and writes it to `dist/<target>/`. Your system gets only the finished package, not the build tools. A *target* is the name the script uses to pick the container and the output directory.
 
 ### Ubuntu and Debian
 
-This example is for Ubuntu 24.04. For another release, replace `ubuntu.2404` in both places with the target from the table.
+This example is for Ubuntu 24.04. For another release, replace `ubuntu.2404` in both places with the target from the table. The first `ubuntu.2404` is the build target. The second is the output directory under `dist/`.
 
 ```bash
 sudo apt install git podman
@@ -40,6 +42,8 @@ sudo apt install ./dist/ubuntu.2404/nimfx_*.deb
 
 To build an arm64 target on an x86_64 computer, run `./scripts/setup-multiarch.sh` once first.
 
+An empty cell in the arm64 column means the table has no arm64 target for that release.
+
 ### Fedora
 
 ```bash
@@ -52,7 +56,7 @@ sudo dnf install ./dist/fedora.latest/nimfx-[0-9]*.x86_64.rpm
 
 The script builds for the newest Fedora release. On an older release, use the `rpmbuild` steps in [BUILD.md](BUILD.md#rpm-package).
 
-On an arm64 computer, the target is `fedora.latest.arm64` and the file name ends in `aarch64.rpm`.
+On an arm64 computer, use `fedora.latest.arm64` as the target. In the install command, replace `fedora.latest` with `fedora.latest.arm64` and `.x86_64.rpm` with `.aarch64.rpm`.
 
 ### openSUSE Leap 16.1
 
@@ -66,7 +70,7 @@ sudo zypper install --allow-unsigned-rpm ./dist/opensuse/nimfx-[0-9]*.x86_64.rpm
 
 Your own build has no signature. Without `--allow-unsigned-rpm`, `zypper` stops and asks what to do.
 
-On an arm64 computer, the target is `opensuse.arm64` and the file name ends in `aarch64.rpm`.
+On an arm64 computer, use `opensuse.arm64` as the target. In the install command, replace `opensuse` with `opensuse.arm64` and `.x86_64.rpm` with `.aarch64.rpm`.
 
 On Tumbleweed, use the `rpmbuild` steps in [BUILD.md](BUILD.md#rpm-package). Tumbleweed is not tested.
 
@@ -85,15 +89,19 @@ makepkg --noextract -si
 
 `PKGBUILD` normally downloads a release tag, and this repository has no tag yet. `--noextract` makes `makepkg` use the source that you cloned.
 
+The clone goes to `src/nimfx` under `nimfx-build`. The `PKGBUILD` goes to `nimfx-build` itself. Run `makepkg` from `nimfx-build`.
+
 For Japanese, also install `emacs-mozc` from the AUR. It contains `mozc_emacs_helper`, which Nimfx uses to talk to Mozc. The packages of the other distributions install it for you.
 
 ### Other distributions
 
-Linux Mint, Pop!_OS, LMDE and other distributions based on Ubuntu or Debian can use the target of the release that they are based on. This command shows its name, for example `noble` for Ubuntu 24.04:
+Linux Mint, Pop!_OS, LMDE and other distributions based on Ubuntu or Debian can use the target of the release that they are based on. This command shows the name of that base release, for example `noble` for Ubuntu 24.04:
 
 ```bash
 . /etc/os-release; echo "${UBUNTU_CODENAME:-${DEBIAN_CODENAME:-$VERSION_CODENAME}}"
 ```
+
+Find the base release in the Ubuntu and Debian table above. Use the target in its row.
 
 These distributions are not tested.
 
@@ -112,7 +120,7 @@ sudo make install
 
 ### Chinese input data
 
-Chinese input needs Rime schemas, which describe input methods such as Luna Pinyin. Ubuntu, Debian and Arch install a set together with Nimfx. On Fedora and openSUSE, install one yourself:
+Chinese input needs Rime schemas, which describe input methods such as Luna Pinyin. Ubuntu, Debian and Arch install a set together with Nimfx. On Fedora and openSUSE, install one yourself after step 1. Each package below provides Rime schemas:
 
 ```bash
 # Fedora
@@ -124,11 +132,26 @@ sudo zypper install rime-schema-default
 
 ## 2. Set up your desktop
 
-Set the environment variables and the start at login first. GNOME, KDE and sway on Wayland then need one more step. Other desktops, such as XFCE and Cinnamon, do not.
+Use the first table for your distribution. Then use the second table for your desktop. The tray icon is optional. Input works without it.
+
+| Your setup | Environment variables | Start at login |
+|---|---|---|
+| Ubuntu 22.04 and 24.04, Debian | `im-config -n nimfx` | The package already starts Nimfx. |
+| Ubuntu 26.04 | `im-config -n nimfx`, then turn on **Setup environment variables** in `nimfx-settings` | The package already starts Nimfx. |
+| Fedora, openSUSE, Arch and others | Turn on **Setup environment variables** in `nimfx-settings` | Copy the autostart file below. |
+
+| Desktop | Extra step |
+|---|---|
+| GNOME on Wayland | Make Nimfx the only input source. |
+| KDE Plasma 6 on Wayland | Create the KWin entry and select it. |
+| sway | Add `exec nimfx` to the sway config. |
+| Other desktops, such as XFCE and Cinnamon | No extra step. |
 
 ### Environment variables
 
 GTK, Qt and X11 programs read `GTK_IM_MODULE`, `QT_IM_MODULE` and `XMODIFIERS` to find the input method. How you set them depends on your distribution.
+
+Do only the row for your distribution.
 
 | Distribution | What to do |
 |---|---|
@@ -136,7 +159,7 @@ GTK, Qt and X11 programs read `GTK_IM_MODULE`, `QT_IM_MODULE` and `XMODIFIERS` t
 | Ubuntu 26.04 | Run `im-config -n nimfx`. Then turn on the switch described below, because `im-config` no longer sets the variables in Wayland sessions. |
 | Fedora, openSUSE, Arch and others | Turn on the switch described below. |
 
-The switch is in the settings window. Run `nimfx-settings` and turn on **Setup environment variables** on the first page. It creates `~/.config/environment.d/50-input.conf` and adds a line to `~/.xprofile`, so it covers both Wayland and X11 sessions.
+The switch is the on/off control in the settings window. Run `nimfx-settings` and turn on **Setup environment variables** on the first page. The program creates `~/.config/environment.d/50-input.conf` for Wayland sessions. It also adds a line to `~/.xprofile` for X11 sessions.
 
 ### Start at login
 
@@ -149,7 +172,7 @@ cp debian/nimfx-autostart.desktop ~/.config/autostart/
 
 ### GNOME on Wayland
 
-Some Wayland programs ignore the variables and send input only through GNOME, which passes it to IBus. Chromium, Electron programs and JetBrains IDEs in Wayland mode do this, and so do programs that use Qt 6.7 or later. Nimfx reaches them through its own IBus engine.
+Some Wayland programs ignore the variables. They send input only through GNOME. GNOME passes that input to IBus. Chromium, Electron programs and JetBrains IDEs in Wayland mode do this. Programs that use Qt 6.7 or later do this too. Nimfx reaches them through its own IBus engine.
 
 Make Nimfx the only input source:
 
@@ -163,7 +186,7 @@ Keep the `ibus` package installed. GNOME needs it to pass the input on.
 
 ### KDE Plasma 6 on Wayland
 
-KDE also has programs that ignore the variables. KWin, the window manager of KDE, passes their input to one input method, which it starts itself. The package does not register Nimfx for this yet, so create the entry and select it:
+KDE also has programs that ignore the variables. KWin, the window manager of KDE, passes their input to one input method. KWin starts that input method itself. The package does not register Nimfx for this yet. The commands below create a desktop entry that starts Nimfx. They then tell KWin to use that entry:
 
 ```bash
 mkdir -p ~/.local/share/applications
@@ -206,9 +229,11 @@ Log out and log in again. Then open a terminal and check the variables:
 env | grep -E 'IM_MODULE|XMODIFIERS'
 ```
 
-`GTK_IM_MODULE` and `QT_IM_MODULE` must be `nimfx`, and `XMODIFIERS` must be `@im=nimfx`. If one of them contains `fcitx` or `ibus`, an old setting is still active. [Finding old settings](#finding-old-settings) shows how to find it.
+`GTK_IM_MODULE` and `QT_IM_MODULE` must be `nimfx`. `XMODIFIERS` must be `@im=nimfx`. If one of these three contains `fcitx` or `ibus`, an old setting is still active. [Finding old settings](#finding-old-settings) shows how to find it.
 
-Two results look wrong but are normal. GNOME sets `QT_IM_MODULES=wayland;ibus` itself. In sway, the variables can be empty.
+Two results look wrong but are normal. GNOME sets `QT_IM_MODULES=wayland;ibus` itself. That line uses the plural name `QT_IM_MODULES`, not `QT_IM_MODULE`. Do not treat it as an old setting. In sway, the variables can be empty, because sway passes input to Nimfx directly.
+
+If a key in the table below does nothing, check the variables again. Then use [Finding old settings](#finding-old-settings).
 
 Now open a text editor and press one of these keys:
 
@@ -223,16 +248,25 @@ Now open a text editor and press one of these keys:
 
 ### Switching only between English and Korean
 
-`Ctrl+Space` and `Shift+Space` go through all languages in turn, so the second press gives you Japanese and not English. If you type only English and Korean, assign the key to Korean. This example does it for `Shift+Space`:
+`Ctrl+Space` and `Shift+Space` go through all languages in turn. If Japanese is enabled, the second press gives you Japanese and not English. If you type only English and Korean, assign the key to Korean. This example does it for `Shift+Space`:
 
 ```bash
 gsettings set org.nimfx.engines.nimfx-libhangul shortcuts-to-lang "['Hangul', '<Shift> space']"
 gsettings set org.nimfx.engines.nimfx-libhangul shortcuts-to-sys "['Hangul', '<Shift> space']"
 ```
 
+The first line adds the key to Korean. The second line adds the same key to the system language. Pressing the key then switches between the two.
+
 For `Ctrl+Space`, write `<Control> space`.
 
 ## Moving from Fcitx5
+
+Do the steps in this order:
+
+1. Save your settings.
+2. Do steps 1 and 2 of this guide.
+3. Remove Fcitx5.
+4. Use [Finding old settings](#finding-old-settings) and log in again as in step 3.
 
 Nimfx has engines for Korean, Japanese (Mozc) and Chinese (Rime). If you use another Fcitx5 engine, such as Unikey or Chewing, Nimfx cannot replace it.
 
@@ -244,7 +278,7 @@ Nimfx does not read the Fcitx5 settings. If you use a Korean layout other than D
 grep Keyboard ~/.config/fcitx5/conf/hangul.conf
 ```
 
-Mozc keeps its dictionary in `~/.config/mozc` for every input method, so there is nothing to copy. For Rime, close Fcitx5 and copy its files:
+Mozc keeps its dictionary in `~/.config/mozc` for every input method, so there is nothing to copy. For Rime, close Fcitx5 and copy its files. Do this before you remove Fcitx5:
 
 ```bash
 fcitx5-remote -e
@@ -252,7 +286,7 @@ mkdir -p ~/.config/nimfx
 cp -r ~/.local/share/fcitx5/rime ~/.config/nimfx/
 ```
 
-### Install Nimfx and remove Fcitx5
+### Install Nimfx, then remove Fcitx5
 
 First follow steps 1 and 2 of this guide. Then remove Fcitx5:
 
@@ -283,6 +317,13 @@ Then follow [Finding old settings](#finding-old-settings) and log in again as in
 
 ## Moving from IBus
 
+Do the steps in this order:
+
+1. Do steps 1 and 2 of this guide.
+2. Copy your settings. Do this before you remove the IBus engines.
+3. Remove the IBus engines.
+4. Use [Finding old settings](#finding-old-settings) and log in again as in step 3.
+
 Nimfx has engines for Korean, Japanese (Mozc) and Chinese (Rime). If you use another IBus engine, such as `ibus-table` or `ibus-unikey`, Nimfx cannot replace it.
 
 ### Install Nimfx and copy your settings
@@ -293,6 +334,8 @@ First follow steps 1 and 2 of this guide. Do not remove the IBus engines yet, be
 gsettings set org.nimfx.engines.nimfx-libhangul get-method-infos \
     "$(gsettings get org.freedesktop.ibus.engine.hangul hangul-keyboard)"
 ```
+
+The command reads the layout from `ibus-hangul` and writes the same value to the Nimfx Korean engine.
 
 Mozc keeps its dictionary in `~/.config/mozc` for every input method, so there is nothing to copy. For Rime, copy the files:
 
@@ -330,6 +373,13 @@ Then follow [Finding old settings](#finding-old-settings) and log in again as in
 
 ## Moving from Nimf
 
+Do the steps in this order:
+
+1. Install Nimfx. The table below shows what happens to Nimf.
+2. Copy your settings and your Rime files.
+3. Do step 2 of this guide again, even if Nimf worked before.
+4. Log in again as in step 3.
+
 You cannot have Nimf and Nimfx installed at the same time. What happens to Nimf depends on how you install Nimfx:
 
 | Installation | Nimf |
@@ -339,7 +389,7 @@ You cannot have Nimf and Nimfx installed at the same time. What happens to Nimf 
 | `pacman`, `makepkg -si` | `pacman` asks whether to remove it. Answer `y`. With any other answer, it installs nothing. |
 | `make install` | Stops with an error. Uninstall Nimf first. |
 
-Nimfx does not read the settings of Nimf. After step 1, copy your settings and your Rime files:
+Nimfx does not read the settings of Nimf. After step 1, copy your settings and your Rime files. The first command copies the dconf settings from `/org/nimf/` to `/org/nimfx/` and changes the names. The second command copies the Rime files only if `~/.config/nimf` exists:
 
 ```bash
 dconf dump /org/nimf/ | sed 's/nimf/nimfx/g' | dconf load /org/nimfx/
@@ -349,11 +399,11 @@ test ! -d ~/.config/nimf || cp -r ~/.config/nimf/. ~/.config/nimfx/
 
 Commands and input modules also have new names. Follow step 2 again, even if Nimf worked before. If **Setup environment variables** is already on in `nimfx-settings`, turn it off and on again.
 
-HamoniKR's `install` script disables `ibus-daemon` by default. If you ran that script, restore `/usr/bin/ibus-daemon` from `/usr/bin/ibus-daemon.bak`, because GNOME needs it.
+HamoniKR's `install` script disables `ibus-daemon` by default. If you ran that script, restore `/usr/bin/ibus-daemon` from `/usr/bin/ibus-daemon.bak`. GNOME needs `ibus-daemon`.
 
 ## Finding old settings
 
-An old line in one of your own files can still select Fcitx5, IBus or Nimf after you remove the package. This command shows such lines:
+An old line in one of your own files can still select Fcitx5, IBus or Nimf after you remove the package. Run the command below. It shows such lines:
 
 ```bash
 grep -rnE 'fcitx|ibus|nimf([^x]|$)' /etc/environment ~/.profile ~/.bash_profile \
@@ -361,13 +411,15 @@ grep -rnE 'fcitx|ibus|nimf([^x]|$)' /etc/environment ~/.profile ~/.bash_profile 
     ~/.pam_environment ~/.config/environment.d ~/.config/autostart 2>/dev/null
 ```
 
-Delete the lines that set `GTK_IM_MODULE`, `QT_IM_MODULE`, `XMODIFIERS` or `INPUT_METHOD`, and the lines that start the old input method. You need `sudo` to edit `/etc/environment`. If the command shows a file in `~/.config/autostart`, delete that file.
+The pattern `nimf([^x]|$)` matches `nimf` followed by a character other than `x`, or at the end of a word. It does not match `nimfx` itself.
+
+Delete the lines that set `GTK_IM_MODULE`, `QT_IM_MODULE`, `XMODIFIERS` or `INPUT_METHOD`. Delete the lines that start the old input method too. You need `sudo` to edit `/etc/environment`. If the command shows a file in `~/.config/autostart`, delete that file.
 
 `im-config` on Ubuntu and Debian does not change a `~/.xinputrc` that you wrote yourself. It says that the file is "manually managed". Delete the file and run `im-config -n nimfx` again.
 
-Files in `~/.config/environment.d` are read in alphabetical order, and the last one wins. As a result, a file such as `fcitx5.conf` overrides the `50-input.conf` of Nimfx.
+Files in `~/.config/environment.d` are read in alphabetical order. The last file wins. A file such as `fcitx5.conf` therefore overrides the `50-input.conf` of Nimfx.
 
 ## What is not tested
 
 - Snap and Flatpak programs. They do not see the input modules that Nimfx installs on the system.
-- arm64 packages. The [regression tests](tests/regression/README.md) cover x86_64 only.
+- arm64 packages. The table above lists arm64 targets, but the [regression tests](tests/regression/README.md) cover x86_64 only.
