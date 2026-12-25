@@ -160,28 +160,14 @@ Do only the row for your distribution.
 | Ubuntu 26.04 | Run `im-config -n nimfx`. Then turn on the switch described below, because `im-config` no longer sets the variables in Wayland sessions. |
 | Fedora, openSUSE, Arch and others | Turn on the switch described below. |
 
-The switch is the on/off control in the settings window. Run `nimfx-settings` and turn on **Setup environment variables** on the first page. The program creates `~/.config/environment.d/50-input.conf` for Wayland sessions. It also adds a line to `~/.xprofile` for X11 sessions.
+The switch is the on/off control in the settings window. Run `nimfx-settings` and turn on **Setup environment variables** on the first page. The program then changes these files in your home directory:
 
-Some logins do not use these two files. If you use one of the sessions below, do its step too.
-
-#### X11 sessions on Fedora
-
-Fedora has a tool named `imsettings` that sets the variables in X11 sessions. It ignores `~/.xprofile`. It selects Nimfx by itself only if your system language is one that needs an input method, such as Korean. The commands below select Nimfx in every language:
-
-```bash
-mkdir -p ~/.config/imsettings
-ln -sf /etc/X11/xinit/xinput.d/nimfx.conf ~/.config/imsettings/xinputrc
-```
-
-#### X11 sessions on openSUSE
-
-SDDM reads `~/.xprofile`. The login script that LightDM uses does not, but it reads `~/.profile`. Add the line there:
-
-```bash
-cat >> ~/.profile <<'END'
-export $(/usr/lib/systemd/user-environment-generators/30-systemd-environment-d-generator)
-END
-```
+| File | When it is used |
+|---|---|
+| `~/.config/environment.d/50-input.conf` | Wayland sessions |
+| `~/.xprofile` | X11 sessions |
+| `~/.config/imsettings/xinputrc` | X11 sessions on Fedora. A tool named `imsettings` sets the variables there. If you wrote this file yourself, your version stays as `xinputrc.bak`. |
+| `~/.xim` | X11 sessions on openSUSE |
 
 ### Start at login
 
@@ -288,7 +274,15 @@ env | grep -E 'IM_MODULE|XMODIFIERS'
 
 Two results look wrong but are normal. GNOME sets `QT_IM_MODULES=wayland;ibus` itself. That line uses the plural name `QT_IM_MODULES`, not `QT_IM_MODULE`. Do not treat it as an old setting. In sway, labwc and similar Wayland sessions, the variables can be empty. Most Wayland programs work without them.
 
-X11 programs and Qt 5 programs need the variables. If they are empty, add the `export` line from [X11 sessions on openSUSE](#x11-sessions-on-opensuse) to `~/.profile`. This works on other distributions too. If you use bash and have a `~/.bash_profile`, add the line to that file, because bash then ignores `~/.profile`.
+X11 programs and Qt 5 programs need the variables. If they are empty, load them in `~/.profile`:
+
+```bash
+cat >> ~/.profile <<'END'
+export $(/usr/lib/systemd/user-environment-generators/30-systemd-environment-d-generator)
+END
+```
+
+If you use bash and have a `~/.bash_profile`, add the line to that file instead, because bash then ignores `~/.profile`.
 
 If a key in the table below does nothing, check the variables again. Then use [Finding old settings](#finding-old-settings).
 
@@ -454,7 +448,7 @@ mkdir -p ~/.config/nimfx
 test ! -d ~/.config/nimf || cp -r ~/.config/nimf/. ~/.config/nimfx/
 ```
 
-Commands and input modules also have new names. Follow step 2 again, even if Nimf worked before. If **Setup environment variables** is already on in `nimfx-settings`, turn it off and on again.
+Commands and input modules also have new names. Follow step 2 again, even if Nimf worked before. If you turned on **Setup environment variables** in the settings of Nimf, turn it on in `nimfx-settings` too. This replaces the old setting.
 
 HamoniKR's `install` script disables `ibus-daemon` by default. If you ran that script, restore `/usr/bin/ibus-daemon` from `/usr/bin/ibus-daemon.bak`. GNOME needs `ibus-daemon`.
 
@@ -464,7 +458,7 @@ An old line in one of your own files can still select Fcitx5, IBus or Nimf after
 
 ```bash
 grep -rnE 'fcitx|ibus|nimf([^x]|$)' /etc/environment ~/.profile ~/.bash_profile \
-    ~/.bashrc ~/.zprofile ~/.zshrc ~/.xprofile ~/.xinitrc ~/.xinputrc \
+    ~/.bashrc ~/.zprofile ~/.zshrc ~/.xprofile ~/.xim ~/.xinitrc ~/.xinputrc \
     ~/.pam_environment ~/.config/environment.d ~/.config/autostart 2>/dev/null
 ```
 

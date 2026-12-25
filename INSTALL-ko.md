@@ -160,28 +160,14 @@ GTK, Qt, X11 프로그램은 `GTK_IM_MODULE`, `QT_IM_MODULE`, `XMODIFIERS`를 �
 | Ubuntu 26.04 | `im-config -n nimfx`를 실행한 다음 아래에서 설명하는 스위치도 켭니다. 이 버전의 `im-config`는 Wayland 세션에 변수를 설정하지 않습니다. |
 | Fedora, openSUSE, Arch, 그 밖의 배포판 | 아래에서 설명하는 스위치를 켭니다. |
 
-스위치는 설정 창에서 켜고 끄는 항목입니다. `nimfx-settings`를 실행하고 첫 화면에서 **환경 변수 설정**을 켭니다. 프로그램이 Wayland 세션용으로 `~/.config/environment.d/50-input.conf`를 만듭니다. X11 세션용으로는 `~/.xprofile`에 한 줄을 추가합니다.
+스위치는 설정 창에서 켜고 끄는 항목입니다. `nimfx-settings`를 실행하고 첫 화면에서 **환경 변수 설정**을 켭니다. 그러면 프로그램이 홈 디렉터리에서 다음 파일을 바꿉니다.
 
-이 두 파일을 쓰지 않는 로그인 방식도 있습니다. 아래 세션을 쓴다면 해당 단계도 실행합니다.
-
-#### Fedora의 X11 세션
-
-Fedora에는 X11 세션의 변수를 정하는 `imsettings`라는 도구가 있습니다. 이 도구는 `~/.xprofile`을 무시합니다. 시스템 언어가 한국어처럼 입력기가 필요한 언어일 때만 Nimfx를 알아서 선택합니다. 아래 명령은 어느 언어에서나 Nimfx를 선택합니다.
-
-```bash
-mkdir -p ~/.config/imsettings
-ln -sf /etc/X11/xinit/xinput.d/nimfx.conf ~/.config/imsettings/xinputrc
-```
-
-#### openSUSE의 X11 세션
-
-SDDM은 `~/.xprofile`을 읽습니다. LightDM이 쓰는 로그인 스크립트는 이 파일을 읽지 않지만 `~/.profile`은 읽습니다. 그 파일에 같은 줄을 추가합니다.
-
-```bash
-cat >> ~/.profile <<'END'
-export $(/usr/lib/systemd/user-environment-generators/30-systemd-environment-d-generator)
-END
-```
+| 파일 | 쓰이는 곳 |
+|---|---|
+| `~/.config/environment.d/50-input.conf` | Wayland 세션 |
+| `~/.xprofile` | X11 세션 |
+| `~/.config/imsettings/xinputrc` | Fedora의 X11 세션. 여기서는 `imsettings`라는 도구가 변수를 정합니다. 직접 작성한 파일이 있었다면 `xinputrc.bak`으로 남습니다. |
+| `~/.xim` | openSUSE의 X11 세션 |
 
 ### 자동 시작
 
@@ -288,7 +274,15 @@ env | grep -E 'IM_MODULE|XMODIFIERS'
 
 다음 두 가지는 정상입니다. GNOME은 `QT_IM_MODULES=wayland;ibus`를 직접 설정합니다. 이름이 복수인 `QT_IM_MODULES`이지, `QT_IM_MODULE`이 아닙니다. 예전 설정이 아닙니다. sway, labwc와 비슷한 Wayland 세션에서는 변수가 비어 있을 수 있습니다. Wayland 프로그램 대부분은 변수 없이도 동작합니다.
 
-X11 프로그램과 Qt 5 프로그램에는 변수가 필요합니다. 비어 있다면 [openSUSE의 X11 세션](#opensuse의-x11-세션)에 있는 `export` 줄을 `~/.profile`에 추가합니다. 다른 배포판에서도 쓸 수 있는 방법입니다. bash를 쓰고 `~/.bash_profile`이 있다면 그 파일에 추가합니다. 그 파일이 있으면 bash가 `~/.profile`을 읽지 않습니다.
+X11 프로그램과 Qt 5 프로그램에는 변수가 필요합니다. 비어 있다면 `~/.profile`에서 변수를 불러옵니다.
+
+```bash
+cat >> ~/.profile <<'END'
+export $(/usr/lib/systemd/user-environment-generators/30-systemd-environment-d-generator)
+END
+```
+
+bash를 쓰고 `~/.bash_profile`이 있다면 `~/.profile` 대신 그 파일에 추가합니다. 그 파일이 있으면 bash가 `~/.profile`을 읽지 않습니다.
 
 아래 표의 키를 눌러도 아무 일도 일어나지 않으면 변수를 다시 확인합니다. 그다음 [예전 설정 찾기](#예전-설정-찾기)를 봅니다.
 
@@ -454,7 +448,7 @@ mkdir -p ~/.config/nimfx
 test ! -d ~/.config/nimf || cp -r ~/.config/nimf/. ~/.config/nimfx/
 ```
 
-명령과 입력 모듈의 이름도 바뀌었습니다. Nimf를 잘 쓰고 있었더라도 2단계를 다시 합니다. `nimfx-settings`에서 **환경 변수 설정**이 이미 켜져 있다면 껐다가 다시 켭니다.
+명령과 입력 모듈의 이름도 바뀌었습니다. Nimf를 잘 쓰고 있었더라도 2단계를 다시 합니다. Nimf의 설정에서 **환경 변수 설정**을 켰다면 `nimfx-settings`에서도 켭니다. 그러면 예전 설정이 새 설정으로 바뀝니다.
 
 하모니카의 `install` 스크립트는 기본으로 `ibus-daemon`을 끕니다. 그 스크립트를 실행했다면 `/usr/bin/ibus-daemon.bak`을 `/usr/bin/ibus-daemon`으로 되돌립니다. GNOME에는 `ibus-daemon`이 필요합니다.
 
@@ -464,7 +458,7 @@ test ! -d ~/.config/nimf || cp -r ~/.config/nimf/. ~/.config/nimfx/
 
 ```bash
 grep -rnE 'fcitx|ibus|nimf([^x]|$)' /etc/environment ~/.profile ~/.bash_profile \
-    ~/.bashrc ~/.zprofile ~/.zshrc ~/.xprofile ~/.xinitrc ~/.xinputrc \
+    ~/.bashrc ~/.zprofile ~/.zshrc ~/.xprofile ~/.xim ~/.xinitrc ~/.xinputrc \
     ~/.pam_environment ~/.config/environment.d ~/.config/autostart 2>/dev/null
 ```
 
