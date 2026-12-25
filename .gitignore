@@ -93,6 +93,7 @@ test-nimfx-libhangul
 test-nimfx-rime
 test-nimfx-system-keyboard
 test-gtk-preedit
+test-gtk-terminal
 test-gtk4-im
 test-ibus-preedit
 test-qt5-text

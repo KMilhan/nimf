@@ -26,6 +26,7 @@
 #include <nimfx.h>
 #include <gio/gio.h>
 #include "nimfx-gtk-preedit.h"
+#include "nimfx-gtk-terminal.h"
 
 #if defined(GDK_WINDOWING_X11) && defined(HAVE_GTK4_X11)
 #include <gdk/x11/gdkx.h>
@@ -235,13 +236,15 @@ nimfx_gtk4_im_context_is_password (NimfxGtk4IMContext *context)
     return TRUE;
 
   /* Many programs hide the text of an entry without setting its purpose. */
-  return GTK_IS_TEXT (context->client_widget) &&
-         !gtk_text_get_visibility (GTK_TEXT (context->client_widget));
+  if (GTK_IS_TEXT (context->client_widget))
+    return !gtk_text_get_visibility (GTK_TEXT (context->client_widget));
+
+  return nimfx_gtk_terminal_reads_password (context->client_widget);
 }
 
-/* Runs before each key too, because an entry can start to hide its text while it
- * has the focus. The caller keeps a reference to the context, since the request
- * can run signal handlers. */
+/* Runs before each key too, because an entry or a terminal can start to take a
+ * password while it has the focus. The caller keeps a reference to the context,
+ * since the request can run signal handlers. */
 static void
 nimfx_gtk4_im_context_update_password_mode (NimfxGtk4IMContext *context)
 {

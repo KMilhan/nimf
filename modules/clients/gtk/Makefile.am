@@ -8,9 +8,12 @@ AM_CFLAGS = \
 	-DNIMFX_LOCALE_DIR=\"$(localedir)\" \
 	-DG_LOG_DOMAIN=\"nimfx\"
 
-noinst_HEADERS = nimfx-gtk-preedit.h
+noinst_HEADERS = nimfx-gtk-preedit.h nimfx-gtk-terminal.h
 
-check_PROGRAMS =
+check_PROGRAMS = test-gtk-terminal
+test_gtk_terminal_SOURCES = test-gtk-terminal.c nimfx-gtk-terminal.h
+test_gtk_terminal_CFLAGS  = $(LIBNIMFX_DEPS_CFLAGS) $(AM_CFLAGS)
+test_gtk_terminal_LDADD   = $(LIBNIMFX_DEPS_LIBS)
 TESTS = $(check_PROGRAMS)
 
 # for gtk3

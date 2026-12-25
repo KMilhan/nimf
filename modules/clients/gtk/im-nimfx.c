@@ -26,6 +26,7 @@
 #include <glib/gi18n.h>
 #include <nimfx.h>
 #include "nimfx-gtk-preedit.h"
+#include "nimfx-gtk-terminal.h"
 #include <X11/XKBlib.h>
 #include <gdk/gdkx.h>
 
@@ -144,12 +145,15 @@ nimfx_gtk_im_context_is_password (NimfxGtkIMContext *context)
   if (context->client_window)
     gdk_window_get_user_data (context->client_window, &widget);
 
-  return GTK_IS_ENTRY (widget) && !gtk_entry_get_visibility (widget);
+  if (GTK_IS_ENTRY (widget))
+    return !gtk_entry_get_visibility (widget);
+
+  return nimfx_gtk_terminal_reads_password (widget);
 }
 
-/* Runs before each key too, because an entry can start to hide its text while it
- * has the focus. The caller keeps a reference to the context, since the request
- * can run signal handlers. */
+/* Runs before each key too, because an entry or a terminal can start to take a
+ * password while it has the focus. The caller keeps a reference to the context,
+ * since the request can run signal handlers. */
 static void
 nimfx_gtk_im_context_update_password_mode (NimfxGtkIMContext *context)
 {
