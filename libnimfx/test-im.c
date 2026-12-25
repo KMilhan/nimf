@@ -16,6 +16,8 @@ typedef struct
   guint    created;
   guint    focus_ins;
   gboolean use_preedit;
+  gboolean password_mode;
+  guint    password_mode_count;
   /* Sends a commit to the first context before it answers this message type
    * of a later context. */
   NimfxMessageType interrupted_type;
@@ -56,6 +58,11 @@ serve (gpointer data)
       server->focus_ins++;
     else if (message->header.type == NIMFX_MESSAGE_SET_USE_PREEDIT)
       memcpy (&server->use_preedit, message->data, sizeof server->use_preedit);
+    else if (message->header.type == NIMFX_MESSAGE_SET_PASSWORD_MODE)
+    {
+      memcpy (&server->password_mode, message->data, sizeof server->password_mode);
+      server->password_mode_count++;
+    }
     else if (message->header.type == NIMFX_MESSAGE_SET_CURSOR_LOCATION)
       g_array_append_vals (server->cursor_areas, message->data, 1);
     else if (message->header.type == NIMFX_MESSAGE_RETRIEVE_SURROUNDING_REPLY)
@@ -301,6 +308,55 @@ test_focus_in_connects_without_main_loop (void)
 }
 
 static void
+assert_password_mode (FakeServer *server, gboolean password_mode, guint count)
+{
+  g_mutex_lock (&server->lock);
+  g_assert_cmpint (server->password_mode, ==, password_mode);
+  g_assert_cmpuint (server->password_mode_count, ==, count);
+  g_mutex_unlock (&server->lock);
+}
+
+static void
+test_password_mode_is_sent_on_change (void)
+{
+  FakeServer *server = fake_server_start ();
+  NimfxIM *im = nimfx_im_new ();
+
+  nimfx_im_set_password_mode (im, FALSE);
+  assert_password_mode (server, FALSE, 0);
+  nimfx_im_set_password_mode (im, TRUE);
+  nimfx_im_set_password_mode (im, TRUE);
+  assert_password_mode (server, TRUE, 1);
+  nimfx_im_set_password_mode (im, FALSE);
+  assert_password_mode (server, FALSE, 2);
+
+  g_object_unref (im);
+  fake_server_stop (server, FALSE);
+}
+
+/* The daemon can start or restart while a password field has the focus. */
+static void
+test_late_server_receives_password_mode (void)
+{
+  NimfxIM *im = nimfx_im_new ();
+  nimfx_im_set_password_mode (im, TRUE);
+  nimfx_im_focus_in (im);
+
+  for (guint i = 0; i < 2; i++)
+  {
+    FakeServer *server = fake_server_start ();
+    wait_for_context (server);
+    assert_client_state (server, 1, TRUE);
+    assert_password_mode (server, TRUE, 1);
+    fake_server_stop (server, TRUE);
+    while (g_main_context_iteration (NULL, FALSE))
+      ;
+  }
+
+  g_object_unref (im);
+}
+
+static void
 focus_other (G_GNUC_UNUSED NimfxIM *im, G_GNUC_UNUSED const gchar *text, gpointer other)
 {
   nimfx_im_focus_in (other);
@@ -420,6 +476,10 @@ main (int argc, char **argv)
                    test_late_server_ignores_lost_focus);
   g_test_add_func ("/im/focus-in-connects-without-main-loop",
                    test_focus_in_connects_without_main_loop);
+  g_test_add_func ("/im/password-mode-is-sent-on-change",
+                   test_password_mode_is_sent_on_change);
+  g_test_add_func ("/im/late-server-receives-password-mode",
+                   test_late_server_receives_password_mode);
   g_test_add_data_func ("/im/focus-in-while-context-is-created",
                         GINT_TO_POINTER (NIMFX_MESSAGE_CREATE_CONTEXT),
                         test_focus_in_during_creation_is_sent_once);

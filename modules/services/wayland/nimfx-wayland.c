@@ -32,9 +32,14 @@
 #include "nimfx-wayland-ic.h"
 #include "nimfx-wayland.h"
 #include "nimfx-service.h"
+#include "text-input-unstable-v1-client-protocol.h"
 
-/* zwp_text_input_v3.change_cause value for external client text changes. */
+/* zwp_text_input_v3 values: change_cause for external client text changes,
+ * content_hint and content_purpose. */
 #define NIMFX_WAYLAND_CHANGE_CAUSE_OTHER 1
+#define NIMFX_WAYLAND_HINT_HIDDEN_TEXT   0x40
+#define NIMFX_WAYLAND_PURPOSE_PASSWORD   8
+#define NIMFX_WAYLAND_PURPOSE_PIN        9
 
 /* Used until the compositor announces its own values. KWin before 6.7 never
  * does. */
@@ -203,6 +208,7 @@ nimfx_wayland_stop (NimfxService *service)
   nimfx_wayland_clear_pending_v2 (wayland);
   wayland->pending_active = FALSE;
   wayland->pending_activate = FALSE;
+  wayland->pending_password = FALSE;
   wayland->v2_suppress_send = FALSE;
   wayland->vk_has_keymap = FALSE;
   wayland->serial = 0;
@@ -736,6 +742,8 @@ v2_handle_activate (void *data,
 
   wayland->pending_active = TRUE;
   wayland->pending_activate = TRUE;
+  /* Unlike the state below, the content type stays valid after "done". */
+  wayland->pending_password = FALSE;
   nimfx_wayland_clear_pending_v2 (wayland);
 }
 
@@ -785,12 +793,18 @@ v2_handle_text_change_cause (void *data,
 }
 
 static void
-v2_handle_content_type (G_GNUC_UNUSED void *data,
+v2_handle_content_type (void *data,
                         G_GNUC_UNUSED struct zwp_input_method_v2 *im,
-                        G_GNUC_UNUSED uint32_t hint,
-                        G_GNUC_UNUSED uint32_t purpose)
+                        uint32_t hint,
+                        uint32_t purpose)
 {
-  g_debug (G_STRLOC ": %s", G_STRFUNC);
+  g_debug (G_STRLOC ": %s: hint: %u, purpose: %u", G_STRFUNC, hint, purpose);
+
+  NimfxWayland *wayland = data;
+
+  wayland->pending_password = purpose == NIMFX_WAYLAND_PURPOSE_PASSWORD ||
+                              purpose == NIMFX_WAYLAND_PURPOSE_PIN ||
+                              (hint & NIMFX_WAYLAND_HINT_HIDDEN_TEXT) != 0;
 }
 
 static void
@@ -852,6 +866,8 @@ v2_handle_done (void *data,
                                                       &v2_keyboard_listener,
                                                       wayland);
     }
+    nimfx_service_ic_set_password_mode (NIMFX_SERVICE_IC (wayland->wic),
+                                        wayland->pending_password);
     nimfx_service_ic_focus_in (NIMFX_SERVICE_IC (wayland->wic));
   }
   else if (want_active && wayland->v2_active)
@@ -867,6 +883,9 @@ v2_handle_done (void *data,
      * so let the engine commit its text and clear the preedit. */
     if (change_cause == NIMFX_WAYLAND_CHANGE_CAUSE_OTHER)
       nimfx_service_ic_reset (NIMFX_SERVICE_IC (wayland->wic));
+
+    nimfx_service_ic_set_password_mode (NIMFX_SERVICE_IC (wayland->wic),
+                                        wayland->pending_password);
   }
   else if (!want_active && wayland->v2_active)
   {
@@ -948,12 +967,18 @@ handle_reset (void *data,
 }
 
 static void
-handle_content_type (G_GNUC_UNUSED void *data,
+handle_content_type (void *data,
                      G_GNUC_UNUSED struct zwp_input_method_context_v1 *context,
-                     G_GNUC_UNUSED uint32_t hint,
-                     G_GNUC_UNUSED uint32_t purpose)
+                     uint32_t hint,
+                     uint32_t purpose)
 {
-  g_debug (G_STRLOC ": %s", G_STRFUNC);
+  g_debug (G_STRLOC ": %s: hint: %u, purpose: %u", G_STRFUNC, hint, purpose);
+
+  NimfxWayland *wayland = data;
+
+  nimfx_service_ic_set_password_mode (NIMFX_SERVICE_IC (wayland->wic),
+    purpose == ZWP_TEXT_INPUT_V1_CONTENT_PURPOSE_PASSWORD ||
+    (hint & ZWP_TEXT_INPUT_V1_CONTENT_HINT_HIDDEN_TEXT) != 0);
 }
 
 static void
@@ -1120,6 +1145,8 @@ input_method_activate (void *data,
   wl_keyboard_add_listener (wayland->keyboard,
                             &input_method_keyboard_listener,
                             wayland);
+  /* The compositor sends the content type of the new context after this. */
+  nimfx_service_ic_set_password_mode (NIMFX_SERVICE_IC (wayland->wic), FALSE);
   /* Lets the tray and hotkeys target this context. */
   nimfx_service_ic_focus_in (NIMFX_SERVICE_IC (wayland->wic));
 }

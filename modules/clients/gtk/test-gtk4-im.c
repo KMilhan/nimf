@@ -73,6 +73,7 @@ typedef struct
   gint      last_surrounding_len;
   gint      last_surrounding_cursor;
   guint     cursor_location_count;
+  gboolean  password_mode;
   GMutex    lock;
 } FakeGtk4Server;
 
@@ -112,6 +113,12 @@ serve_gtk4 (gpointer data)
     {
       g_mutex_lock (&server->lock);
       server->cursor_location_count++;
+      g_mutex_unlock (&server->lock);
+    }
+    else if (type == NIMFX_MESSAGE_SET_PASSWORD_MODE)
+    {
+      g_mutex_lock (&server->lock);
+      memcpy (&server->password_mode, message->data, sizeof (gboolean));
       g_mutex_unlock (&server->lock);
     }
     else if (type == NIMFX_MESSAGE_RESET)
@@ -345,6 +352,36 @@ test_null_event_and_no_surface_cursor (void)
   stop_server (server);
 }
 
+static gboolean
+server_password_mode (FakeGtk4Server *server)
+{
+  g_mutex_lock (&server->lock);
+  gboolean password_mode = server->password_mode;
+  g_mutex_unlock (&server->lock);
+  return password_mode;
+}
+
+static void
+test_password_purpose (void)
+{
+  FakeGtk4Server *server = start_server ();
+  GtkIMContext *context = g_object_new (NIMFX_GTK4_TYPE_IM_CONTEXT, NULL);
+
+  /* The purpose of a field counts once the field has the focus. */
+  g_object_set (context, "input-purpose", GTK_INPUT_PURPOSE_PASSWORD, NULL);
+  g_assert_false (server_password_mode (server));
+  gtk_im_context_focus_in (context);
+  g_assert_true (server_password_mode (server));
+
+  g_object_set (context, "input-purpose", GTK_INPUT_PURPOSE_FREE_FORM, NULL);
+  g_assert_false (server_password_mode (server));
+  g_object_set (context, "input-purpose", GTK_INPUT_PURPOSE_PIN, NULL);
+  g_assert_true (server_password_mode (server));
+
+  g_object_unref (context);
+  stop_server (server);
+}
+
 int
 main (int argc, char **argv)
 {
@@ -381,6 +418,7 @@ main (int argc, char **argv)
                    test_surrounding_offsets_and_selection);
   g_test_add_func ("/gtk4/im/null-event-and-no-surface-cursor",
                    test_null_event_and_no_surface_cursor);
+  g_test_add_func ("/gtk4/im/password-purpose", test_password_purpose);
   gint status = g_test_run ();
 
   g_rmdir (directory);

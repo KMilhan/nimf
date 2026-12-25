@@ -84,6 +84,7 @@ struct _NimfxWayland
   /* Pending double-buffered v2 state until the next done event. */
   gboolean  pending_active;
   gboolean  pending_activate;
+  gboolean  pending_password;
   gboolean  pending_has_surrounding;
   gchar    *pending_surrounding_text;
   guint     pending_surrounding_cursor;

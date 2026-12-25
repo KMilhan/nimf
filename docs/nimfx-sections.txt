@@ -79,6 +79,7 @@ nimfx_im_filter_event
 nimfx_im_get_preedit_string
 nimfx_im_set_cursor_location
 nimfx_im_set_use_preedit
+nimfx_im_set_password_mode
 nimfx_im_set_surrounding
 <SUBSECTION Standard>
 NIMFX_IM
@@ -159,6 +160,7 @@ nimfx_service_ic_filter_event
 nimfx_service_ic_set_surrounding
 nimfx_service_ic_set_use_preedit
 nimfx_service_ic_get_use_preedit
+nimfx_service_ic_set_password_mode
 nimfx_service_ic_set_cursor_location
 nimfx_service_ic_get_cursor_location
 nimfx_service_ic_reset

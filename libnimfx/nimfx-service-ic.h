@@ -84,6 +84,8 @@ void         nimfx_service_ic_set_surrounding     (NimfxServiceIC  *ic,
 void         nimfx_service_ic_set_use_preedit     (NimfxServiceIC  *ic,
                                                    gboolean         use_preedit);
 gboolean     nimfx_service_ic_get_use_preedit     (NimfxServiceIC  *ic);
+void         nimfx_service_ic_set_password_mode   (NimfxServiceIC  *ic,
+                                                   gboolean         password_mode);
 void         nimfx_service_ic_set_cursor_location (NimfxServiceIC  *ic,
                                                    const NimfxRectangle *area);
 const NimfxRectangle *

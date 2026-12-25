@@ -81,6 +81,8 @@ void      nimfx_im_set_cursor_location     (NimfxIM              *im,
                                             const NimfxRectangle *area);
 void      nimfx_im_set_use_preedit         (NimfxIM              *im,
                                             gboolean              use_preedit);
+void      nimfx_im_set_password_mode       (NimfxIM              *im,
+                                            gboolean              password_mode);
 void      nimfx_im_set_surrounding         (NimfxIM              *im,
                                             const char           *text,
                                             gint                  len,

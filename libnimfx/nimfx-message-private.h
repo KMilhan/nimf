@@ -69,6 +69,10 @@ typedef enum
   /* misc */
   NIMFX_MESSAGE_BEEP,
   NIMFX_MESSAGE_BEEP_REPLY,
+  /* Add new types here. Programs that run during an upgrade keep the old
+   * library, so the numbers above must not change. */
+  NIMFX_MESSAGE_SET_PASSWORD_MODE,
+  NIMFX_MESSAGE_SET_PASSWORD_MODE_REPLY,
 } NimfxMessageType;
 
 struct _NimfxMessageHeader

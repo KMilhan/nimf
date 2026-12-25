@@ -413,6 +413,11 @@ NimfxIM              *im, const NimfxRectangle *area
 NimfxIM              *im, gboolean             use_preedit
 </FUNCTION>
 <FUNCTION>
+<NAME>nimfx_im_set_password_mode</NAME>
+<RETURNS>void</RETURNS>
+NimfxIM              *im, gboolean             password_mode
+</FUNCTION>
+<FUNCTION>
 <NAME>nimfx_im_set_surrounding</NAME>
 <RETURNS>void</RETURNS>
 NimfxIM              *im, const char          *text, gint                 len, gint                 cursor_index
@@ -845,6 +850,11 @@ NimfxServiceIC  *ic, const char     *text, gint            len, gint            
 <NAME>nimfx_service_ic_set_use_preedit</NAME>
 <RETURNS>void</RETURNS>
 NimfxServiceIC  *ic, gboolean        use_preedit
+</FUNCTION>
+<FUNCTION>
+<NAME>nimfx_service_ic_set_password_mode</NAME>
+<RETURNS>void</RETURNS>
+NimfxServiceIC  *ic, gboolean        password_mode
 </FUNCTION>
 <FUNCTION>
 <NAME>nimfx_service_ic_get_use_preedit</NAME>

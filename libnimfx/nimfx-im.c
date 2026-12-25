@@ -69,6 +69,7 @@ struct _NimfxIMPrivate
   /* Sent again to each new server context. */
   gboolean      focused;
   gboolean      use_preedit;
+  gboolean      password_mode;
   /* Last location sent to the current server context. */
   NimfxRectangle cursor_area;
   gboolean       has_cursor_area;
@@ -271,6 +272,7 @@ dispatch_incoming_message (GSocket     *socket,
     case NIMFX_MESSAGE_SET_SURROUNDING_REPLY:
     case NIMFX_MESSAGE_SET_CURSOR_LOCATION_REPLY:
     case NIMFX_MESSAGE_SET_USE_PREEDIT_REPLY:
+    case NIMFX_MESSAGE_SET_PASSWORD_MODE_REPLY:
       nimfx_result_push_reply (nimfx_im_result, message);
       break;
     default:
@@ -446,6 +448,9 @@ nimfx_im_create_context (NimfxIM *im)
   if (im->priv->created && !im->priv->use_preedit)
     nimfx_im_request (im, NIMFX_MESSAGE_SET_USE_PREEDIT,
                       &im->priv->use_preedit, sizeof (gboolean), NULL);
+  if (im->priv->created && im->priv->password_mode)
+    nimfx_im_request (im, NIMFX_MESSAGE_SET_PASSWORD_MODE,
+                      &im->priv->password_mode, sizeof (gboolean), NULL);
   im->priv->creating = FALSE;
   if (im->priv->created && im->priv->focused)
     nimfx_im_request (im, NIMFX_MESSAGE_FOCUS_IN, NULL, 0, NULL);
@@ -583,6 +588,38 @@ nimfx_im_set_use_preedit (NimfxIM  *im,
   g_autoptr(GObject) retained = g_object_ref (G_OBJECT (im));
   nimfx_im_request (im, NIMFX_MESSAGE_SET_USE_PREEDIT,
                      (gchar *) &use_preedit, sizeof (gboolean), NULL);
+  g_rec_mutex_unlock (&nimfx_im_mutex);
+}
+
+/**
+ * nimfx_im_set_password_mode:
+ * @im: a #NimfxIM
+ * @password_mode: whether the focused field takes a password
+ *
+ * While @password_mode is %TRUE (default is %FALSE), keys reach the application
+ * as the system keyboard types them. The language that the user selected comes
+ * back when it is %FALSE again.
+ */
+void
+nimfx_im_set_password_mode (NimfxIM  *im,
+                            gboolean  password_mode)
+{
+  g_debug (G_STRLOC ": %s: %d", G_STRFUNC, password_mode);
+
+  g_return_if_fail (NIMFX_IS_IM (im));
+
+  password_mode = !!password_mode;
+  g_rec_mutex_lock (&nimfx_im_mutex);
+  /* Toolkits call this on every focus change, so skip needless requests. */
+  if (im->priv->password_mode != password_mode)
+  {
+    g_autoptr(GObject) retained = g_object_ref (G_OBJECT (im));
+    im->priv->password_mode = password_mode;
+    /* A context that does not exist yet gets the mode when it is created. */
+    if (nimfx_im_is_connected () && im->priv->created)
+      nimfx_im_request (im, NIMFX_MESSAGE_SET_PASSWORD_MODE,
+                        &password_mode, sizeof (gboolean), NULL);
+  }
   g_rec_mutex_unlock (&nimfx_im_mutex);
 }
 

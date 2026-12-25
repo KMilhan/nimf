@@ -226,6 +226,31 @@ nimfx_gtk4_im_context_set_unhandled_event (NimfxGtk4IMContext *context,
 }
 
 static gboolean
+nimfx_gtk4_im_context_is_password (NimfxGtk4IMContext *context)
+{
+  GtkInputPurpose purpose;
+
+  g_object_get (context, "input-purpose", &purpose, NULL);
+  if (purpose == GTK_INPUT_PURPOSE_PASSWORD || purpose == GTK_INPUT_PURPOSE_PIN)
+    return TRUE;
+
+  /* Many programs hide the text of an entry without setting its purpose. */
+  return GTK_IS_TEXT (context->client_widget) &&
+         !gtk_text_get_visibility (GTK_TEXT (context->client_widget));
+}
+
+/* Runs before each key too, because an entry can start to hide its text while it
+ * has the focus. The caller keeps a reference to the context, since the request
+ * can run signal handlers. */
+static void
+nimfx_gtk4_im_context_update_password_mode (NimfxGtk4IMContext *context)
+{
+  if (context->im && context->has_focus)
+    nimfx_im_set_password_mode (context->im,
+                                nimfx_gtk4_im_context_is_password (context));
+}
+
+static gboolean
 nimfx_gtk4_im_context_dispatch_event (NimfxGtk4IMContext *context,
                                       GdkEvent           *event,
                                       gboolean            from_capture)
@@ -244,6 +269,10 @@ nimfx_gtk4_im_context_dispatch_event (NimfxGtk4IMContext *context,
            gdk_event_get_modifier_state (event));
 
   g_autoptr(GObject) self_ref = g_object_ref (G_OBJECT (context));
+  nimfx_gtk4_im_context_update_password_mode (context);
+  if (context->is_destroying)
+    return FALSE;
+
   NimfxEvent *nimfx_event = translate_gdk_event_key (event);
   gboolean retval = nimfx_im_filter_event (context->im, nimfx_event);
   nimfx_event_free (nimfx_event);
@@ -543,7 +572,13 @@ nimfx_gtk4_im_context_focus_in (GtkIMContext *context)
 
   NimfxGtk4IMContext *nimfx_context = NIMFX_GTK4_IM_CONTEXT (context);
 
+  g_autoptr(GObject) retained = g_object_ref (G_OBJECT (context));
   nimfx_context->has_focus = TRUE;
+  nimfx_gtk4_im_context_update_password_mode (nimfx_context);
+  /* A signal handler can take the focus away during the request. */
+  if (!nimfx_context->has_focus || nimfx_context->is_destroying)
+    return;
+
   if (nimfx_context->im)
     nimfx_im_focus_in (nimfx_context->im);
   if (nimfx_context->simple)
@@ -788,6 +823,9 @@ nimfx_gtk4_im_context_init (NimfxGtk4IMContext *context)
   g_signal_connect (context->simple, "preedit-changed", G_CALLBACK (on_preedit_changed), context);
   g_signal_connect (context->simple, "retrieve-surrounding", G_CALLBACK (on_retrieve_surrounding), context);
   g_signal_connect (context->simple, "delete-surrounding", G_CALLBACK (on_delete_surrounding), context);
+
+  g_signal_connect (context, "notify::input-purpose",
+                    G_CALLBACK (nimfx_gtk4_im_context_update_password_mode), NULL);
 }
 
 static void

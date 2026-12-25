@@ -29,12 +29,16 @@
 #include "nimfx-server.h"
 #include "nimfx-service.h"
 
+#define NIMFX_SYSTEM_KEYBOARD_ID "nimfx-system-keyboard"
+
 struct _NimfxServiceICPrivate
 {
   NimfxServer       *server; /* Weak; the server owns the registry. */
-  NimfxEngine       *engine;
+  NimfxEngine       *engine; /* What the user selected, also in password mode. */
   GList             *engines;
   gboolean           use_preedit;
+  gboolean           focused;
+  gboolean           password_mode;
   NimfxRectangle     cursor_area;
   /* preedit */
   NimfxPreeditState  preedit_state;
@@ -261,6 +265,29 @@ nimfx_service_ic_engine_changed (NimfxServiceIC *ic,
     g_signal_emit_by_name (server, "engine-changed", engine_id, name);
 }
 
+/* Programs do not wait for each other, so another context can get the focus
+ * before this one loses it. The other context then owns the shared engine. */
+static gboolean
+nimfx_service_ic_has_focus (NimfxServiceIC *ic)
+{
+  NimfxServer *server = nimfx_server_get_default ();
+
+  return ic->priv->focused &&
+         (server == NULL || server->priv->last_focused_im == ic);
+}
+
+/* Shows the engine that gets the keys, for example in the tray. */
+static void
+nimfx_service_ic_announce_engine (NimfxServiceIC *ic)
+{
+  if (ic->priv->password_mode)
+    nimfx_service_ic_engine_changed (ic, NIMFX_SYSTEM_KEYBOARD_ID,
+                                     NIMFX_SYSTEM_KEYBOARD_ID);
+  else if (ic->priv->engine)
+    nimfx_service_ic_engine_changed (ic, nimfx_engine_get_id (ic->priv->engine),
+                                     nimfx_engine_get_icon_name (ic->priv->engine));
+}
+
 /**
  * nimfx_service_ic_emit_beep:
  * @ic: a #NimfxServiceIC
@@ -296,6 +323,8 @@ nimfx_service_ic_focus_in (NimfxServiceIC *ic)
 
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
+  ic->priv->focused = TRUE;
+
   if (G_UNLIKELY (ic->priv->engine == NULL))
     return;
 
@@ -306,9 +335,7 @@ nimfx_service_ic_focus_in (NimfxServiceIC *ic)
     nimfx_server_set_last_focused_im (server, ic);
     server->priv->last_focused_service = nimfx_service_ic_get_service_id (ic);
   }
-  if (ic->priv->engine)
-    nimfx_service_ic_engine_changed (ic, nimfx_engine_get_id (ic->priv->engine),
-                                     nimfx_engine_get_icon_name (ic->priv->engine));
+  nimfx_service_ic_announce_engine (ic);
 }
 
 /**
@@ -323,6 +350,8 @@ nimfx_service_ic_focus_out (NimfxServiceIC *ic)
   g_return_if_fail (ic != NULL);
 
   g_debug (G_STRLOC ": %s", G_STRFUNC);
+
+  ic->priv->focused = FALSE;
 
   if (G_UNLIKELY (ic->priv->engine == NULL))
     return;
@@ -447,10 +476,15 @@ nimfx_service_ic_filter_event (NimfxServiceIC *ic,
   NimfxShortcut *shortcut;
   gpointer       engine_id;
   g_autofree gchar *engine_id0 = g_strdup (nimfx_engine_get_id (ic->priv->engine));
+  /* Keys that switch from the selected language or from the system keyboard do
+   * nothing in password mode. They still do not reach the application, where
+   * Shift+Space would add an invisible space. */
+  gboolean       password_mode = ic->priv->password_mode;
   NimfxServer    *server = nimfx_server_get_default ();
 
   if (server == NULL)
-    return nimfx_engine_filter_event (ic->priv->engine, ic, event);
+    return !password_mode &&
+           nimfx_engine_filter_event (ic->priv->engine, ic, event);
 
   g_hash_table_iter_init (&iter, server->priv->shortcuts);
 
@@ -458,9 +492,9 @@ nimfx_service_ic_filter_event (NimfxServiceIC *ic,
   {
     if ((shortcut->to_lang &&
          nimfx_event_matches (event, (const NimfxKey **) shortcut->to_lang) &&
-         g_strcmp0 (engine_id0, engine_id)))
+         (password_mode || g_strcmp0 (engine_id0, engine_id))))
     {
-      if (event->key.type == NIMFX_EVENT_KEY_PRESS)
+      if (event->key.type == NIMFX_EVENT_KEY_PRESS && !password_mode)
       {
         g_autofree gchar *selected_id = g_strdup (engine_id);
         nimfx_service_ic_reset (ic);
@@ -477,10 +511,10 @@ nimfx_service_ic_filter_event (NimfxServiceIC *ic,
          nimfx_event_matches (event, (const NimfxKey **) shortcut->to_sys) &&
          !g_strcmp0 (engine_id0, engine_id)))
     {
-      if (event->key.type == NIMFX_EVENT_KEY_PRESS)
+      if (event->key.type == NIMFX_EVENT_KEY_PRESS && !password_mode)
       {
         nimfx_service_ic_reset (ic);
-        nimfx_service_ic_change_engine_by_id (ic, "nimfx-system-keyboard");
+        nimfx_service_ic_change_engine_by_id (ic, NIMFX_SYSTEM_KEYBOARD_ID);
       }
 
       if (event->key.keyval == NIMFX_KEY_Escape)
@@ -492,7 +526,7 @@ nimfx_service_ic_filter_event (NimfxServiceIC *ic,
 
   if (nimfx_event_matches (event, (const NimfxKey **) server->priv->hotkeys))
   {
-    if (event->key.type == NIMFX_EVENT_KEY_PRESS)
+    if (event->key.type == NIMFX_EVENT_KEY_PRESS && !password_mode)
     {
       nimfx_service_ic_reset (ic);
 
@@ -502,15 +536,15 @@ nimfx_service_ic_filter_event (NimfxServiceIC *ic,
       if (next_engine)
       {
         g_set_object (&ic->priv->engine, next_engine);
-        nimfx_service_ic_engine_changed (ic, nimfx_engine_get_id (ic->priv->engine),
-                                         nimfx_engine_get_icon_name (ic->priv->engine));
+        nimfx_service_ic_announce_engine (ic);
       }
     }
 
     return TRUE;
   }
 
-  return nimfx_engine_filter_event (ic->priv->engine, ic, event);
+  return !password_mode &&
+         nimfx_engine_filter_event (ic->priv->engine, ic, event);
 }
 
 /**
@@ -592,6 +626,42 @@ nimfx_service_ic_get_use_preedit (NimfxServiceIC *ic)
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
   return ic->priv->use_preedit;
+}
+
+/**
+ * nimfx_service_ic_set_password_mode:
+ * @ic: a #NimfxServiceIC
+ * @password_mode: whether the focused field takes a password
+ *
+ * While @password_mode is %TRUE (default is %FALSE), keys bypass the engine. The
+ * engine itself stays selected and gets the keys again afterwards.
+ */
+void
+nimfx_service_ic_set_password_mode (NimfxServiceIC *ic,
+                                    gboolean        password_mode)
+{
+  g_autoptr(GObject) retained_context = ic ? g_object_ref (G_OBJECT (ic)) : NULL;
+
+  g_debug (G_STRLOC ": %s: %d", G_STRFUNC, password_mode);
+
+  g_return_if_fail (ic != NULL);
+
+  password_mode = !!password_mode;
+  if (ic->priv->password_mode == password_mode)
+    return;
+
+  ic->priv->password_mode = password_mode;
+
+  /* Contexts can share the engine. Without the focus, its composition belongs
+   * to another field. */
+  if (!nimfx_service_ic_has_focus (ic))
+    return;
+
+  /* This waits for the client, which can change the mode or the focus. */
+  if (password_mode)
+    nimfx_service_ic_reset (ic);
+  if (nimfx_service_ic_has_focus (ic))
+    nimfx_service_ic_announce_engine (ic);
 }
 
 /**
@@ -684,8 +754,7 @@ nimfx_service_ic_change_engine_by_id (NimfxServiceIC *ic,
   g_return_if_fail (engine != NULL);
 
   g_set_object (&ic->priv->engine, engine);
-  nimfx_service_ic_engine_changed (ic, engine_id,
-                                   nimfx_engine_get_icon_name (ic->priv->engine));
+  nimfx_service_ic_announce_engine (ic);
 }
 
 /**
@@ -721,8 +790,7 @@ nimfx_service_ic_change_engine (NimfxServiceIC *ic,
 
   g_set_object (&ic->priv->engine, engine);
   nimfx_engine_set_method (engine, method_id);
-  nimfx_service_ic_engine_changed (ic, engine_id,
-                                   nimfx_engine_get_icon_name (ic->priv->engine));
+  nimfx_service_ic_announce_engine (ic);
 }
 
 /**
@@ -877,9 +945,7 @@ nimfx_service_ic_unload_engine (NimfxServiceIC *ic,
     NimfxEngine *replacement = server->priv->use_singleton ?
       nimfx_server_get_default_engine (server) : nimfx_service_ic_get_default_engine (ic);
     g_set_object (&ic->priv->engine, replacement);
-    if (replacement)
-      nimfx_service_ic_engine_changed (ic, nimfx_engine_get_id (replacement),
-                                       nimfx_engine_get_icon_name (replacement));
+    nimfx_service_ic_announce_engine (ic);
   }
 }
 

@@ -230,6 +230,11 @@ on_incoming (GSocket         *socket,
       nimfx_send_message (socket, icid, NIMFX_MESSAGE_SET_USE_PREEDIT_REPLY,
                           NULL, 0, NULL);
       break;
+    case NIMFX_MESSAGE_SET_PASSWORD_MODE:
+      nimfx_service_ic_set_password_mode (NIMFX_SERVICE_IC (nic), *(gboolean *) message->data);
+      nimfx_send_message (socket, icid, NIMFX_MESSAGE_SET_PASSWORD_MODE_REPLY,
+                          NULL, 0, NULL);
+      break;
     case NIMFX_MESSAGE_PREEDIT_START_REPLY:
     case NIMFX_MESSAGE_PREEDIT_CHANGED_REPLY:
     case NIMFX_MESSAGE_PREEDIT_END_REPLY:

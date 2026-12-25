@@ -55,6 +55,8 @@ typedef struct
                                         const NimfxRectangle *area);
   void      (* im_set_use_preedit)     (NimfxIM              *im,
                                         gboolean              use_preedit);
+  void      (* im_set_password_mode)   (NimfxIM              *im,
+                                        gboolean              password_mode);
   void      (* im_set_surrounding)     (NimfxIM              *im,
                                         const char           *text,
                                         gint                  len,
@@ -159,6 +161,7 @@ acquire_nimfx_apis ()
          load_symbol (new_libnimfx, "nimfx_im_get_preedit_string",  &new_nimfx_api->im_get_preedit_string) &&
          load_symbol (new_libnimfx, "nimfx_im_set_cursor_location", &new_nimfx_api->im_set_cursor_location) &&
          load_symbol (new_libnimfx, "nimfx_im_set_use_preedit",     &new_nimfx_api->im_set_use_preedit) &&
+         load_symbol (new_libnimfx, "nimfx_im_set_password_mode",   &new_nimfx_api->im_set_password_mode) &&
          load_symbol (new_libnimfx, "nimfx_im_set_surrounding",     &new_nimfx_api->im_set_surrounding) &&
          load_symbol (new_libnimfx, "nimfx_event_new",              &new_nimfx_api->event_new) &&
          load_symbol (new_libnimfx, "nimfx_event_free",             &new_nimfx_api->event_free) &&
@@ -338,6 +341,8 @@ public:
                                                       gchar     *key,
                                                       gpointer   user_data);
 private:
+  void updatePasswordMode ();
+
   NimfxIM           *m_im;
   GSettings         *m_settings;
   NimfxEventHandler *m_handler;
@@ -872,12 +877,38 @@ NimfxInputContext::commit ()
 #endif
 }
 
+/* QLineEdit and the Qt Quick text fields set this hint in their password echo
+ * modes. */
+void
+NimfxInputContext::updatePasswordMode ()
+{
+  QObject *object = m_focus_object.data ();
+
+  if (!m_im || !object)
+    return;
+
+  QInputMethodQueryEvent query (Qt::ImHints);
+  QCoreApplication::sendEvent (object, &query);
+  const Qt::InputMethodHints hints (query.value (Qt::ImHints).toInt ());
+  const gboolean password_mode = hints.testFlag (Qt::ImhHiddenText);
+
+#ifndef USE_DLFCN
+  nimfx_im_set_password_mode (m_im, password_mode);
+#else
+  if (nimfx_api)
+    nimfx_api->im_set_password_mode (m_im, password_mode);
+#endif
+}
+
 void
 NimfxInputContext::update (Qt::InputMethodQueries queries)
 {
 #ifndef USE_DLFCN
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 #endif
+
+  if ((queries & Qt::ImHints) && m_has_focus)
+    updatePasswordMode ();
 
   if (!(queries & Qt::ImCursorRectangle) || !m_im)
     return;
@@ -1075,6 +1106,14 @@ NimfxInputContext::setFocusObject (QObject *object)
 
   m_focus_object = next_focus;
   QPlatformInputContext::setFocusObject (guarded_object.data ());
+
+  if (next_focus)
+  {
+    updatePasswordMode ();
+    /* A signal handler can move the focus during the request. */
+    if (m_focus_object != next_focus)
+      return;
+  }
 
   if (next_focus && !m_has_focus && m_im)
   {

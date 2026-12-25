@@ -169,6 +169,7 @@ typedef struct
   struct wl_resource *grab_resource;
   struct wl_resource *vk_resource;
   struct wl_resource *keyboard_resource;  /* of input-method-v1 */
+  struct wl_resource *context_resource;   /* of input-method-v1 */
   gint                stop;
   gint                got_im;
   gint                got_grab;
@@ -558,6 +559,7 @@ bind_im_v1 (struct wl_client *client, void *data, G_GNUC_UNUSED uint32_t version
 
   wl_resource_set_implementation (im, NULL, data, NULL);
   wl_resource_set_implementation (context, &mock_context_iface, data, NULL);
+  ((MockV2Compositor *) data)->context_resource = context;
   zwp_input_method_v1_send_activate (im, context);
 }
 
@@ -592,6 +594,7 @@ serve_v2 (gpointer data)
 typedef struct
 {
   NimfxEngine parent_instance;
+  const gchar *id;
   gboolean    composing;
   gboolean    consume_releases;
 } TestEngine;
@@ -607,6 +610,9 @@ G_DEFINE_TYPE (TestEngine, test_engine, NIMFX_TYPE_ENGINE)
 #define TEST_KEY_BACKSPACE 14
 #define TEST_KEY_ENTER     28
 #define TEST_KEY_Z         44
+#define TEST_KEY_F9        67
+#define TEST_KEY_F10       68
+#define TEST_KEY_HANGUL    122  /* a default hotkey */
 
 static void
 test_engine_set_composing (TestEngine     *self,
@@ -662,16 +668,23 @@ test_engine_filter_event (NimfxEngine    *engine,
   return FALSE;
 }
 
-/* The default value of the default-engine setting. */
 static const gchar *
-test_engine_get_id (G_GNUC_UNUSED NimfxEngine *engine)
+test_engine_get_id (NimfxEngine *engine)
 {
-  return "nimfx-system-keyboard";
+  return ((TestEngine *) engine)->id;
+}
+
+static const gchar *
+test_engine_get_icon_name (G_GNUC_UNUSED NimfxEngine *engine)
+{
+  return "test-icon";
 }
 
 static void
-test_engine_init (G_GNUC_UNUSED TestEngine *self)
+test_engine_init (TestEngine *self)
 {
+  /* The default value of the default-engine setting. */
+  self->id = "nimfx-system-keyboard";
 }
 
 static void
@@ -682,7 +695,38 @@ test_engine_class_init (TestEngineClass *klass)
   engine_class->filter_event  = test_engine_filter_event;
   engine_class->reset         = test_engine_reset;
   engine_class->get_id        = test_engine_get_id;
-  engine_class->get_icon_name = test_engine_get_id;
+  engine_class->get_icon_name = test_engine_get_icon_name;
+}
+
+/* A context of another program */
+typedef struct
+{
+  NimfxServiceIC parent_instance;
+} TestIC;
+
+typedef struct
+{
+  NimfxServiceICClass parent_class;
+} TestICClass;
+
+static GType test_ic_get_type (void);
+G_DEFINE_TYPE (TestIC, test_ic, NIMFX_TYPE_SERVICE_IC)
+
+static const gchar *
+test_ic_get_service_id (G_GNUC_UNUSED NimfxServiceIC *ic)
+{
+  return "test-service";
+}
+
+static void
+test_ic_init (G_GNUC_UNUSED TestIC *self)
+{
+}
+
+static void
+test_ic_class_init (TestICClass *klass)
+{
+  NIMFX_SERVICE_IC_CLASS (klass)->get_service_id = test_ic_get_service_id;
 }
 
 /* One daemon session shared by the v2 tests, since the module can register its
@@ -695,6 +739,8 @@ static struct
   NimfxServer      *server;
   NimfxService     *service;
   TestEngine       *engine;
+  gchar            *tray_icon;
+  guint             tray_changes;
   MockV2Compositor  comp;
   GThread          *thread;
 } v2;
@@ -774,6 +820,12 @@ mock_send_key (MockV2Compositor *comp, uint32_t key, uint32_t state)
 
 static void press_z   (MockV2Compositor *comp) { mock_send_key (comp, TEST_KEY_Z, 1); }
 static void release_z (MockV2Compositor *comp) { mock_send_key (comp, TEST_KEY_Z, 0); }
+static void press_f9       (MockV2Compositor *comp) { mock_send_key (comp, TEST_KEY_F9, 1); }
+static void release_f9     (MockV2Compositor *comp) { mock_send_key (comp, TEST_KEY_F9, 0); }
+static void press_f10      (MockV2Compositor *comp) { mock_send_key (comp, TEST_KEY_F10, 1); }
+static void release_f10    (MockV2Compositor *comp) { mock_send_key (comp, TEST_KEY_F10, 0); }
+static void press_hangul   (MockV2Compositor *comp) { mock_send_key (comp, TEST_KEY_HANGUL, 1); }
+static void release_hangul (MockV2Compositor *comp) { mock_send_key (comp, TEST_KEY_HANGUL, 0); }
 static void press_enter       (MockV2Compositor *comp) { mock_send_key (comp, TEST_KEY_ENTER, 1); }
 static void release_enter     (MockV2Compositor *comp) { mock_send_key (comp, TEST_KEY_ENTER, 0); }
 static void press_backspace   (MockV2Compositor *comp) { mock_send_key (comp, TEST_KEY_BACKSPACE, 1); }
@@ -820,6 +872,37 @@ change_text (MockV2Compositor *comp)
   zwp_input_method_v2_send_done (comp->im_resource);
 }
 
+static void
+send_content_type (MockV2Compositor *comp, uint32_t hint, uint32_t purpose)
+{
+  if (comp->context_resource != NULL)
+  {
+    zwp_input_method_context_v1_send_content_type (comp->context_resource,
+                                                   hint, purpose);
+    return;
+  }
+
+  zwp_input_method_v2_send_content_type (comp->im_resource, hint, purpose);
+  zwp_input_method_v2_send_done (comp->im_resource);
+}
+
+static void normal_field   (MockV2Compositor *comp) { send_content_type (comp, 0x0, 0); }
+static void password_field (MockV2Compositor *comp) { send_content_type (comp, 0x0, 8); }
+static void hidden_field   (MockV2Compositor *comp) { send_content_type (comp, 0x40, 0); }
+/* A PIN in text-input-v3, a date in text-input-v1 */
+static void purpose_9      (MockV2Compositor *comp) { send_content_type (comp, 0x0, 9); }
+
+static void
+on_engine_changed (G_GNUC_UNUSED NimfxServer *server,
+                   G_GNUC_UNUSED const gchar *engine_id,
+                   const gchar               *icon_name,
+                   G_GNUC_UNUSED gpointer     user_data)
+{
+  g_free (v2.tray_icon);
+  v2.tray_icon = g_strdup (icon_name);
+  v2.tray_changes++;
+}
+
 static gboolean
 v2_session_start (void)
 {
@@ -858,6 +941,7 @@ v2_session_start (void)
   g_assert_nonnull (v2.server);
   v2.engine = g_object_new (test_engine_get_type (), NULL);
   v2.server->priv->engines = g_list_append (v2.server->priv->engines, v2.engine);
+  g_signal_connect (v2.server, "engine-changed", G_CALLBACK (on_engine_changed), NULL);
 
   v2.comp.display = wl_display_create ();
   g_assert_nonnull (v2.comp.display);
@@ -912,6 +996,7 @@ v2_session_stop (void)
   g_rmdir (v2.runtime_dir);
   g_free (v2.schema_dir);
   g_free (v2.runtime_dir);
+  g_free (v2.tray_icon);
 }
 
 /* Leaves an active, idle input method with an empty log. */
@@ -1100,6 +1185,170 @@ test_v2_repeat_stops (void)
   v2_reactivate ();
 }
 
+/* Types "z" and returns what the compositor saw. */
+static gchar *
+type_z (void)
+{
+  pump (30);
+  g_free (steal_log ());
+  on_compositor (press_z);
+  on_compositor (release_z);
+  pump (50);
+  return steal_log ();
+}
+
+static void
+assert_composes (void)
+{
+  g_autofree gchar *log = type_z ();
+  g_assert_nonnull (strstr (log, "preedit ㅋ"));
+  g_assert_null (strstr (log, "key 44 down"));
+  g_assert_cmpstr (v2.tray_icon, ==, "test-icon");
+}
+
+static void
+assert_types_as_system_keyboard (void)
+{
+  g_autofree gchar *log = type_z ();
+  g_assert_cmpstr (log, ==, "key 44 down, key 44 up");
+  g_assert_cmpstr (v2.tray_icon, ==, "nimfx-system-keyboard");
+}
+
+/* The text input can turn into a password field and back while it has the
+ * focus, as a dialog with several fields does. */
+static void
+check_password_fields (void)
+{
+  assert_composes ();
+  g_assert_true (v2.engine->composing);
+
+  /* The composed text stays in the field. */
+  on_compositor (password_field);
+  g_assert_true (wait_logged ("text ㅋ", 1));
+  assert_types_as_system_keyboard ();
+
+  on_compositor (normal_field);
+  assert_composes ();
+
+  on_compositor (hidden_field);
+  assert_types_as_system_keyboard ();
+
+  /* A hotkey neither selects a language nor reaches the client. */
+  guint changes = v2.tray_changes;
+  on_compositor (press_hangul);
+  on_compositor (release_hangul);
+  pump (50);
+  g_autofree gchar *log = steal_log ();
+  g_assert_cmpstr (log, ==, "");
+  g_assert_cmpuint (v2.tray_changes, ==, changes);
+  assert_types_as_system_keyboard ();
+
+  on_compositor (normal_field);
+  assert_composes ();
+}
+
+static void
+test_v2_password_fields (void)
+{
+  if (!v2_test_begin ())
+    return;
+
+  check_password_fields ();
+
+  on_compositor (purpose_9);
+  assert_types_as_system_keyboard ();
+
+  /* Other changes of the text input keep the content type. */
+  on_compositor (change_text);
+  assert_types_as_system_keyboard ();
+
+  /* A new text input starts without one. */
+  on_compositor (deactivate);
+  g_assert_true (wait_logged ("ungrab", 1));
+  v2_reactivate ();
+  assert_composes ();
+}
+
+/* F9 selects a language and F10 leaves it, so that no key does both. */
+static void
+test_v2_language_keys_in_password_fields (void)
+{
+  if (!v2_test_begin ())
+    return;
+
+  NimfxServerPrivate *priv = v2.server->priv;
+  NimfxServiceIC     *ic   = priv->last_focused_im;
+  TestEngine         *language = g_object_new (test_engine_get_type (), NULL);
+  const gchar        *to_lang[] = { "F9", NULL };
+  const gchar        *to_sys[]  = { "F10", NULL };
+  NimfxShortcut       shortcut  = { NULL, nimfx_key_newv (to_lang),
+                                    nimfx_key_newv (to_sys) };
+
+  language->id = "test-language";
+  priv->engines = g_list_append (priv->engines, language);
+  GHashTable *shortcuts = priv->shortcuts;
+  priv->shortcuts = g_hash_table_new (g_str_hash, g_str_equal);
+  g_hash_table_insert (priv->shortcuts, (gpointer) language->id, &shortcut);
+
+  on_compositor (press_f9);
+  on_compositor (release_f9);
+  pump (50);
+  g_assert_true (nimfx_service_ic_get_engine (ic) == NIMFX_ENGINE (language));
+
+  on_compositor (password_field);
+  pump (30);
+  g_free (steal_log ());
+  on_compositor (press_f9);
+  on_compositor (release_f9);
+  on_compositor (press_f10);
+  on_compositor (release_f10);
+  pump (50);
+  g_autofree gchar *log = steal_log ();
+  g_assert_cmpstr (log, ==, "");
+  g_assert_true (nimfx_service_ic_get_engine (ic) == NIMFX_ENGINE (language));
+
+  on_compositor (normal_field);
+  on_compositor (press_f10);
+  on_compositor (release_f10);
+  pump (50);
+  g_assert_true (nimfx_service_ic_get_engine (ic) == NIMFX_ENGINE (v2.engine));
+
+  g_hash_table_unref (priv->shortcuts);
+  priv->shortcuts = shortcuts;
+  priv->engines = g_list_remove (priv->engines, language);
+  g_object_unref (language);
+  nimfx_key_freev (shortcut.to_lang);
+  nimfx_key_freev (shortcut.to_sys);
+}
+
+/* The next program can get the focus before the last one loses it. */
+static void
+test_v2_password_mode_of_the_last_program (void)
+{
+  if (!v2_test_begin ())
+    return;
+
+  NimfxServiceIC *ic    = v2.server->priv->last_focused_im;
+  NimfxServiceIC *other = g_object_new (test_ic_get_type (), NULL);
+
+  nimfx_service_ic_focus_in (other);
+  nimfx_service_ic_focus_in (ic);
+  assert_composes ();
+
+  guint changes = v2.tray_changes;
+  nimfx_service_ic_set_password_mode (other, TRUE);
+  g_assert_true (v2.engine->composing);
+  g_assert_cmpuint (v2.tray_changes, ==, changes);
+  nimfx_service_ic_focus_out (other);
+  g_assert_cmpuint (v2.tray_changes, ==, changes);
+
+  nimfx_service_ic_focus_in (other);
+  g_assert_cmpstr (v2.tray_icon, ==, "nimfx-system-keyboard");
+  nimfx_service_ic_focus_in (ic);
+  g_assert_cmpstr (v2.tray_icon, ==, "test-icon");
+  g_object_unref (other);
+}
+
 /* Restarts the service against a compositor that has only input-method-v1.
  * The v2 tests cannot run after this. */
 static gboolean
@@ -1188,6 +1437,18 @@ test_v1_own_repeats (void)
   pump (200);
   g_assert_cmpuint (count_logged ("text ㅋ"), ==, count);
 }
+
+static void
+test_v1_password_fields (void)
+{
+  if (!v1_test_begin ())
+    return;
+
+  check_password_fields ();
+
+  on_compositor (purpose_9);
+  assert_composes ();
+}
 #endif
 
 int
@@ -1207,8 +1468,14 @@ main (int argc, char **argv)
   g_test_add_func ("/wayland/v2/repeat_falls_through", test_v2_repeat_falls_through);
   g_test_add_func ("/wayland/v2/no_repeat_for_forwarded_key", test_v2_no_repeat_for_forwarded_key);
   g_test_add_func ("/wayland/v2/repeat_stops", test_v2_repeat_stops);
+  g_test_add_func ("/wayland/v2/password_fields", test_v2_password_fields);
+  g_test_add_func ("/wayland/v2/language_keys_in_password_fields",
+                   test_v2_language_keys_in_password_fields);
+  g_test_add_func ("/wayland/v2/password_mode_of_the_last_program",
+                   test_v2_password_mode_of_the_last_program);
   g_test_add_func ("/wayland/v1/compositor_repeats", test_v1_compositor_repeats);
   g_test_add_func ("/wayland/v1/own_repeats", test_v1_own_repeats);
+  g_test_add_func ("/wayland/v1/password_fields", test_v1_password_fields);
 
   gint status = g_test_run ();
   v2_session_stop ();

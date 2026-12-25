@@ -126,6 +126,19 @@ set_capabilities (IBusEngine *engine, guint caps)
 }
 
 static void
+set_content_type (IBusEngine *engine, guint purpose, guint hints)
+{
+  gboolean password = purpose == IBUS_INPUT_PURPOSE_PASSWORD ||
+                      purpose == IBUS_INPUT_PURPOSE_PIN;
+#if IBUS_CHECK_VERSION (1, 5, 34)
+  password = password || (hints & IBUS_INPUT_HINT_HIDDEN_TEXT) != 0;
+#else
+  (void) hints;
+#endif
+  nimfx_im_set_password_mode (((NimfxIBusEngine *) engine)->im, password);
+}
+
+static void
 dispose (GObject *object)
 {
   NimfxIBusEngine *self = (NimfxIBusEngine *) object;
@@ -144,6 +157,7 @@ nimfx_ibus_engine_class_init (NimfxIBusEngineClass *klass)
   klass->reset = reset;
   klass->set_cursor_location = set_cursor_location;
   klass->set_capabilities = set_capabilities;
+  klass->set_content_type = set_content_type;
 }
 
 static void

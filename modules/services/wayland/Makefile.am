@@ -3,7 +3,7 @@ module_LTLIBRARIES = libnimfx-wayland.la
 
 WAYLAND_PROTOCOLS_DIR = `pkg-config --variable=pkgdatadir wayland-protocols`
 WAYLAND_IM_V1_XML_PATH = $(WAYLAND_PROTOCOLS_DIR)/unstable/input-method/input-method-unstable-v1.xml
-# Only the preedit style enum is used from text-input v1.
+# Only enums are used from text-input v1.
 WAYLAND_TI_V1_XML_PATH = $(WAYLAND_PROTOCOLS_DIR)/unstable/text-input/text-input-unstable-v1.xml
 WAYLAND_IM_V2_XML_PATH = $(srcdir)/protocols/input-method-unstable-v2.xml
 WAYLAND_VK_V1_XML_PATH = $(srcdir)/protocols/virtual-keyboard-unstable-v1.xml
