@@ -2,7 +2,7 @@ bin_PROGRAMS = nimfx-settings
 
 bin_SCRIPTS = nimfx-settings-wrapper
 
-noinst_HEADERS = nimfx-settings-helpers.h
+noinst_HEADERS = nimfx-settings-helpers.h nimfx-settings-login.h
 
 EXTRA_DIST = \
 	nimfx-settings-wrapper \
@@ -35,7 +35,8 @@ AM_CFLAGS = \
 	-DNIMFX_MODULE_DIR=\"$(libdir)/nimfx/modules\" \
 	-DG_LOG_DOMAIN=\"nimfx\"
 
-nimfx_settings_SOURCES = nimfx-settings.c nimfx-settings-helpers.h
+nimfx_settings_SOURCES = nimfx-settings.c nimfx-settings-helpers.h \
+                         nimfx-settings-login.c nimfx-settings-login.h
 nimfx_settings_CFLAGS = \
 	$(NIMFX_SETTINGS_DEPS_CFLAGS) \
 	$(AM_CFLAGS)
@@ -47,7 +48,8 @@ check_PROGRAMS = test-nimfx-settings
 TESTS = $(check_PROGRAMS)
 AM_TESTS_ENVIRONMENT = NIMFX_SETTINGS_WRAPPER='$(srcdir)/nimfx-settings-wrapper'; export NIMFX_SETTINGS_WRAPPER;
 
-test_nimfx_settings_SOURCES = test-nimfx-settings.c nimfx-settings-helpers.h
+test_nimfx_settings_SOURCES = test-nimfx-settings.c nimfx-settings-helpers.h \
+                              nimfx-settings-login.c nimfx-settings-login.h
 test_nimfx_settings_CFLAGS = \
 	$(LIBNIMFX_DEPS_CFLAGS) \
 	$(AM_CFLAGS)

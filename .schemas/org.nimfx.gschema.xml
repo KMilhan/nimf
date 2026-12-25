@@ -28,13 +28,12 @@
     <key type="b" name="setup-environment-variables">
       <default>true</default>
       <summary>Setup environment variables</summary>
-      <description>Turning on this option will create a
-$HOME/.config/environment.d/50-input.conf link file, and will add
-"export $(/usr/lib/systemd/user-environment-generators/30-systemd-environment-d-generator)"
-to the .xprofile once, while turning off this option will delete the link file.
-Turn off this option to use other input methods such as ibus, fcitx, etc.
-When this option is turned on or off, file operations are performed immediately.
-But the effect will appear after you login again.
+      <description>Select Nimfx for the programs of new login sessions.
+This option creates the link $HOME/.config/environment.d/50-input.conf and adds
+a line to .xprofile that loads the variables. On Fedora it also selects Nimfx in
+imsettings. On openSUSE it also adds the line to .xim. The files change
+immediately, but you must log in again to see the effect. Turn off this option
+to use another input method, such as ibus or fcitx.
      </description>
     </key>
   </schema>

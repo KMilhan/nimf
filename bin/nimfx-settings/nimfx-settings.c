@@ -28,16 +28,10 @@
 #include "nimfx-utils-private.h"
 #include "nimfx-xkb-private.h"
 #include "nimfx-settings-helpers.h"
+#include "nimfx-settings-login.h"
 #include <glib.h>
-#include <glib/gstdio.h>
-#include <fcntl.h>
 #include <string.h>
-#include <sys/types.h>
-#include <sys/stat.h>
-#include <unistd.h>
 
-#define EXPORT_ENVIRONMENT "export $(/usr/lib/systemd/user-environment-generators/30-systemd-environment-d-generator)"
-#define INPUT_CONF         "50-input.conf"
 /* Minimum width to prevent sidebar from collapsing on some GTK themes */
 #define SIDEBAR_MIN_WIDTH  180
 
@@ -841,39 +835,6 @@ nimfx_settings_page_key_build_string_array (NimfxSettingsPageKey *page_key)
   return vbox;
 }
 
-static gboolean
-xprofile_contains_generator (GFile *file)
-{
-  g_debug (G_STRLOC ": %s", G_STRFUNC);
-
-  GFileInputStream *fis;
-  GDataInputStream *dis;
-  gboolean          found = FALSE;
-
-  if (!(fis = g_file_read (file, NULL, NULL)))
-    return FALSE;
-
-  dis = g_data_input_stream_new (G_INPUT_STREAM (fis));
-
-  do {
-    char *line = g_data_input_stream_read_line (dis, NULL, NULL, NULL);
-
-    if (!line)
-      break;
-
-    g_strstrip (line);
-    found = !g_strcmp0 (line, EXPORT_ENVIRONMENT);
-    g_free (line);
-  } while (found == FALSE);
-
-  g_input_stream_close (G_INPUT_STREAM (dis), NULL, NULL);
-  g_input_stream_close (G_INPUT_STREAM (fis), NULL, NULL);
-  g_object_unref (dis);
-  g_object_unref (fis);
-
-  return found;
-}
-
 static void
 on_setup_environment (GSettings              *settings,
                       gchar                  *key,
@@ -881,57 +842,10 @@ on_setup_environment (GSettings              *settings,
 {
   g_debug (G_STRLOC ": %s", G_STRFUNC);
 
-  if (g_settings_get_boolean (settings, key))
-  {
-    GFile   *file;
-    gchar   *filename;
-    gchar   *xprofile;
-    gboolean success = TRUE;
-
-    filename = g_build_filename (G_DIR_SEPARATOR_S, g_get_user_config_dir (),
-                                 "environment.d", INPUT_CONF, NULL);
-    g_autofree gchar *target = g_file_read_link (filename, NULL);
-
-    /* nimf made the same link to its own file, which can stay after nimf is
-     * removed. Replace that link too. */
-    if (g_access (filename, F_OK) || !g_strcmp0 (target, "/etc/input.d/nimf.conf"))
-    {
-      gchar *path = g_build_filename (G_DIR_SEPARATOR_S, g_get_user_config_dir (),
-                                      "environment.d", NULL);
-      g_unlink (filename);
-      success = !g_mkdir_with_parents (path, 0700) &&
-                !symlink ("/etc/input.d/nimfx.conf", filename);
-      g_free (path);
-    }
-
-    g_free (filename);
-
-    if (!success)
-    {
-      g_settings_set_boolean (settings, key, FALSE);
-      return;
-    }
-
-    xprofile = g_build_filename (G_DIR_SEPARATOR_S, g_get_home_dir (),
-                                 ".xprofile", NULL);
-    file = g_file_new_for_path (xprofile);
-
-    if (xprofile_contains_generator (file) == FALSE)
-    {
-      if (!nimfx_settings_append_line_to_file (xprofile, EXPORT_ENVIRONMENT))
-        g_settings_set_boolean (settings, key, FALSE);
-    }
-
-    g_object_unref (file);
-    g_free (xprofile);
-  }
-  else
-  {
-    gchar *filename = g_build_filename (G_DIR_SEPARATOR_S, g_get_user_config_dir (),
-                                        "environment.d", INPUT_CONF, NULL);
-    nimfx_settings_remove_path_if_exists (filename);
-    g_free (filename);
-  }
+  if (!g_settings_get_boolean (settings, key))
+    nimfx_settings_login_deselect ("");
+  else if (!nimfx_settings_login_select (""))
+    g_settings_set_boolean (settings, key, FALSE);
 }
 
 static void
@@ -1032,20 +946,10 @@ nimfx_settings_page_new (const gchar *schema_id)
 
   if (!g_strcmp0 (schema_id, "org.nimfx"))
   {
-    gchar *xprofile = g_build_filename (G_DIR_SEPARATOR_S, g_get_home_dir (),
-                                        ".xprofile", NULL);
-    GFile *file = g_file_new_for_path (xprofile);
-    gchar *conf = g_build_filename (G_DIR_SEPARATOR_S, g_get_user_config_dir (),
-                                    "environment.d", INPUT_CONF, NULL);
     g_settings_set_boolean (page->gsettings, "setup-environment-variables",
-                            !g_access (conf, F_OK) &&
-                            xprofile_contains_generator (file));
+                            nimfx_settings_login_is_selected (""));
     g_signal_connect (page->gsettings, "changed::setup-environment-variables",
                       G_CALLBACK (on_setup_environment), NULL);
-
-    g_object_unref (file);
-    g_free (xprofile);
-    g_free (conf);
   }
 
   g_strfreev (keys);

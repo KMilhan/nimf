@@ -18,6 +18,7 @@
  */
 
 #include "nimfx-settings-helpers.h"
+#include "nimfx-settings-login.h"
 #include "nimfx-xkb-private.h"
 #include <errno.h>
 #include <glib/gstdio.h>
@@ -687,6 +688,217 @@ test_xkb_label (void)
   g_free (dir);
 }
 
+#define EXPORT_LINE "export $(/usr/lib/systemd/user-environment-generators/30-systemd-environment-d-generator)\n"
+
+static void
+write_file (const gchar *dir,
+            const gchar *name,
+            const gchar *contents)
+{
+  g_autofree gchar *path = g_build_filename (dir, name, NULL);
+  g_autofree gchar *parent = g_path_get_dirname (path);
+  GError           *error = NULL;
+
+  g_assert_cmpint (g_mkdir_with_parents (parent, 0700), ==, 0);
+  g_file_set_contents (path, contents, -1, &error);
+  g_assert_no_error (error);
+}
+
+static void
+assert_file (const gchar *dir,
+             const gchar *name,
+             const gchar *expected)
+{
+  g_autofree gchar *path = g_build_filename (dir, name, NULL);
+  g_autofree gchar *contents = NULL;
+
+  g_file_get_contents (path, &contents, NULL, NULL);
+  g_assert_cmpstr (contents, ==, expected);
+}
+
+/* expected is a path below root, or NULL if there must be no link. */
+static void
+assert_link (const gchar *root,
+             const gchar *dir,
+             const gchar *name,
+             const gchar *expected)
+{
+  g_autofree gchar *path = g_build_filename (dir, name, NULL);
+  g_autofree gchar *target = g_file_read_link (path, NULL);
+  g_autofree gchar *expected_path = expected ? g_strconcat (root, expected, NULL) : NULL;
+
+  g_assert_cmpstr (target, ==, expected_path);
+}
+
+/* The test runs with empty home and configuration directories. */
+static gchar *
+make_system_root (void)
+{
+  GError *error = NULL;
+  gchar  *root = g_dir_make_tmp ("nimfx-login-test-XXXXXX", &error);
+
+  g_assert_no_error (error);
+  g_assert_cmpint (g_mkdir_with_parents (g_get_home_dir (), 0700), ==, 0);
+  write_file (root, "etc/input.d/nimfx.conf", "GTK_IM_MODULE=nimfx\n");
+  return root;
+}
+
+static void
+test_login_common (void)
+{
+  g_autofree gchar *root = make_system_root ();
+  const gchar      *home = g_get_home_dir ();
+  const gchar      *config = g_get_user_config_dir ();
+
+  write_file (home, ".xprofile", "export FOO=1\n");
+  g_assert_false (nimfx_settings_login_is_selected (root));
+
+  /* The second call must not add the line again. */
+  g_assert_true (nimfx_settings_login_select (root));
+  g_assert_true (nimfx_settings_login_select (root));
+  g_assert_true (nimfx_settings_login_is_selected (root));
+  assert_link (root, config, "environment.d/50-input.conf", "/etc/input.d/nimfx.conf");
+  assert_file (home, ".xprofile", "export FOO=1\n" EXPORT_LINE);
+
+  /* Other systems do not read these files. */
+  assert_file (home, ".xim", NULL);
+  assert_link (root, config, "imsettings/xinputrc", NULL);
+
+  nimfx_settings_login_deselect (root);
+  g_assert_false (nimfx_settings_login_is_selected (root));
+  assert_link (root, config, "environment.d/50-input.conf", NULL);
+  assert_file (home, ".xprofile", "export FOO=1\n" EXPORT_LINE);
+
+  remove_tree (root);
+}
+
+static void
+test_login_replaces_nimf (void)
+{
+  g_autofree gchar *root = make_system_root ();
+  const gchar      *config = g_get_user_config_dir ();
+  g_autofree gchar *link = g_build_filename (config, "environment.d", "50-input.conf", NULL);
+  g_autofree gchar *nimf = g_strconcat (root, "/etc/input.d/nimf.conf", NULL);
+
+  /* The file of nimf can stay after nimf is removed. */
+  write_file (root, "etc/input.d/nimf.conf", "GTK_IM_MODULE=nimf\n");
+  write_file (g_get_home_dir (), ".xprofile", EXPORT_LINE);
+  write_file (config, "environment.d/other.conf", "FOO=1\n");
+  g_assert_cmpint (symlink (nimf, link), ==, 0);
+  g_assert_false (nimfx_settings_login_is_selected (root));
+
+  /* Turning the option off keeps what other programs selected. */
+  nimfx_settings_login_deselect (root);
+  assert_link (root, config, "environment.d/50-input.conf", "/etc/input.d/nimf.conf");
+
+  g_assert_true (nimfx_settings_login_select (root));
+  assert_link (root, config, "environment.d/50-input.conf", "/etc/input.d/nimfx.conf");
+  assert_file (config, "environment.d/other.conf", "FOO=1\n");
+
+  remove_tree (root);
+}
+
+static void
+test_login_fedora (void)
+{
+  g_autofree gchar *root = make_system_root ();
+  const gchar      *config = g_get_user_config_dir ();
+
+  /* Without its configuration for imsettings, Nimfx ignores imsettings. */
+  write_file (root, "etc/X11/xinit/xinitrc.d/50-xinput.sh", "");
+  g_assert_true (nimfx_settings_login_select (root));
+  g_assert_true (nimfx_settings_login_is_selected (root));
+
+  write_file (root, "etc/X11/xinit/xinput.d/nimfx.conf", "GTK_IM_MODULE=nimfx\n");
+  g_assert_false (nimfx_settings_login_is_selected (root));
+
+  write_file (config, "imsettings/xinputrc", "GTK_IM_MODULE=mine\n");
+  g_assert_true (nimfx_settings_login_select (root));
+  g_assert_true (nimfx_settings_login_is_selected (root));
+  assert_link (root, config, "imsettings/xinputrc", "/etc/X11/xinit/xinput.d/nimfx.conf");
+  assert_file (config, "imsettings/xinputrc.bak", "GTK_IM_MODULE=mine\n");
+
+  nimfx_settings_login_deselect (root);
+  assert_link (root, config, "imsettings/xinputrc", NULL);
+
+  /* An earlier backup stays. */
+  write_file (config, "imsettings/xinputrc", "GTK_IM_MODULE=other\n");
+  g_assert_true (nimfx_settings_login_select (root));
+  assert_file (config, "imsettings/xinputrc.bak", "GTK_IM_MODULE=mine\n");
+  assert_file (config, "imsettings/xinputrc.bak.1", "GTK_IM_MODULE=other\n");
+
+  remove_tree (root);
+}
+
+static void
+test_login_opensuse (void)
+{
+  g_autofree gchar *root = make_system_root ();
+  const gchar      *home = g_get_home_dir ();
+  g_autofree gchar *xim = g_build_filename (home, ".xim", NULL);
+
+  write_file (root, "usr/etc/X11/xinit/xinitrc.common", "");
+  g_assert_true (nimfx_settings_login_select (root));
+  g_assert_true (nimfx_settings_login_is_selected (root));
+  assert_file (home, ".xim", EXPORT_LINE);
+
+  /* An empty .xim would still hide the input method of the system. */
+  nimfx_settings_login_deselect (root);
+  assert_file (home, ".xim", NULL);
+
+  write_file (home, ".xim", "export FOO=1\n");
+  g_assert_true (nimfx_settings_login_select (root));
+  assert_file (home, ".xim", "export FOO=1\n" EXPORT_LINE);
+  nimfx_settings_login_deselect (root);
+  assert_file (home, ".xim", "export FOO=1\n");
+
+  /* A dotfile manager keeps the file itself somewhere else. */
+  g_assert_cmpint (g_unlink (xim), ==, 0);
+  g_assert_cmpint (symlink ("dotfiles/xim", xim), ==, 0);
+  write_file (home, "dotfiles/xim", "export FOO=1\n");
+  g_assert_true (nimfx_settings_login_select (root));
+  nimfx_settings_login_deselect (root);
+  g_assert_true (g_file_test (xim, G_FILE_TEST_IS_SYMLINK));
+  assert_file (home, "dotfiles/xim", "export FOO=1\n");
+
+  write_file (home, "dotfiles/xim", "");
+  g_assert_true (nimfx_settings_login_select (root));
+  nimfx_settings_login_deselect (root);
+  assert_file (home, "dotfiles/xim", "");
+  assert_file (home, ".xim", NULL);
+
+  remove_tree (root);
+}
+
+/* .xprofile is a directory here, because root can write to a read-only file. */
+static void
+test_login_failure (void)
+{
+  g_autofree gchar *root = make_system_root ();
+  const gchar      *config = g_get_user_config_dir ();
+
+  write_file (g_get_home_dir (), ".xprofile/file", "");
+  write_file (config, "environment.d/50-input.conf", "GTK_IM_MODULE=mine\n");
+  g_assert_false (nimfx_settings_login_select (root));
+  nimfx_settings_login_deselect (root);
+  assert_file (config, "environment.d/50-input.conf", "GTK_IM_MODULE=mine\n");
+
+  remove_tree (root);
+}
+
+static void
+test_login_not_installed (void)
+{
+  g_autofree gchar *root = make_system_root ();
+  g_autofree gchar *conf = g_build_filename (root, "etc", "input.d", "nimfx.conf", NULL);
+
+  g_assert_cmpint (g_unlink (conf), ==, 0);
+  g_assert_false (nimfx_settings_login_select (root));
+  assert_link (root, g_get_user_config_dir (), "environment.d/50-input.conf", NULL);
+
+  remove_tree (root);
+}
+
 int
 main (int argc, char **argv)
 {
@@ -695,7 +907,7 @@ main (int argc, char **argv)
   if (argc == 3 && g_strcmp0 (argv[1], "--child") == 0)
     return run_gsettings_child_mode (argv[2]);
 
-  g_test_init (&argc, &argv, NULL);
+  g_test_init (&argc, &argv, G_TEST_OPTION_ISOLATE_DIRS, NULL);
 
   g_test_add_func ("/nimfx-settings/active-engines-strv", test_active_engines_strv);
   g_test_add_func ("/nimfx-settings/set-engine-active-sync", test_set_engine_active_sync);
@@ -705,6 +917,12 @@ main (int argc, char **argv)
   g_test_add_func ("/nimfx-settings/wrapper", test_wrapper);
   g_test_add_func ("/nimfx-settings/xkb-join-options", test_xkb_join_options);
   g_test_add_func ("/nimfx-settings/xkb-label", test_xkb_label);
+  g_test_add_func ("/nimfx-settings/login/common", test_login_common);
+  g_test_add_func ("/nimfx-settings/login/replaces-nimf", test_login_replaces_nimf);
+  g_test_add_func ("/nimfx-settings/login/fedora", test_login_fedora);
+  g_test_add_func ("/nimfx-settings/login/opensuse", test_login_opensuse);
+  g_test_add_func ("/nimfx-settings/login/failure", test_login_failure);
+  g_test_add_func ("/nimfx-settings/login/not-installed", test_login_not_installed);
 
   return g_test_run ();
 }
