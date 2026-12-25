@@ -18,7 +18,7 @@ This project is based on the work of the [HamoniKR Team](https://hamonikr.org), 
 - An IBus engine reaches apps that accept input only through GNOME, such as JetBrains IDEs in Wayland mode.
 - Mozc replaces Anthy as the Japanese engine.
 - The tray icon uses StatusNotifierItem over D-Bus and no longer needs `libayatana-appindicator`.
-- The GTK2 and Qt5 input modules are gone.
+- The GTK2 input module is gone.
 
 ## What it supports
 
@@ -28,7 +28,7 @@ This project is based on the work of the [HamoniKR Team](https://hamonikr.org), 
 | Japanese | Mozc | `Ctrl+Alt+J` switches to it. Needs `mozc_emacs_helper`. The deb and rpm packages install it. On Arch, install `emacs-mozc` from the AUR. |
 | Chinese | `librime` | Traditional and simplified |
 
-Nimfx works on X11 and Wayland. It has input modules for GTK3, GTK4 and Qt6, an IBus engine, and an XIM server for other X11 programs.
+Nimfx works on X11 and Wayland. It has input modules for GTK3, GTK4, Qt5 and Qt6, an IBus engine, and an XIM server for other X11 programs.
 
 The old m17n engine is not built by default and is not tested.
 
@@ -50,7 +50,7 @@ Then log out and log in again. The `Hangul` key switches between English and Kor
 [INSTALL.md](INSTALL.md) has the steps for every distribution and desktop:
 
 - Packages for [Ubuntu and Debian](INSTALL.md#ubuntu-and-debian), [Fedora](INSTALL.md#fedora), [openSUSE](INSTALL.md#opensuse-leap-161), [Arch Linux](INSTALL.md#arch-linux) and [other distributions](INSTALL.md#other-distributions)
-- Setup for [GNOME](INSTALL.md#gnome-on-wayland), [KDE](INSTALL.md#kde-plasma-6-on-wayland) and [sway](INSTALL.md#sway)
+- Setup for [GNOME](INSTALL.md#gnome-on-wayland), [KDE](INSTALL.md#kde-plasma-on-wayland), [Cinnamon](INSTALL.md#cinnamon-on-wayland) and [sway, labwc, Hyprland and Wayfire](INSTALL.md#sway-labwc-hyprland-and-wayfire)
 - Moving from [Fcitx5](INSTALL.md#moving-from-fcitx5), [IBus](INSTALL.md#moving-from-ibus) or [Nimf](INSTALL.md#moving-from-nimf)
 
 The `install` script downloads a release, so it will not work until the first release is out. The packages on the HamoniKR release page contain HamoniKR's Nimf, without the changes above.

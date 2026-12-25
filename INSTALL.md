@@ -143,9 +143,10 @@ Use the first table for your distribution. Then use the second table for your de
 | Desktop | Extra step |
 |---|---|
 | GNOME on Wayland | Make Nimfx the only input source. |
-| KDE Plasma 6 on Wayland | Create the KWin entry and select it. |
-| sway | Add `exec nimfx` to the sway config. |
-| Other desktops, such as XFCE and Cinnamon | No extra step. |
+| KDE Plasma on Wayland | Create the KWin entry and select it. |
+| Cinnamon on Wayland | Make Nimfx the only input source. |
+| sway, labwc, Hyprland and Wayfire | Start Nimfx from the config file of the compositor. |
+| Other desktops, such as XFCE, MATE, LXQt, Budgie, COSMIC and niri | No extra step. |
 
 ### Environment variables
 
@@ -160,6 +161,27 @@ Do only the row for your distribution.
 | Fedora, openSUSE, Arch and others | Turn on the switch described below. |
 
 The switch is the on/off control in the settings window. Run `nimfx-settings` and turn on **Setup environment variables** on the first page. The program creates `~/.config/environment.d/50-input.conf` for Wayland sessions. It also adds a line to `~/.xprofile` for X11 sessions.
+
+Some logins do not use these two files. If you use one of the sessions below, do its step too.
+
+#### X11 sessions on Fedora
+
+Fedora has a tool named `imsettings` that sets the variables in X11 sessions. It ignores `~/.xprofile`. It selects Nimfx by itself only if your system language is one that needs an input method, such as Korean. The commands below select Nimfx in every language:
+
+```bash
+mkdir -p ~/.config/imsettings
+ln -sf /etc/X11/xinit/xinput.d/nimfx.conf ~/.config/imsettings/xinputrc
+```
+
+#### X11 sessions on openSUSE
+
+SDDM reads `~/.xprofile`. The login script that LightDM uses does not, but it reads `~/.profile`. Add the line there:
+
+```bash
+cat >> ~/.profile <<'END'
+export $(/usr/lib/systemd/user-environment-generators/30-systemd-environment-d-generator)
+END
+```
 
 ### Start at login
 
@@ -184,7 +206,17 @@ You can do the same in **Settings → Keyboard → Input Sources**. Add **Other 
 
 Keep the `ibus` package installed. GNOME needs it to pass the input on.
 
-### KDE Plasma 6 on Wayland
+### Cinnamon on Wayland
+
+Cinnamon passes input to IBus in the same way as GNOME. Without this step, only the programs that read the variables use Nimfx. Make Nimfx the only input source:
+
+```bash
+gsettings set org.cinnamon.desktop.input-sources sources "[('ibus', 'nimfx')]"
+```
+
+Keep the `ibus` package installed here too. The X11 session of Cinnamon does not need this step.
+
+### KDE Plasma on Wayland
 
 KDE also has programs that ignore the variables. KWin, the window manager of KDE, passes their input to one input method. KWin starts that input method itself. The package does not register Nimfx for this yet. The commands below create a desktop entry that starts Nimfx. They then tell KWin to use that entry:
 
@@ -199,21 +231,44 @@ Icon=nimfx-logo
 NoDisplay=true
 X-KDE-Wayland-VirtualKeyboard=true
 END
-kwriteconfig6 --file kwinrc --group Wayland --key InputMethod \
+kwriteconfig=$(command -v kwriteconfig6 || command -v kwriteconfig5)
+"$kwriteconfig" --file kwinrc --group Wayland --key InputMethod \
     "$HOME/.local/share/applications/nimfx-kwin.desktop"
 ```
 
 To undo this, choose **None** on the **Virtual Keyboard** page of the KDE System Settings.
 
-### sway
+### sway, labwc, Hyprland and Wayfire
 
-Add this line to `~/.config/sway/config`:
+These compositors do not read `~/.config/autostart` themselves. Start Nimfx from their own config file:
 
+| Compositor | File | What to add |
+|---|---|---|
+| sway | `~/.config/sway/config` | `exec nimfx` |
+| labwc | `~/.config/labwc/autostart` | `nimfx &` |
+| Hyprland | `~/.config/hypr/hyprland.lua` | The Lua lines below |
+| Wayfire | `~/.config/wayfire.ini` | The section below, and `input-method-v1` in the `plugins` list |
+
+For Hyprland:
+
+```lua
+hl.on("hyprland.start", function ()
+    hl.exec_cmd("nimfx")
+end)
 ```
-exec nimfx
+
+Older versions of Hyprland use `hyprland.conf`. Add `exec-once = nimfx` there.
+
+For Wayfire:
+
+```ini
+[autostart]
+nimfx = nimfx
 ```
 
-sway passes input to Nimfx directly, so Wayland programs work without the variables. X11 programs still need them. If sway does not get them from `environment.d`, export them in the script or shell profile that starts sway.
+The `input-method-v1` plugin lets Wayfire pass input to Nimfx. It is off by default. The `enable_input_method_v2` option of Wayfire did not work in our test.
+
+These compositors pass input to Nimfx directly, so most Wayland programs work without the variables. X11 programs and Qt 5 programs still need them. [Step 3](#3-log-in-again-and-check) shows how to check them.
 
 ### Tray icon
 
@@ -231,7 +286,9 @@ env | grep -E 'IM_MODULE|XMODIFIERS'
 
 `GTK_IM_MODULE` and `QT_IM_MODULE` must be `nimfx`. `XMODIFIERS` must be `@im=nimfx`. If one of these three contains `fcitx` or `ibus`, an old setting is still active. [Finding old settings](#finding-old-settings) shows how to find it.
 
-Two results look wrong but are normal. GNOME sets `QT_IM_MODULES=wayland;ibus` itself. That line uses the plural name `QT_IM_MODULES`, not `QT_IM_MODULE`. Do not treat it as an old setting. In sway, the variables can be empty, because sway passes input to Nimfx directly.
+Two results look wrong but are normal. GNOME sets `QT_IM_MODULES=wayland;ibus` itself. That line uses the plural name `QT_IM_MODULES`, not `QT_IM_MODULE`. Do not treat it as an old setting. In sway, labwc and similar Wayland sessions, the variables can be empty. Most Wayland programs work without them.
+
+X11 programs and Qt 5 programs need the variables. If they are empty, add the `export` line from [X11 sessions on openSUSE](#x11-sessions-on-opensuse) to `~/.profile`. This works on other distributions too. If you use bash and have a `~/.bash_profile`, add the line to that file, because bash then ignores `~/.profile`.
 
 If a key in the table below does nothing, check the variables again. Then use [Finding old settings](#finding-old-settings).
 
@@ -422,4 +479,5 @@ Files in `~/.config/environment.d` are read in alphabetical order. The last file
 ## What is not tested
 
 - Snap and Flatpak programs. They do not see the input modules that Nimfx installs on the system.
+- The steps for Cinnamon, labwc, Hyprland and Wayfire. The regression tests do not cover them. They worked when we tried them on Arch Linux in December 2026.
 - arm64 packages. The table above lists arm64 targets, but the [regression tests](tests/regression/README.md) cover x86_64 only.

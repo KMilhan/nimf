@@ -143,9 +143,10 @@ sudo zypper install rime-schema-default
 | 데스크톱 | 추가 단계 |
 |---|---|
 | GNOME Wayland | 입력 소스를 Nimfx 하나로 지정합니다. |
-| KDE Plasma 6 Wayland | KWin 항목을 만들고 선택합니다. |
-| sway | sway 설정에 `exec nimfx`를 추가합니다. |
-| XFCE, Cinnamon 같은 다른 데스크톱 | 추가 단계가 없습니다. |
+| KDE Plasma Wayland | KWin 항목을 만들고 선택합니다. |
+| Cinnamon Wayland | 입력 소스를 Nimfx 하나로 지정합니다. |
+| sway, labwc, Hyprland, Wayfire | 컴포지터 설정 파일에서 Nimfx를 시작합니다. |
+| XFCE, MATE, LXQt, Budgie, COSMIC, niri 같은 다른 데스크톱 | 추가 단계가 없습니다. |
 
 ### 환경 변수
 
@@ -160,6 +161,27 @@ GTK, Qt, X11 프로그램은 `GTK_IM_MODULE`, `QT_IM_MODULE`, `XMODIFIERS`를 �
 | Fedora, openSUSE, Arch, 그 밖의 배포판 | 아래에서 설명하는 스위치를 켭니다. |
 
 스위치는 설정 창에서 켜고 끄는 항목입니다. `nimfx-settings`를 실행하고 첫 화면에서 **환경 변수 설정**을 켭니다. 프로그램이 Wayland 세션용으로 `~/.config/environment.d/50-input.conf`를 만듭니다. X11 세션용으로는 `~/.xprofile`에 한 줄을 추가합니다.
+
+이 두 파일을 쓰지 않는 로그인 방식도 있습니다. 아래 세션을 쓴다면 해당 단계도 실행합니다.
+
+#### Fedora의 X11 세션
+
+Fedora에는 X11 세션의 변수를 정하는 `imsettings`라는 도구가 있습니다. 이 도구는 `~/.xprofile`을 무시합니다. 시스템 언어가 한국어처럼 입력기가 필요한 언어일 때만 Nimfx를 알아서 선택합니다. 아래 명령은 어느 언어에서나 Nimfx를 선택합니다.
+
+```bash
+mkdir -p ~/.config/imsettings
+ln -sf /etc/X11/xinit/xinput.d/nimfx.conf ~/.config/imsettings/xinputrc
+```
+
+#### openSUSE의 X11 세션
+
+SDDM은 `~/.xprofile`을 읽습니다. LightDM이 쓰는 로그인 스크립트는 이 파일을 읽지 않지만 `~/.profile`은 읽습니다. 그 파일에 같은 줄을 추가합니다.
+
+```bash
+cat >> ~/.profile <<'END'
+export $(/usr/lib/systemd/user-environment-generators/30-systemd-environment-d-generator)
+END
+```
 
 ### 자동 시작
 
@@ -184,7 +206,17 @@ gsettings set org.gnome.desktop.input-sources sources "[('ibus', 'nimfx')]"
 
 `ibus` 패키지는 지우지 마세요. GNOME이 입력을 넘길 때 필요합니다.
 
-### KDE Plasma 6 Wayland
+### Cinnamon Wayland
+
+Cinnamon도 GNOME처럼 입력을 IBus로 넘깁니다. 이 단계를 건너뛰면 환경 변수를 읽는 프로그램에서만 Nimfx를 쓸 수 있습니다. 입력 소스를 Nimfx 하나로 지정합니다.
+
+```bash
+gsettings set org.cinnamon.desktop.input-sources sources "[('ibus', 'nimfx')]"
+```
+
+여기에서도 `ibus` 패키지는 지우지 마세요. Cinnamon의 X11 세션에는 이 단계가 필요 없습니다.
+
+### KDE Plasma Wayland
 
 KDE에도 환경 변수를 쓰지 않는 프로그램이 있습니다. KDE의 창 관리자인 KWin은 이런 프로그램의 입력을 입력기 하나에만 전달합니다. KWin이 그 입력기를 직접 실행합니다. 아직 패키지가 Nimfx를 여기에 등록하지 않았습니다. 아래 명령은 Nimfx를 시작하는 데스크톱 항목을 만듭니다. 그다음 KWin이 그 항목을 쓰도록 지정합니다.
 
@@ -199,21 +231,44 @@ Icon=nimfx-logo
 NoDisplay=true
 X-KDE-Wayland-VirtualKeyboard=true
 END
-kwriteconfig6 --file kwinrc --group Wayland --key InputMethod \
+kwriteconfig=$(command -v kwriteconfig6 || command -v kwriteconfig5)
+"$kwriteconfig" --file kwinrc --group Wayland --key InputMethod \
     "$HOME/.local/share/applications/nimfx-kwin.desktop"
 ```
 
 되돌리려면 KDE 시스템 설정의 **가상 키보드** 화면에서 **없음**을 선택합니다.
 
-### sway
+### sway, labwc, Hyprland, Wayfire
 
-`~/.config/sway/config`에 다음 줄을 추가합니다.
+이 컴포지터들은 `~/.config/autostart`를 스스로 읽지 않습니다. 각자의 설정 파일에서 Nimfx를 시작합니다.
 
+| 컴포지터 | 파일 | 추가할 내용 |
+|---|---|---|
+| sway | `~/.config/sway/config` | `exec nimfx` |
+| labwc | `~/.config/labwc/autostart` | `nimfx &` |
+| Hyprland | `~/.config/hypr/hyprland.lua` | 아래 Lua 코드 |
+| Wayfire | `~/.config/wayfire.ini` | 아래 섹션, 그리고 `plugins` 목록에 `input-method-v1` |
+
+Hyprland:
+
+```lua
+hl.on("hyprland.start", function ()
+    hl.exec_cmd("nimfx")
+end)
 ```
-exec nimfx
+
+Hyprland 예전 버전은 `hyprland.conf`를 씁니다. 그 파일에는 `exec-once = nimfx`를 추가합니다.
+
+Wayfire:
+
+```ini
+[autostart]
+nimfx = nimfx
 ```
 
-sway는 입력을 Nimfx에 직접 전달하므로 Wayland 프로그램은 환경 변수 없이도 동작합니다. X11 프로그램에는 변수가 필요합니다. sway가 `environment.d`의 값을 받지 못한다면 sway를 시작하는 스크립트나 셸 프로필에서 `export`합니다.
+`input-method-v1` 플러그인이 있어야 Wayfire가 입력을 Nimfx에 전달합니다. 이 플러그인은 기본으로 꺼져 있습니다. Wayfire의 `enable_input_method_v2` 옵션은 시험해 보니 동작하지 않았습니다.
+
+이 컴포지터들은 입력을 Nimfx에 직접 전달하므로 Wayland 프로그램 대부분은 환경 변수 없이도 동작합니다. X11 프로그램과 Qt 5 프로그램에는 변수가 필요합니다. 확인하는 방법은 [3단계](#3-다시-로그인해서-확인)에 있습니다.
 
 ### 트레이 아이콘
 
@@ -231,7 +286,9 @@ env | grep -E 'IM_MODULE|XMODIFIERS'
 
 `GTK_IM_MODULE`과 `QT_IM_MODULE`은 `nimfx`여야 합니다. `XMODIFIERS`는 `@im=nimfx`여야 합니다. 이 세 값 중 하나에 `fcitx`나 `ibus`가 있으면 예전 설정이 아직 적용되고 있는 것입니다. [예전 설정 찾기](#예전-설정-찾기)에서 찾는 방법을 설명합니다.
 
-다음 두 가지는 정상입니다. GNOME은 `QT_IM_MODULES=wayland;ibus`를 직접 설정합니다. 이름이 복수인 `QT_IM_MODULES`이지, `QT_IM_MODULE`이 아닙니다. 예전 설정이 아닙니다. sway에서는 변수가 비어 있을 수 있습니다. sway는 입력을 Nimfx에 직접 전달합니다.
+다음 두 가지는 정상입니다. GNOME은 `QT_IM_MODULES=wayland;ibus`를 직접 설정합니다. 이름이 복수인 `QT_IM_MODULES`이지, `QT_IM_MODULE`이 아닙니다. 예전 설정이 아닙니다. sway, labwc와 비슷한 Wayland 세션에서는 변수가 비어 있을 수 있습니다. Wayland 프로그램 대부분은 변수 없이도 동작합니다.
+
+X11 프로그램과 Qt 5 프로그램에는 변수가 필요합니다. 비어 있다면 [openSUSE의 X11 세션](#opensuse의-x11-세션)에 있는 `export` 줄을 `~/.profile`에 추가합니다. 다른 배포판에서도 쓸 수 있는 방법입니다. bash를 쓰고 `~/.bash_profile`이 있다면 그 파일에 추가합니다. 그 파일이 있으면 bash가 `~/.profile`을 읽지 않습니다.
 
 아래 표의 키를 눌러도 아무 일도 일어나지 않으면 변수를 다시 확인합니다. 그다음 [예전 설정 찾기](#예전-설정-찾기)를 봅니다.
 
@@ -422,4 +479,5 @@ Ubuntu와 Debian의 `im-config`는 직접 작성한 `~/.xinputrc`를 바꾸지 �
 ## 테스트하지 않은 것
 
 - Snap과 Flatpak 프로그램. 시스템에 설치된 Nimfx 입력 모듈을 볼 수 없습니다.
+- Cinnamon, labwc, Hyprland, Wayfire 설정 단계. 회귀 테스트가 다루지 않습니다. 2026년 12월에 Arch Linux에서 직접 해 봤을 때는 동작했습니다.
 - arm64 패키지. 위 표에는 arm64 대상이 있지만, [회귀 테스트](tests/regression/README.md)는 x86_64만 다룹니다.

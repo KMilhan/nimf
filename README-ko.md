@@ -20,7 +20,7 @@ Nimfx는 리눅스에서 한국어, 일본어, 중국어를 입력하는 입력�
 - Wayland 모드의 JetBrains IDE처럼 GNOME을 통해서만 입력을 받는 앱을 위해 IBus 엔진을 추가했습니다.
 - 일본어 엔진을 Anthy에서 Mozc로 바꿨습니다.
 - 트레이 아이콘이 D-Bus의 StatusNotifierItem을 직접 사용하므로 `libayatana-appindicator`가 필요 없습니다.
-- GTK2와 Qt5 입력 모듈을 제거했습니다.
+- GTK2 입력 모듈을 제거했습니다.
 
 ## 지원 범위
 
@@ -30,7 +30,7 @@ Nimfx는 리눅스에서 한국어, 일본어, 중국어를 입력하는 입력�
 | 일본어 | Mozc | `Ctrl+Alt+J`로 전환합니다. `mozc_emacs_helper`가 필요합니다. deb와 rpm 패키지는 함께 설치합니다. Arch에서는 AUR의 `emacs-mozc`를 설치하세요. |
 | 중국어 | `librime` | 번체, 간체 |
 
-X11과 Wayland에서 동작합니다. GTK3, GTK4, Qt6용 입력 모듈과 IBus 엔진이 있고, 그 밖의 X11 프로그램은 XIM 서버로 지원합니다.
+X11과 Wayland에서 동작합니다. GTK3, GTK4, Qt5, Qt6용 입력 모듈과 IBus 엔진이 있고, 그 밖의 X11 프로그램은 XIM 서버로 지원합니다.
 
 예전 m17n 엔진은 기본 빌드에서 빠져 있으며 테스트하지 않습니다.
 
@@ -52,7 +52,7 @@ im-config -n nimfx
 배포판과 데스크톱별 방법은 [INSTALL-ko.md](INSTALL-ko.md)에 있습니다.
 
 - 패키지 설치: [Ubuntu, Debian](INSTALL-ko.md#ubuntu-debian), [Fedora](INSTALL-ko.md#fedora), [openSUSE](INSTALL-ko.md#opensuse-leap-161), [Arch Linux](INSTALL-ko.md#arch-linux), [그 밖의 배포판](INSTALL-ko.md#그-밖의-배포판)
-- 데스크톱 설정: [GNOME](INSTALL-ko.md#gnome-wayland), [KDE](INSTALL-ko.md#kde-plasma-6-wayland), [sway](INSTALL-ko.md#sway)
+- 데스크톱 설정: [GNOME](INSTALL-ko.md#gnome-wayland), [KDE](INSTALL-ko.md#kde-plasma-wayland), [Cinnamon](INSTALL-ko.md#cinnamon-wayland), [sway, labwc, Hyprland, Wayfire](INSTALL-ko.md#sway-labwc-hyprland-wayfire)
 - 다른 입력기에서 옮기기: [Fcitx5](INSTALL-ko.md#fcitx5에서-옮기기), [IBus](INSTALL-ko.md#ibus에서-옮기기), [Nimf](INSTALL-ko.md#nimf에서-옮기기)
 
 `install` 스크립트는 릴리스를 내려받으므로 첫 릴리스가 나오기 전에는 동작하지 않습니다. 하모니카 릴리스 페이지의 패키지는 위 변경사항이 없는 하모니카의 Nimf입니다.
