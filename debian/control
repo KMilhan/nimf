@@ -12,6 +12,8 @@ Build-Depends: debhelper-compat (= 13),
                libgtk-4-dev (>= 4.6),
                libgtk-4-bin,
                libibus-1.0-dev,
+               qtbase5-dev,
+               qtbase5-private-dev,
                qt6-base-dev,
                qt6-base-private-dev,
                qt6-tools-dev,
@@ -68,7 +70,7 @@ Description: Modern Input Method Framework
  .
  Features:
   * Lightweight and fast input method framework
-  * Supports GTK3, GTK4, Qt6, IBus
+  * Supports GTK3, GTK4, Qt5, Qt6, IBus
   * Korean input (libhangul)
   * Japanese input (mozc)
   * Chinese input (rime)

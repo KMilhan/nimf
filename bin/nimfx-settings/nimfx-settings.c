@@ -1564,6 +1564,7 @@ nimfx_settings_build_clients_page (void)
 
   struct { const gchar *schema; const gchar *title; } sections[] = {
     { "org.nimfx.clients.gtk", _("GTK+") },
+    { "org.nimfx.clients.qt5", _("Qt5") },
     { "org.nimfx.clients.qt6", _("Qt6") },
   };
 

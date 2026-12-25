@@ -1,6 +1,6 @@
 /* -*- Mode: C++; indent-tabs-mode: nil; c-basic-offset: 2; tab-width: 2 -*- */
 /*
- * test-qt6-text.cpp
+ * test-qt-text.cpp
  * This file is part of Nimfx.
  *
  * Nimfx is free software: you can redistribute it and/or modify it

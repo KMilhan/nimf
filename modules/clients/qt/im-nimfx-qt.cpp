@@ -1,6 +1,6 @@
 /* -*- Mode: C++; indent-tabs-mode: nil; c-basic-offset: 2; tab-width: 2 -*- */
 /*
- * im-nimfx-qt6.cpp
+ * im-nimfx-qt.cpp
  * This file is part of Nimfx.
  *
  * Copyright (C) 2015-2019 Hodong Kim <hodong@nimfsoft.art>
@@ -32,14 +32,6 @@
 #include "nimfx-im.h"
 #include "nimfx-qt-text.h"
 #include <gio/gio.h>
-
-// Qt6 compatibility includes
-#include <QtCore/qglobal.h>
-
-// Ensure compatibility with Qt6.9+
-#if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
-#include <QtCore/qobjectdefs.h>
-#endif
 
 #ifdef USE_DLFCN
 
@@ -263,7 +255,8 @@ release_nimfx_apis ()
 
 #endif
 
-static const char *NIMFX_QT6_SCHEMA_ID = "org.nimfx.clients.qt6";
+// Qt5 and Qt6 programs have separate settings.
+#define NIMFX_QT_SCHEMA_ID "org.nimfx.clients.qt" QT_STRINGIFY (QT_VERSION_MAJOR)
 
 class NimfxEventHandler : public QObject
 {
@@ -704,7 +697,7 @@ NimfxInputContext::NimfxInputContext ()
 
   GSettingsSchemaSource *source = g_settings_schema_source_get_default ();
   GSettingsSchema       *schema = source
-      ? g_settings_schema_source_lookup (source, NIMFX_QT6_SCHEMA_ID, TRUE)
+      ? g_settings_schema_source_lookup (source, NIMFX_QT_SCHEMA_ID, TRUE)
       : NULL;
 
   if (schema)
@@ -714,7 +707,7 @@ NimfxInputContext::NimfxInputContext ()
   }
   else
   {
-    qWarning ("org.nimfx.clients.qt6 schema is not found.");
+    qWarning (NIMFX_QT_SCHEMA_ID " schema is not found.");
   }
 
   if (m_settings)
@@ -757,7 +750,7 @@ NimfxInputContext::NimfxInputContext ()
 
   GSettingsSchemaSource *source = gio_api->settings_schema_source_get_default ();
   GSettingsSchema       *schema = source
-      ? gio_api->settings_schema_source_lookup (source, NIMFX_QT6_SCHEMA_ID, TRUE)
+      ? gio_api->settings_schema_source_lookup (source, NIMFX_QT_SCHEMA_ID, TRUE)
       : NULL;
 
   if (schema)
@@ -767,7 +760,7 @@ NimfxInputContext::NimfxInputContext ()
   }
   else
   {
-    qWarning ("org.nimfx.clients.qt6 schema is not found.");
+    qWarning (NIMFX_QT_SCHEMA_ID " schema is not found.");
   }
 
   if (m_settings)
@@ -1107,13 +1100,7 @@ NimfxInputContext::setFocusObject (QObject *object)
 class NimfxInputContextPlugin : public QPlatformInputContextPlugin
 {
   Q_OBJECT
-#if QT_VERSION >= QT_VERSION_CHECK(6, 9, 0)
   Q_PLUGIN_METADATA(IID QPlatformInputContextFactoryInterface_iid FILE "./nimfx.json")
-#else
-  Q_PLUGIN_METADATA(IID
-    QPlatformInputContextFactoryInterface_iid
-    FILE "./nimfx.json")
-#endif
 
 public:
   NimfxInputContextPlugin ()
@@ -1167,4 +1154,4 @@ private:
 #endif
 };
 
-#include "im-nimfx-qt6.moc"
+#include "im-nimfx-qt.moc"

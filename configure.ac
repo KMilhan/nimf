@@ -122,6 +122,43 @@ AS_IF([test "x$enable_nimfx_mozc" != "xno"],
 AM_CONDITIONAL([ENABLE_NIMFX_MOZC], [test "x$enable_nimfx_mozc" != "xno"])
 
 dnl ***************************************************************************
+dnl im-nimfx-qt5
+dnl ***************************************************************************
+
+AC_ARG_ENABLE([qt5],
+  [AS_HELP_STRING([--disable-qt5], [Disable Qt5 support (default: auto)])],
+  [enable_qt5=$enableval],
+  [enable_qt5=auto])
+
+has_qt5=no
+AS_IF([test "x$enable_qt5" != "xno"], [
+  PKG_CHECK_MODULES([IM_NIMFX_QT5_DEPS], [Qt5Core Qt5Gui Qt5Widgets], [
+    QT5_VERSION=`$PKG_CONFIG --modversion Qt5Core`
+    QT5_INCLUDE_DIR=`$PKG_CONFIG --variable=includedir Qt5Core`
+    QT5_CORE_PRIVATE_INCLUDE_PATH=$QT5_INCLUDE_DIR/QtCore/$QT5_VERSION
+    QT5_GUI_PRIVATE_INCLUDE_PATH=$QT5_INCLUDE_DIR/QtGui/$QT5_VERSION
+    AC_CHECK_FILE([$QT5_GUI_PRIVATE_INCLUDE_PATH/QtGui/qpa/qplatforminputcontextplugin_p.h],
+                  [has_qt5=yes])
+  ], [:])
+  AS_IF([test "x$enable_qt5" = "xyes" -a "x$has_qt5" = "xno"],
+        [AC_MSG_ERROR([Qt5 support requested, but the Qt 5 base development files or their private headers are not found])])
+])
+
+AM_CONDITIONAL([HAVE_QT5], [test "x$has_qt5" = "xyes"])
+AS_IF([test "x$has_qt5" = "xyes"], [
+  AC_PATH_PROGS([QT5_MOC], [moc-qt5 moc], [no],
+                [`$PKG_CONFIG --variable=host_bins Qt5Core`])
+  AS_IF([test "x$QT5_MOC" = "xno"], [AC_MSG_ERROR([moc for Qt 5 not found])])
+
+  dnl Distributions call the directory qt5 or qt, for headers and for plugins.
+  QT5_IM_MODULE_DIR=`$PKG_CONFIG --variable=libdir Qt5Core`/`basename "$QT5_INCLUDE_DIR"`/plugins/platforminputcontexts
+
+  AC_SUBST([QT5_CORE_PRIVATE_INCLUDE_PATH])
+  AC_SUBST([QT5_GUI_PRIVATE_INCLUDE_PATH])
+  AC_SUBST([QT5_IM_MODULE_DIR])
+])
+
+dnl ***************************************************************************
 dnl im-nimfx-qt6
 dnl ***************************************************************************
 
@@ -161,8 +198,6 @@ AM_CONDITIONAL([HAVE_QT6], [test "x$has_qt6" = "xyes"])
 AS_IF([test "x$has_qt6" = "xyes"], [
   QT6_CORE_PRIVATE_INCLUDE_PATH=$QT6_INCLUDE_DIR/QtCore/$QT6_VERSION
   QT6_GUI_PRIVATE_INCLUDE_PATH=$QT6_INCLUDE_DIR/QtGui/$QT6_VERSION
-  QT6_CFLAGS=$IM_NIMFX_QT6_DEPS_CFLAGS
-  QT6_LIBS=$IM_NIMFX_QT6_DEPS_LIBS
 
   AC_CHECK_FILES(
      [$QT6_GUI_PRIVATE_INCLUDE_PATH/QtGui/qpa/qplatforminputcontext.h
@@ -171,8 +206,6 @@ AS_IF([test "x$has_qt6" = "xyes"], [
 
   AC_SUBST([QT6_CORE_PRIVATE_INCLUDE_PATH])
   AC_SUBST([QT6_GUI_PRIVATE_INCLUDE_PATH])
-  AC_SUBST([QT6_CFLAGS])
-  AC_SUBST([QT6_LIBS])
 
   AC_PATH_PROGS([QT6_MOC], [moc-qt6 moc], [no],
                 [$QT6_HOST_BINS:/usr/lib/qt6/libexec:/usr/libexec/qt6])
@@ -434,7 +467,7 @@ AC_CONFIG_FILES([
   modules/clients/Makefile
   modules/clients/ibus/Makefile
   modules/clients/gtk/Makefile
-  modules/clients/qt6/Makefile
+  modules/clients/qt/Makefile
   modules/engines/Makefile
   modules/engines/nimfx-libhangul/Makefile
   modules/engines/nimfx-m17n/Makefile

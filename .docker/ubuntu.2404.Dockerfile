@@ -27,6 +27,8 @@ RUN apt-get install --no-install-recommends -y \
         libgtk-4-dev \
         libgtk-4-bin \
         libibus-1.0-dev \
+        qtbase5-dev \
+        qtbase5-private-dev \
         qt6-base-dev \
         qt6-base-private-dev \
         qt6-tools-dev \

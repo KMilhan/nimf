@@ -9,6 +9,7 @@ RUN pacman -Syu --noconfirm \
     gettext \
     gtk3 \
     gtk4 \
+    qt5-base \
     qt6-base \
     libibus \
     librsvg \

@@ -1,5 +1,7 @@
 # detect os_id 
 %define os_id %(source /etc/os-release && echo $ID | tr - _)
+# Only Qt5 programs load the Qt5 module, and they bring Qt5 with them.
+%global __requires_exclude_from ^%{_libdir}/qt5/.*$
 
 Name:     nimfx
 Summary:  An input method framework
@@ -28,12 +30,16 @@ BuildRequires: libxkbregistry-devel >= 1.0.0
 BuildRequires: rsvg-convert
 BuildRequires: librsvg-devel
 BuildRequires: google-noto-sans-cjk-fonts
+BuildRequires: libqt5-qtbase-devel
+BuildRequires: libqt5-qtbase-private-headers-devel
 BuildRequires: qt6-base-devel
 BuildRequires: qt6-base-private-devel
 %else
 BuildRequires: expat-devel
 BuildRequires: libxkbcommon-devel >= 1.0.0
 BuildRequires: im-chooser
+BuildRequires: qt5-qtbase-devel
+BuildRequires: qt5-qtbase-private-devel
 BuildRequires: qt6-qtbase-devel
 BuildRequires: qt6-qtbase-private-devel
 BuildRequires: qt6-qttools-devel
@@ -99,7 +105,7 @@ NOCONFIGURE=1 ./autogen.sh
 %build
 ./configure --prefix=/usr --libdir=%{_libdir} --libexecdir=%{_libexecdir} \
   --with-imsettings-data --enable-gtk-doc --enable-gtk3 --enable-gtk4 \
-  --enable-qt6 --enable-ibus --disable-nimfx-m17n
+  --enable-qt5 --enable-qt6 --enable-ibus --disable-nimfx-m17n
 make %{?_smp_mflags}
 
 %install
@@ -171,6 +177,7 @@ done
 %{_libdir}/gtk-4.0/*
 %{_libdir}/libnimfx.so.*
 %{_libdir}/nimfx/*
+%{_libdir}/qt5/*
 %{_libdir}/qt6/*
 %{_datadir}/applications/*
 %{_datadir}/glib-2.0/*

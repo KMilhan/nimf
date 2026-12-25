@@ -12,6 +12,7 @@ sudo apt-get update
 sudo apt-get install build-essential devscripts debhelper autoconf automake libtool \
     gettext autopoint pkg-config gtk-doc-tools \
     libglib2.0-dev libgtk-3-dev libgtk-3-bin libgtk-4-dev libgtk-4-bin libibus-1.0-dev \
+    qtbase5-dev qtbase5-private-dev \
     qt6-base-dev qt6-base-private-dev qt6-tools-dev qt6-tools-dev-tools \
     librsvg2-bin fonts-noto-cjk libhangul-dev librime-dev \
     libxkbcommon-dev libxkbregistry-dev libx11-dev libxkbfile-dev \
@@ -47,6 +48,7 @@ sudo dnf install autoconf automake libtool pkgconf-pkg-config gcc gcc-c++ make \
     librsvg2-tools google-noto-cjk-fonts expat-devel im-chooser \
     libxkbcommon-devel libX11-devel libxkbfile-devel \
     wayland-devel wayland-protocols-devel \
+    qt5-qtbase-devel qt5-qtbase-private-devel \
     qt6-qtbase-devel qt6-qtbase-private-devel qt6-qttools-devel \
     rpm-build rpmdevtools
 
@@ -57,6 +59,7 @@ sudo zypper install -y rpm-build rpmdevtools autoconf automake libtool make \
     libexpat-devel libxkbcommon-devel libxkbregistry-devel libX11-devel \
     libxkbfile-devel wayland-devel wayland-protocols-devel \
     google-noto-sans-cjk-fonts librsvg-devel rsvg-convert \
+    libqt5-qtbase-devel libqt5-qtbase-private-headers-devel \
     qt6-base-devel qt6-base-private-devel
 ```
 
@@ -87,7 +90,7 @@ To build an Arch Linux package for Nimfx, follow these steps:
 
 ```bash
 sudo pacman -S --needed base-devel git glib2 glib2-devel gettext \
-    gtk3 gtk4 qt6-base libibus librsvg noto-fonts-cjk libhangul librime \
+    gtk3 gtk4 qt5-base qt6-base libibus librsvg noto-fonts-cjk libhangul librime \
     libxkbcommon libxkbfile wayland wayland-protocols gtk-doc
 ```
 
@@ -105,6 +108,7 @@ Open a terminal and run the steps below for your distribution.
 sudo apt-get install build-essential devscripts debhelper autoconf automake libtool \
     gettext autopoint pkg-config gtk-doc-tools \
     libglib2.0-dev libgtk-3-dev libgtk-3-bin libgtk-4-dev libgtk-4-bin libibus-1.0-dev \
+    qtbase5-dev qtbase5-private-dev \
     qt6-base-dev qt6-base-private-dev qt6-tools-dev qt6-tools-dev-tools \
     librsvg2-bin fonts-noto-cjk libhangul-dev librime-dev \
     libxkbcommon-dev libxkbregistry-dev libx11-dev libxkbfile-dev \
@@ -117,6 +121,7 @@ sudo dnf install autoconf automake libtool pkgconf-pkg-config gcc gcc-c++ make \
     librsvg2-tools google-noto-cjk-fonts expat-devel im-chooser \
     libxkbcommon-devel libX11-devel libxkbfile-devel \
     wayland-devel wayland-protocols-devel \
+    qt5-qtbase-devel qt5-qtbase-private-devel \
     qt6-qtbase-devel qt6-qtbase-private-devel qt6-qttools-devel
 
 # openSUSE Leap 16.1
@@ -125,7 +130,9 @@ sudo zypper install autoconf automake libtool make pkgconf-pkg-config \
     libhangul-devel librime-devel libexpat-devel \
     libxkbcommon-devel libxkbregistry-devel libX11-devel libxkbfile-devel \
     wayland-devel wayland-protocols-devel google-noto-sans-cjk-fonts \
-    librsvg-devel rsvg-convert qt6-base-devel qt6-base-private-devel
+    librsvg-devel rsvg-convert \
+    libqt5-qtbase-devel libqt5-qtbase-private-headers-devel \
+    qt6-base-devel qt6-base-private-devel
 ```
 
 ### Compile and Install:
@@ -156,6 +163,7 @@ Configure options:
 --disable-hardening      Disable hardening flags
 --disable-gtk3           Disable GTK3 client IM module (default: auto)
 --disable-gtk4           Disable GTK4 client IM module (default: enabled)
+--disable-qt5            Disable Qt5 client IM module (default: auto)
 --disable-qt6            Disable Qt6 client IM module (default: auto)
 --disable-ibus           Disable the IBus engine (default: auto)
 --disable-x11            Disable X11 support (Wayland-only build)

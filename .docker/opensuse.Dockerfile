@@ -26,6 +26,8 @@ RUN zypper --non-interactive install \
     wayland-protocols-devel \
     google-noto-sans-cjk-fonts \
     librsvg-devel \
+    libqt5-qtbase-devel \
+    libqt5-qtbase-private-headers-devel \
     qt6-base-devel \
     qt6-base-private-devel \
     rsvg-convert \

@@ -95,6 +95,7 @@ test-nimfx-system-keyboard
 test-gtk-preedit
 test-gtk4-im
 test-ibus-preedit
+test-qt5-text
 test-qt6-text
 test-wayland-ic
 test-xim-feedback

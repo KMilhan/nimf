@@ -13,7 +13,8 @@ modules/services/indicator/nimfx-indicator.c
 bin/nimfx-settings/org.nimfx.settings.gschema.xml
 libnimfx/org.nimfx.gschema.xml
 modules/clients/gtk/org.nimfx.clients.gtk.gschema.xml
-modules/clients/qt6/org.nimfx.clients.qt6.gschema.xml
+modules/clients/qt/org.nimfx.clients.qt5.gschema.xml
+modules/clients/qt/org.nimfx.clients.qt6.gschema.xml
 modules/engines/nimfx-libhangul/org.nimfx.engines.nimfx-libhangul.gschema.xml
 modules/engines/nimfx-m17n/org.nimfx.engines.nimfx-m17n.gschema.xml
 modules/engines/nimfx-m17n/org.nimfx.engines.nimfx-m17n-hi.gschema.xml

@@ -16,7 +16,7 @@ override_dh_autoreconf:
 	find . -name '.libs' -type d -prune -exec rm -rf {} +
 
 override_dh_auto_configure:
-	dh_auto_configure -- --prefix=/usr --with-im-config-data --enable-gtk-doc --enable-gtk3 --enable-gtk4 --enable-qt6 --enable-ibus --libdir=/usr/lib/$(DEB_HOST_MULTIARCH) $(if $(filter pkg.nimfx.m17n,$(DEB_BUILD_PROFILES)),--enable-nimfx-m17n,--disable-nimfx-m17n)
+	dh_auto_configure -- --prefix=/usr --with-im-config-data --enable-gtk-doc --enable-gtk3 --enable-gtk4 --enable-qt5 --enable-qt6 --enable-ibus --libdir=/usr/lib/$(DEB_HOST_MULTIARCH) $(if $(filter pkg.nimfx.m17n,$(DEB_BUILD_PROFILES)),--enable-nimfx-m17n,--disable-nimfx-m17n)
 
 override_dh_auto_install:
 	dh_auto_install
@@ -38,8 +38,9 @@ override_dh_clean:
 	rm -rf debian/tmp
 	
 override_dh_shlibdeps:
+	# Only Qt5 programs load the Qt5 module, and they bring Qt5 with them.
 	# Skip Qt ABI virtual packages that are Ubuntu-specific
-	dh_shlibdeps --dpkg-shlibdeps-params="--ignore-missing-info -xqt6-base-abi"
+	dh_shlibdeps -Xlibqt5im-nimfx.so --dpkg-shlibdeps-params="--ignore-missing-info -xqt6-base-abi"
 	# Make Qt dependencies flexible for different distributions
 	sed -i 's/libqt6gui6t64/libqt6gui6t64 | libqt6gui6/g' debian/nimfx.substvars || true
 	sed -i 's/libqt6widgets6t64/libqt6widgets6t64 | libqt6widgets6/g' debian/nimfx.substvars || true 

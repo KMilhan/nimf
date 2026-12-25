@@ -7,6 +7,7 @@ etc/xdg/autostart/nimfx-autostart.desktop
 usr/share/glib-2.0/schemas/org.nimfx.gschema.xml
 usr/share/glib-2.0/schemas/org.nimfx.settings.gschema.xml
 usr/share/glib-2.0/schemas/org.nimfx.clients.gtk.gschema.xml
+usr/share/glib-2.0/schemas/org.nimfx.clients.qt5.gschema.xml
 usr/share/glib-2.0/schemas/org.nimfx.clients.qt6.gschema.xml
 usr/share/glib-2.0/schemas/org.nimfx.engines.nimfx-system-keyboard.gschema.xml
 usr/share/glib-2.0/schemas/org.nimfx.engines.nimfx-libhangul.gschema.xml
@@ -31,6 +32,7 @@ usr/share/icons/hicolor/scalable/status/nimfx-rime-simplified.svg
 usr/share/icons/hicolor/scalable/status/nimfx-rime-traditional.svg
 usr/lib/*/gtk-3.0/*/immodules/im-nimfx-gtk3.so
 usr/lib/*/gtk-4.0/*/immodules/libim-nimfx-gtk4.so
+usr/lib/*/qt5/plugins/platforminputcontexts/*im-nimfx*.so
 usr/lib/*/qt6/plugins/platforminputcontexts/*im-nimfx*.so
 usr/libexec/nimfx-ibus
 usr/share/ibus/component/nimfx.xml

@@ -8,7 +8,7 @@ arch=('x86_64' 'aarch64')
 url="https://github.com/KMilhan/nimfx"
 license=('LGPL-3.0-or-later')
 makedepends=('base-devel' 'git' 'glib2' 'glib2-devel' 'gettext'
-             'gtk3' 'gtk4' 'qt6-base' 'libibus' 'librsvg'
+             'gtk3' 'gtk4' 'qt5-base' 'qt6-base' 'libibus' 'librsvg'
              'noto-fonts-cjk' 'libhangul' 'librime'
              'libxkbcommon' 'libxkbfile' 'wayland' 'wayland-protocols' 'gtk-doc')
 depends=('glib2' 'gtk3' 'gtk4' 'qt6-base' 'libibus'
@@ -27,7 +27,7 @@ md5sums=('SKIP')
 build() {
 	cd nimfx
 	./autogen.sh --prefix=/usr --libexecdir=/usr/lib/nimfx --enable-gtk-doc \
-		--enable-gtk3 --enable-gtk4 --enable-qt6 --enable-ibus --disable-nimfx-m17n
+		--enable-gtk3 --enable-gtk4 --enable-qt5 --enable-qt6 --enable-ibus --disable-nimfx-m17n
 	make -j $(nproc)
 }
 
