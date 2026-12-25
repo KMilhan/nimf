@@ -47,34 +47,36 @@ leave_old_settings() {
 setting() { gsettings get org.nimfx setup-environment-variables; }
 setting_is() { [[ $(setting) == "$1" ]]; }
 
-# Turns on "Setup environment variables" in the settings program. If it is on
-# already, turns it off first. The program reacts in the same way when gsettings
-# changes the setting and when the user clicks the switch.
+# Turns on "Setup environment variables" in the settings program. The program
+# reacts in the same way when gsettings changes the setting and when the user
+# clicks the switch.
 turn_on_variables() {
-    local link=$XDG_CONFIG_HOME/environment.d/50-input.conf shown=false opposite=true
-    # The program starts with a switch that shows whether the variables are set.
-    # Change the setting before, to see when the program has corrected it.
-    if [[ -e $link ]] && grep -q environment-d-generator "$HOME/.xprofile"; then
-        shown=true opposite=false
-    fi
-    gsettings set org.nimfx setup-environment-variables "$opposite"
+    local file
+    # The program starts with a switch that shows whether Nimfx is selected. No
+    # case has selected it yet, so the program corrects this value when it is ready.
+    gsettings set org.nimfx setup-environment-variables true
     nimfx-settings > "$results/settings.log" 2>&1 &
     pids+=("$!")
-    if wait_for 20 setting_is "$shown"; then
-        if [[ $shown == true ]]; then
-            gsettings set org.nimfx setup-environment-variables false
-            wait_for 5 test ! -L "$link" || fail 'the settings program keeps the old variables'
-        fi
+    if wait_for 20 setting_is false; then
         gsettings set org.nimfx setup-environment-variables true
-        wait_for 5 test -e "$link" || fail 'the settings program does not set the variables'
-        # It writes .xprofile after the link.
-        wait_for 5 grep -q environment-d-generator "$HOME/.xprofile" ||
-            fail 'the settings program does not write .xprofile'
+        for file in $(login_files); do
+            wait_for 5 grep -qE 'nimfx|environment-d-generator' "$HOME/$file" ||
+                fail "the settings program does not write $file"
+        done
     else
         fail 'the settings program does not start'
     fi
     kill "${pids[-1]}" 2> /dev/null
     wait_for 5 is_gone "${pids[-1]}"
+}
+
+# The files in the table of the guide that apply to this distribution
+login_files() {
+    printf '%s\n' .config/environment.d/50-input.conf .xprofile
+    case $ID in
+    fedora) echo .config/imsettings/xinputrc ;;
+    opensuse*) echo .xim ;;
+    esac
 }
 
 # Step 2 of the guide for this distribution
@@ -89,10 +91,6 @@ set_up_desktop() {
         ;;
     *)
         turn_on_variables
-        case $ID in
-        fedora) follow '.config/imsettings' ;;
-        opensuse*) follow '>> ~/.profile' ;;
-        esac
         (cd ../../.. && follow 'cp debian/nimfx-autostart.desktop')
         ;;
     esac
@@ -100,10 +98,12 @@ set_up_desktop() {
 
 # login_variables SESSION_TYPE: what a program sees after a login. In a Wayland
 # session, systemd reads environment.d before the login shell runs. In an X11
-# session, most display managers read .xprofile after it. LightDM on openSUSE
-# does not. The scripts that Debian and Fedora run for X11 come last. The script
-# on Fedora changes a setting. In the default backend, that would start a dconf
-# service that keeps the home directory of this case for the next one.
+# session, most display managers read .xprofile after it, and then the scripts of
+# Debian and Fedora run. SDDM and LightDM on openSUSE use a script of openSUSE
+# before the login shell, and do not read .xprofile.
+#
+# The script of Fedora changes a setting. In the default backend, that would start
+# a dconf service that keeps the home directory of this case for the next one.
 login_variables() {
     # shellcheck disable=SC2016
     env -i HOME="$HOME" USER=tester SHELL=/bin/bash PATH=/usr/bin:/bin LANG=C.UTF-8 \
@@ -112,20 +112,26 @@ login_variables() {
         XDG_SESSION_TYPE="$1" XDG_CURRENT_DESKTOP=KDE bash -c '
             set -a
             if [ -r /etc/environment ]; then . /etc/environment; fi
-            if [ "$XDG_SESSION_TYPE" = wayland ]; then
+            case $XDG_SESSION_TYPE-$DISTRIBUTION in
+            wayland-*)
                 eval "$(/usr/lib/systemd/user-environment-generators/30-systemd-environment-d-generator)"
-            fi
+                ;;
+            x11-opensuse*)
+                WINDOWMANAGER=true
+                . /etc/X11/xinit/xinitrc.common >&2
+                ;;
+            esac
             exec bash -l -c '\''
-                if [ "$XDG_SESSION_TYPE" = x11 ]; then
-                    case $DISTRIBUTION in
-                    opensuse*) ;;
-                    *) . "$HOME/.xprofile" ;;
-                    esac
+                case $XDG_SESSION_TYPE-$DISTRIBUTION in
+                wayland-* | x11-opensuse*) ;;
+                *)
+                    . "$HOME/.xprofile"
                     for script in /etc/X11/Xsession.d/70im-config_launch \
                             /etc/X11/xinit/xinitrc.d/50-xinput.sh; do
                         if [ -r "$script" ]; then . "$script" >&2; fi
                     done
-                fi
+                    ;;
+                esac
                 env'\''' 2>> "$results/login.log" |
         grep -E '^(GTK_IM_MODULE|QT_IM_MODULE|XMODIFIERS|INPUT_METHOD)=' | sort
 }

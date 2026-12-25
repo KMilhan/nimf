@@ -38,6 +38,7 @@ fedora)
 opensuse*)
     # Package names, since zypper does not find every file in the repositories.
     zypper --non-interactive install --no-recommends \
+        xinit \
         kwin6 xwayland xorg-x11-server-Xvfb xprop xkbcomp ibus dbus-1-daemon glib2-tools \
         wayland-devel libcap-progs glibc-locale libqt5-qtwayland qt6-wayland gtk3-immodule-xim \
         binutils findutils shadow dconf gsettings-backend-dconf systemd \
