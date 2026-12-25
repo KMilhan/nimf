@@ -4,6 +4,7 @@
  * or "failed" on standard output:
  *   engine NAME MILLISECONDS   select the global engine within a time limit
  *   focus                      create an input context and focus it
+ *   purpose NUMBER             set the IBusInputPurpose of the focused field
  *   tap CODE...                press and release keys by their evdev codes
  *
  * Standard error logs the text, the preedit and whether each key was handled. */
@@ -146,7 +147,16 @@ run_command (gchar **words)
     return set_engine (words[1], (gint) g_ascii_strtoll (words[2], NULL, 10));
   if (count == 1 && strcmp (words[0], "focus") == 0)
     return focus ();
-  if (count < 2 || context == NULL || strcmp (words[0], "tap") != 0)
+  if (count < 2 || context == NULL)
+    return FALSE;
+  if (count == 2 && strcmp (words[0], "purpose") == 0)
+  {
+    ibus_input_context_set_content_type (context,
+                                         (guint) g_ascii_strtoull (words[1], NULL, 10),
+                                         IBUS_INPUT_HINT_NONE);
+    return TRUE;
+  }
+  if (strcmp (words[0], "tap") != 0)
     return FALSE;
   for (guint i = 1; i < count; i++)
     if (!tap (words[i]))

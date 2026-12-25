@@ -120,12 +120,26 @@ case_release_after_focus_change() {
     expect_text '한 ' 'composes again after the focus returns'
 }
 
+# The toolkit tells the compositor, which tells the daemon.
+case_password_field() {
+    kill "$probe_pid" 2>/dev/null
+    wait "$probe_pid" 2>/dev/null
+    if start_probe nimfx-entry-probe PROBE_PASSWORD=purpose \
+        GTK_IM_MODULE=wayland GDK_BACKEND=wayland; then
+        sleep 0.5
+        case_password 'input method protocol'
+    else
+        fail 'the password window did not get the focus'
+    fi
+}
+
 # run_wayland_cases told|untold
 run_wayland_cases() {
     case_composition
     case_repeat
     case_click_while_composing "$1"
     case_release_after_focus_change
+    case_password_field
     if kill -0 "$nimfx_pid" 2>/dev/null; then
         pass 'the daemon survives'
     else

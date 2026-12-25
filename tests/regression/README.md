@@ -23,9 +23,9 @@ to a new `build/regression-<distribution>-*` directory.
 | `migration` | moving from Fcitx5, IBus and Nimf: removal of the old packages, copied settings, old settings in the home directory, the variables of a new Wayland or X11 login, and typing with the old Korean layout |
 | `unit` | `make check` with the distribution's libraries, `update-version.sh` |
 | `daemon` | start without a display, XIM registration in plain X11, clean exit |
-| `ibus` | the IBus engine without a daemon, with a daemon that starts late, and after a restart: start time, composition, tray icon |
-| `toolkits` | typing Hangul into GTK3, GTK4, Qt5 and Qt6 programs on Wayland and X11, and through XIM. Then `Ctrl+Alt+J` and Japanese with the Mozc of the distribution |
-| `kwin` | composition, key repeat, clicks and focus changes in KWin with input-method-v1, and with a daemon that KWin did not start |
+| `ibus` | the IBus engine without a daemon, with a daemon that starts late, and after a restart: start time, composition, password fields, tray icon |
+| `toolkits` | typing Hangul into GTK3, GTK4, Qt5 and Qt6 programs on Wayland and X11, and through XIM. Password fields, except through XIM, and password prompts in VTE terminals. Then `Ctrl+Alt+J` and Japanese with the Mozc of the distribution |
+| `kwin` | composition, key repeat, clicks, focus changes and password fields in KWin with input-method-v1, and with a daemon that KWin did not start |
 | `sway` | the same in sway with input-method-v2 |
 
 The `migration` suite runs the commands of [INSTALL.md](../../INSTALL.md), so it

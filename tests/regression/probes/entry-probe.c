@@ -1,7 +1,11 @@
 /* A GTK4 entry that logs what an input method does to it.
  *
  * Return moves the focus to a button while the key is still down, which turns
- * the text input off, as a search box or a chat window does. */
+ * the text input off, as a search box or a chat window does.
+ *
+ * With PROBE_PASSWORD=purpose or PROBE_PASSWORD=hidden, the entry takes a
+ * password and a plain entry follows it. "hidden" only hides the text, and F2
+ * shows it. */
 #include <gtk/gtk.h>
 #include <stdio.h>
 
@@ -35,6 +39,8 @@ on_key_pressed (GtkEventControllerKey *controller, guint keyval, guint keycode,
 
   if (keyval == GDK_KEY_Return)
     gtk_widget_grab_focus (button);
+  if (keyval == GDK_KEY_F2)
+    gtk_entry_set_visibility (GTK_ENTRY (entry), TRUE);
 
   /* Nothing here may activate the button. */
   return keyval == GDK_KEY_Return;
@@ -63,8 +69,17 @@ on_focus_changed (GtkWindow *window, GParamSpec *pspec, gpointer data)
 }
 
 static void
+log_entry (GtkWidget *widget)
+{
+  g_signal_connect (widget, "changed", G_CALLBACK (on_changed), NULL);
+  g_signal_connect (gtk_editable_get_delegate (GTK_EDITABLE (widget)),
+                    "preedit-changed", G_CALLBACK (on_preedit_changed), NULL);
+}
+
+static void
 on_activate (GtkApplication *app, gpointer data)
 {
+  const char         *password = g_getenv ("PROBE_PASSWORD");
   GtkWidget          *window = gtk_application_window_new (app);
   GtkWidget          *box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 20);
   GtkEventController *keys = gtk_event_controller_key_new ();
@@ -73,6 +88,17 @@ on_activate (GtkApplication *app, gpointer data)
   entry = gtk_entry_new ();
   button = gtk_button_new_with_label ("button");
   gtk_box_append (GTK_BOX (box), entry);
+  if (password != NULL)
+  {
+    GtkWidget *plain = gtk_entry_new ();
+
+    if (g_str_equal (password, "purpose"))
+      gtk_entry_set_input_purpose (GTK_ENTRY (entry), GTK_INPUT_PURPOSE_PASSWORD);
+    else
+      gtk_entry_set_visibility (GTK_ENTRY (entry), FALSE);
+    gtk_box_append (GTK_BOX (box), plain);
+    log_entry (plain);
+  }
   gtk_box_append (GTK_BOX (box), button);
   gtk_window_set_title (GTK_WINDOW (window), "nimfx-entry-probe");
   gtk_window_set_decorated (GTK_WINDOW (window), FALSE);
@@ -84,9 +110,7 @@ on_activate (GtkApplication *app, gpointer data)
   g_signal_connect (keys, "key-released", G_CALLBACK (on_key_released), NULL);
   gtk_widget_add_controller (window, keys);
 
-  g_signal_connect (entry, "changed", G_CALLBACK (on_changed), NULL);
-  g_signal_connect (gtk_editable_get_delegate (GTK_EDITABLE (entry)),
-                    "preedit-changed", G_CALLBACK (on_preedit_changed), NULL);
+  log_entry (entry);
   g_signal_connect (window, "notify::is-active", G_CALLBACK (on_focus_changed), NULL);
   g_signal_connect (window, "notify::focus-widget", G_CALLBACK (on_focus_changed), NULL);
 

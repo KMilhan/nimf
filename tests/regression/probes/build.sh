@@ -30,6 +30,15 @@ read -r -a flags <<< "$(pkg-config --cflags --libs gtk+-3.0)"
 "${CC:-cc}" -O1 -Wall -Wextra "$src/probes/entry-probe-gtk3.c" \
     -o "$out/nimfx-entry-probe-gtk3" "${flags[@]}"
 
+# Ubuntu 22.04 has VTE only for GTK3.
+for version in 3 4; do
+    if [[ $version == 3 ]]; then vte='vte-2.91'; else vte='vte-2.91-gtk4'; fi
+    pkg-config --exists "$vte" || continue
+    read -r -a flags <<< "$(pkg-config --cflags --libs "$vte")"
+    "${CC:-cc}" -O1 -Wall -Wextra "$src/probes/terminal-probe.c" \
+        -o "$out/nimfx-terminal-probe-gtk$version" "${flags[@]}"
+done
+
 # build_qt_probe VERSION QMAKE. Ubuntu 22.04 has no pkg-config files for Qt6.
 build_qt_probe() {
     mkdir "$work/qt$1"

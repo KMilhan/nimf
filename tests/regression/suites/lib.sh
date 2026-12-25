@@ -104,12 +104,13 @@ inject() {
     read -r -t 30 -u 4 reply && [[ $reply == ok ]]
 }
 
-# start_probe PROGRAM [ENVIRONMENT...]
+# start_probe PROGRAM [ENVIRONMENT...]: probe_arguments go to the program.
+probe_arguments=()
 start_probe() {
     local program=$1
     shift
     probe_log=$results/$program.log
-    env "$@" "$program" > "$probe_log" 2> "$results/$program-stderr.log" &
+    env "$@" "$program" "${probe_arguments[@]}" > "$probe_log" 2> "$results/$program-stderr.log" &
     probe_pid=$!
     probe_mark=0
     pids+=("$probe_pid")
@@ -129,9 +130,47 @@ expect_text() {
     if wait_for 5 text_is "$1"; then pass "$2"; else fail "$2: expected '$1', got '$(last_text)'"; fi
 }
 
+# case_password NAME: for a probe with PROBE_PASSWORD, whose first entry has the
+# focus. The programs show dots, but the probe logs the real text.
+case_password() {
+    inject tap $KEY_G $KEY_K $KEY_S
+    # A hotkey, which must not add a space to the password.
+    inject down $KEY_LEFTSHIFT
+    inject tap $KEY_SPACE
+    inject up $KEY_LEFTSHIFT
+    sleep 0.3
+    expect_text 'gks' "$1: types plain keys into a password field"
+    mark
+    inject tap $KEY_TAB
+    sleep 0.3
+    inject tap $KEY_G $KEY_K $KEY_S
+    wait_for 5 logged 'preedit 한' || fail "$1: no preedit after the password field"
+    inject tap $KEY_SPACE
+    expect_text '한 ' "$1: composes again after the password field"
+}
+
+# case_show_password NAME: after case_password, for a probe that shows the
+# password on F2.
+case_show_password() {
+    inject down $KEY_LEFTSHIFT
+    inject tap $KEY_TAB
+    inject up $KEY_LEFTSHIFT
+    sleep 0.3
+    inject tap $KEY_F2
+    mark
+    inject tap $KEY_G $KEY_K $KEY_S
+    if wait_for 5 logged 'preedit 한'; then
+        pass "$1: composes in a password field that shows its text"
+    else
+        fail "$1: no preedit in a password field that shows its text"
+    fi
+    inject tap $KEY_SPACE
+}
+
 # evdev key codes
 KEY_BACKSPACE=14
 KEY_TAB=15
+KEY_F2=60
 KEY_G=34
 KEY_I=23
 KEY_J=36

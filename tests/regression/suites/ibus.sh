@@ -43,7 +43,8 @@ tray_icon() {
             org.kde.StatusNotifierItem IconName 2> /dev/null
     done
 }
-shows_hangul() { [[ $(tray_icon) == "(<'nimfx-libhangul'>,)" ]]; }
+shows() { [[ $(tray_icon) == "(<'$1'>,)" ]]; }
+shows_hangul() { shows nimfx-libhangul; }
 
 # check_composition NAME TEXT: types without a focus change since the last start.
 check_composition() {
@@ -82,7 +83,28 @@ fi
 start_nimfx
 check_composition 'late daemon' '한 '
 
+inject purpose 8 # IBUS_INPUT_PURPOSE_PASSWORD
+if wait_for 5 shows nimfx-system-keyboard; then
+    pass 'password field: the tray shows the system keyboard'
+else
+    fail "password field: the tray shows $(tray_icon)"
+fi
+mark
+inject tap $KEY_G
+if logged 'key g unhandled'; then
+    pass 'password field: keys reach the program'
+else
+    fail 'password field: the engine takes the keys'
+fi
+
+# The new daemon learns about the password field too.
 kill -TERM "$nimfx_pid"
 wait "$nimfx_pid" 2> /dev/null
 start_nimfx
+if wait_for 10 shows nimfx-system-keyboard; then
+    pass 'restarted daemon: the tray shows the system keyboard'
+else
+    fail "restarted daemon: the tray shows $(tray_icon)"
+fi
+inject purpose 0
 check_composition 'restarted daemon' '한 한 '
