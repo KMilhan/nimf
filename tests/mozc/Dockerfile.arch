@@ -1,7 +1,7 @@
 FROM docker.io/library/archlinux:latest
 
 RUN pacman -Syu --noconfirm --needed \
-    base-devel git curl python glib2-devel gettext gtk3 gtk4 qt6-base \
+    base-devel git curl python glib2-devel gettext gtk3 gtk4 qt5-base qt6-base \
     librsvg noto-fonts-cjk libhangul librime \
     libxkbcommon libxkbfile wayland wayland-protocols \
     gtk-doc xorg-server-xvfb xorg-xauth xorg-xdpyinfo xdotool \

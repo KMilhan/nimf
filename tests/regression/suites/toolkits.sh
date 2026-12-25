@@ -1,5 +1,5 @@
 #!/bin/bash
-# Types Hangul into real GTK3, GTK4 and Qt6 programs through the installed
+# Types Hangul into real GTK3, GTK4, Qt5 and Qt6 programs through the installed
 # input modules and XIM. This finds modules that a distribution's toolkit does
 # not load, for example because of a wrong directory or a private Qt ABI.
 set -uo pipefail
@@ -43,6 +43,8 @@ check 'GTK4 on X11' nimfx-entry-probe GTK_IM_MODULE=nimfx GDK_BACKEND=x11
 check 'GTK3 on Wayland' nimfx-entry-probe-gtk3 GTK_IM_MODULE=nimfx GDK_BACKEND=wayland
 check 'GTK3 on X11' nimfx-entry-probe-gtk3 GTK_IM_MODULE=nimfx GDK_BACKEND=x11
 check 'GTK3 through XIM' nimfx-entry-probe-gtk3 GTK_IM_MODULE=xim GDK_BACKEND=x11 XMODIFIERS=@im=nimfx
+check 'Qt5 on X11' nimfx-entry-probe-qt5 QT_IM_MODULE=nimfx QT_QPA_PLATFORM=xcb
+check 'Qt5 on Wayland' nimfx-entry-probe-qt5 QT_IM_MODULE=nimfx QT_QPA_PLATFORM=wayland
 check 'Qt6 on X11' nimfx-entry-probe-qt6 QT_IM_MODULE=nimfx QT_QPA_PLATFORM=xcb
 check 'Qt6 on Wayland' nimfx-entry-probe-qt6 QT_IM_MODULE=nimfx QT_QPA_PLATFORM=wayland
 

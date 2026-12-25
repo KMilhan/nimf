@@ -89,6 +89,10 @@ set_up_desktop() {
         ;;
     *)
         turn_on_variables
+        case $ID in
+        fedora) follow '.config/imsettings' ;;
+        opensuse*) follow '>> ~/.profile' ;;
+        esac
         (cd ../../.. && follow 'cp debian/nimfx-autostart.desktop')
         ;;
     esac
@@ -96,11 +100,15 @@ set_up_desktop() {
 
 # login_variables SESSION_TYPE: what a program sees after a login. In a Wayland
 # session, systemd reads environment.d before the login shell runs. In an X11
-# session, the display manager reads .xprofile after it. The scripts that Debian
-# runs for X11 come last.
+# session, most display managers read .xprofile after it. LightDM on openSUSE
+# does not. The scripts that Debian and Fedora run for X11 come last. The script
+# on Fedora changes a setting. In the default backend, that would start a dconf
+# service that keeps the home directory of this case for the next one.
 login_variables() {
     # shellcheck disable=SC2016
     env -i HOME="$HOME" USER=tester SHELL=/bin/bash PATH=/usr/bin:/bin LANG=C.UTF-8 \
+        DBUS_SESSION_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS" \
+        GSETTINGS_BACKEND="$GSETTINGS_BACKEND" DISTRIBUTION="$ID" \
         XDG_SESSION_TYPE="$1" XDG_CURRENT_DESKTOP=KDE bash -c '
             set -a
             if [ -r /etc/environment ]; then . /etc/environment; fi
@@ -109,10 +117,14 @@ login_variables() {
             fi
             exec bash -l -c '\''
                 if [ "$XDG_SESSION_TYPE" = x11 ]; then
-                    . "$HOME/.xprofile"
-                    if [ -r /etc/X11/Xsession.d/70im-config_launch ]; then
-                        . /etc/X11/Xsession.d/70im-config_launch
-                    fi
+                    case $DISTRIBUTION in
+                    opensuse*) ;;
+                    *) . "$HOME/.xprofile" ;;
+                    esac
+                    for script in /etc/X11/Xsession.d/70im-config_launch \
+                            /etc/X11/xinit/xinitrc.d/50-xinput.sh; do
+                        if [ -r "$script" ]; then . "$script" >&2; fi
+                    done
                 fi
                 env'\''' 2>> "$results/login.log" |
         grep -E '^(GTK_IM_MODULE|QT_IM_MODULE|XMODIFIERS|INPUT_METHOD)=' | sort
@@ -149,10 +161,10 @@ check_login() {
         # im-config does not change a file that it did not write.
         if command -v im-config > /dev/null; then echo 'run_im nimf' > "$HOME/.xinputrc"; fi
     fi
-    set_up_desktop
-    if [[ $(login_variables wayland) == "$selects_nimfx" ]]; then
-        fail "$1: the old settings have no effect, so this test proves nothing"
+    if [[ $(login_variables wayland) != *"XMODIFIERS=@im=$1" ]]; then
+        fail "$1: the old settings do not select $1, so this test proves nothing"
     fi
+    set_up_desktop
     remove_old_settings
     for type in wayland x11; do
         variables=$(login_variables "$type")
@@ -277,25 +289,21 @@ use_home from-fcitx5
 check_login fcitx5
 check_rime fcitx5
 stop_session
-if [[ $(kwin_wayland --version) != 'kwin 6.'* ]]; then
-    echo "NOTE $suite: no KDE case, since the guide covers Plasma 6 only"
+# KWin started Fcitx5 before. This program ignores the variables.
+# shellcheck disable=SC2016
+printf '%s\n' '[Wayland]' 'InputMethod[$e]=/usr/share/applications/org.fcitx.Fcitx5.desktop' \
+    > "$XDG_CONFIG_HOME/kwinrc"
+follow 'kwriteconfig6'
+gsettings set org.nimfx.engines.nimfx-rime active-engine false
+rm -f "$XDG_RUNTIME_DIR/nimfx/socket"
+if ! start_kwin wayland-migration-kde 800 600 || ! start_injector; then
+    fail 'KWin did not start'
+elif ! wait_for 20 test -S "$XDG_RUNTIME_DIR/nimfx/socket"; then
+    fail 'fcitx5: KWin does not start nimfx'
+elif ! start_probe nimfx-entry-probe GTK_IM_MODULE=wayland GDK_BACKEND=wayland; then
+    fail 'the window did not get the focus'
 else
-    # KWin started Fcitx5 before. This program ignores the variables.
-    # shellcheck disable=SC2016
-    printf '%s\n' '[Wayland]' 'InputMethod[$e]=/usr/share/applications/org.fcitx.Fcitx5.desktop' \
-        > "$XDG_CONFIG_HOME/kwinrc"
-    follow 'kwriteconfig6'
-    gsettings set org.nimfx.engines.nimfx-rime active-engine false
-    rm -f "$XDG_RUNTIME_DIR/nimfx/socket"
-    if ! start_kwin wayland-migration-kde 800 600 || ! start_injector; then
-        fail 'KWin did not start'
-    elif ! wait_for 20 test -S "$XDG_RUNTIME_DIR/nimfx/socket"; then
-        fail 'fcitx5: KWin does not start nimfx'
-    elif ! start_probe nimfx-entry-probe GTK_IM_MODULE=wayland GDK_BACKEND=wayland; then
-        fail 'the window did not get the focus'
-    else
-        sleep 1
-        inject tap $KEY_HANGUL
-        type_keys '한 ' 'fcitx5: KWin passes the input to nimfx' "${dubeolsik_han[@]}"
-    fi
+    sleep 1
+    inject tap $KEY_HANGUL
+    type_keys '한 ' 'fcitx5: KWin passes the input to nimfx' "${dubeolsik_han[@]}"
 fi

@@ -30,12 +30,16 @@ read -r -a flags <<< "$(pkg-config --cflags --libs gtk+-3.0)"
 "${CC:-cc}" -O1 -Wall -Wextra "$src/probes/entry-probe-gtk3.c" \
     -o "$out/nimfx-entry-probe-gtk3" "${flags[@]}"
 
-# Ubuntu 22.04 has no pkg-config files for Qt6.
-qmake=$(command -v qmake6 || command -v qmake-qt6)
-cat > "$work/probe.pro" <<EOF
+# build_qt_probe VERSION QMAKE. Ubuntu 22.04 has no pkg-config files for Qt6.
+build_qt_probe() {
+    mkdir "$work/qt$1"
+    cat > "$work/qt$1/probe.pro" <<EOF
 QT += widgets
-TARGET = nimfx-entry-probe-qt6
-SOURCES = $src/probes/entry-probe-qt6.cpp
+TARGET = nimfx-entry-probe-qt$1
+SOURCES = $src/probes/entry-probe-qt.cpp
 EOF
-(cd "$work" && "$qmake" probe.pro > /dev/null && make -s)
-install -m 755 "$work/nimfx-entry-probe-qt6" "$out/"
+    (cd "$work/qt$1" && "$2" probe.pro > /dev/null && make -s)
+    install -m 755 "$work/qt$1/nimfx-entry-probe-qt$1" "$out/"
+}
+build_qt_probe 5 "$(command -v qmake-qt5 /usr/lib/qt5/bin/qmake | head -n 1)"
+build_qt_probe 6 "$(command -v qmake6 qmake-qt6 | head -n 1)"

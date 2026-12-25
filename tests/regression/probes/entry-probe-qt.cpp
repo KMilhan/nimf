@@ -1,4 +1,4 @@
-/* A Qt6 entry that logs what an input method does to it. */
+/* A Qt entry that logs what an input method does to it. */
 #include <QApplication>
 #include <QInputMethodEvent>
 #include <QLineEdit>

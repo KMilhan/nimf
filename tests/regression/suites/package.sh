@@ -28,7 +28,7 @@ for pattern in \
     /bin/nimfx /bin/nimfx-settings /bin/nimfx-settings-wrapper \
     '/libnimfx\.so\.1' /nimfx/nimfx.h /pkgconfig/nimfx.pc \
     /immodules/im-nimfx-gtk3.so /immodules/libim-nimfx-gtk4.so \
-    /platforminputcontexts/libqt6im-nimfx.so \
+    /platforminputcontexts/libqt{5,6}im-nimfx.so \
     /nimfx-ibus /ibus/component/nimfx.xml \
     /modules/libnimfx-{system-keyboard,libhangul,rime,mozc}.so \
     /services/libnimfx-{candidate,indicator,nim,preedit-window,wayland,xim}.so \
@@ -106,9 +106,29 @@ else
     pass 'Mozc is enabled by default'
 fi
 
-qt_plugins=$( (qmake6 -query QT_INSTALL_PLUGINS || qmake-qt6 -query QT_INSTALL_PLUGINS) 2>/dev/null)
-if [[ -e $qt_plugins/platforminputcontexts/libqt6im-nimfx.so ]]; then
-    pass "the Qt6 plugin is in $qt_plugins"
+# check_qt_plugin VERSION QMAKE
+check_qt_plugin() {
+    local plugins
+    plugins=$("$2" -query QT_INSTALL_PLUGINS)
+    if [[ -e $plugins/platforminputcontexts/libqt$1im-nimfx.so ]]; then
+        pass "the Qt$1 plugin is in $plugins"
+    else
+        fail "Qt$1 looks for plugins in '$plugins'"
+    fi
+}
+check_qt_plugin 5 "$(command -v qmake-qt5 /usr/lib/qt5/bin/qmake | head -n 1)"
+check_qt_plugin 6 "$(command -v qmake6 qmake-qt6 | head -n 1)"
+
+# Most desktops no longer need Qt5, so the package must not install it.
+case $format in
+deb) requires=$(dpkg-query -W -f '${Depends}' nimfx) ;;
+rpm) requires=$(rpm -q --requires nimfx) ;;
+arch) requires=$(pacman -Qi nimfx | sed -n '/^Depends On/p') ;;
+esac
+if [[ -z $requires ]]; then
+    fail 'cannot read the dependencies of the package'
+elif grep -iE 'qt5|qtbase5' <<< "$requires"; then
+    fail 'the package depends on Qt5'
 else
-    fail "Qt6 looks for plugins in '$qt_plugins'"
+    pass 'the package does not depend on Qt5'
 fi

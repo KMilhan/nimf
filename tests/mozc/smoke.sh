@@ -5,7 +5,7 @@ export GDK_BACKEND=x11 QT_QPA_PLATFORM=xcb GSK_RENDERER=cairo
 
 {
     cat /etc/os-release
-    pkg-config --modversion gtk+-3.0 gtk4 Qt6Core
+    pkg-config --modversion gtk+-3.0 gtk4 Qt5Core Qt6Core
     cc --version
     mozc_emacs_helper < /dev/null
     if command -v pacman >/dev/null; then pacman -Q; else dpkg-query -W; fi
@@ -34,7 +34,7 @@ if ! env XDG_CONFIG_HOME="$profile/config" XDG_RUNTIME_DIR="$profile/runtime" \
     echo "FAIL missing helper"
     status=1
 fi
-for toolkit in gtk3 gtk4 qt6; do
+for toolkit in gtk3 gtk4 qt5 qt6; do
     profile=$(mktemp -d "/tmp/mozc-$toolkit-XXXXXX")
     mkdir -m 700 "$profile/config" "$profile/runtime"
     if env NIMFX_TEST_CSD=1 XDG_CONFIG_HOME="$profile/config" XDG_RUNTIME_DIR="$profile/runtime" \

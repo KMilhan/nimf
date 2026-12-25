@@ -38,7 +38,9 @@ for version in 3 4; do
     read -r -a flags <<< "$(pkg-config --cflags --libs "$package")"
     "${CC:-cc}" "${cflags[@]}" -Wall -Wextra tests/mozc/gtk-probe.c -o /usr/local/bin/nimfx-gtk$version-probe "${flags[@]}" "${ldflags[@]}"
 done
-read -r -a flags <<< "$(pkg-config --cflags --libs Qt6Widgets)"
-"${CXX:-c++}" "${cxxflags[@]}" -Wall -Wextra -fPIC tests/mozc/qt-probe.cpp -o /usr/local/bin/nimfx-qt6-probe "${flags[@]}" "${ldflags[@]}"
+for version in 5 6; do
+    read -r -a flags <<< "$(pkg-config --cflags --libs "Qt${version}Widgets")"
+    "${CXX:-c++}" "${cxxflags[@]}" -Wall -Wextra -fPIC tests/mozc/qt-probe.cpp -o "/usr/local/bin/nimfx-qt$version-probe" "${flags[@]}" "${ldflags[@]}"
+done
 if ! id tester >/dev/null 2>&1; then useradd --create-home tester; fi
 install -d -o tester -g tester /results
