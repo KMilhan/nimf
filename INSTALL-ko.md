@@ -310,6 +310,19 @@ gsettings set org.nimfx.engines.nimfx-libhangul shortcuts-to-sys "['Hangul', '<S
 
 `Ctrl+Space`로 하려면 `<Control> space`라고 적습니다.
 
+### 비밀번호 입력란
+
+비밀번호 입력란에서는 시스템 키보드로 입력되고, 트레이 아이콘도 시스템 키보드로 바뀝니다. 이때 언어 전환 키는 동작하지 않습니다. 입력란을 벗어나면 쓰던 언어로 돌아옵니다.
+
+GNOME 터미널, Ptyxis처럼 VTE 라이브러리를 쓰는 터미널에서는 `sudo`, `su`, `ssh`가 비밀번호를 물을 때도 똑같이 동작합니다. 이때 `GTK_IM_MODULE`이 `nimfx`여야 합니다. 트레이 아이콘은 비밀번호의 첫 글자를 누를 때 바뀝니다.
+
+다음 경우에는 비밀번호를 입력하는 중인지 Nimfx가 알 수 없습니다. 직접 영어로 바꿔야 합니다.
+
+- Konsole, kitty, foot, Alacritty 같은 다른 터미널
+- tmux 안이나 `ssh`로 접속한 다른 컴퓨터에서 묻는 비밀번호
+- `sudo passwd`처럼 `sudo`로 실행한 프로그램이 묻는 비밀번호 (`sudo` 자신의 비밀번호는 괜찮습니다)
+- XIM을 쓰는 프로그램
+
 ## Fcitx5에서 옮기기
 
 이 순서로 합니다.

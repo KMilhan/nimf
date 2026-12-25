@@ -20,6 +20,7 @@ Nimfx는 리눅스에서 한국어, 일본어, 중국어를 입력하는 입력�
 - Wayland 모드의 JetBrains IDE처럼 GNOME을 통해서만 입력을 받는 앱을 위해 IBus 엔진을 추가했습니다.
 - 일본어 엔진을 Anthy에서 Mozc로 바꿨습니다.
 - 트레이 아이콘이 D-Bus의 StatusNotifierItem을 직접 사용하므로 `libayatana-appindicator`가 필요 없습니다.
+- 비밀번호 입력란에서는 시스템 키보드로 입력되고, 벗어나면 쓰던 언어로 돌아옵니다. GNOME 터미널, Ptyxis처럼 VTE를 쓰는 터미널에서 `sudo`, `su`, `ssh`가 비밀번호를 물을 때도 똑같이 동작합니다. 동작하지 않는 경우는 [INSTALL-ko.md](INSTALL-ko.md#비밀번호-입력란)에 있습니다.
 - GTK2 입력 모듈을 제거했습니다.
 
 ## 지원 범위

@@ -310,6 +310,19 @@ The first line adds the key to Korean. The second line adds the same key to the 
 
 For `Ctrl+Space`, write `<Control> space`.
 
+### Password fields
+
+In a password field, Nimfx types with the system keyboard, and the tray icon shows this. The language keys do nothing there. When you leave the field, your language comes back.
+
+This also works when `sudo`, `su` or `ssh` asks for a password in GNOME Terminal, Ptyxis or another terminal that uses the VTE library. `GTK_IM_MODULE` must be `nimfx` for this. The tray icon changes when you type the first letter of the password.
+
+In the cases below, Nimfx cannot see that a password is needed. Switch to English yourself:
+
+- Other terminals, such as Konsole, kitty, foot and Alacritty
+- Password prompts inside tmux, or on another computer that you reach through `ssh`
+- Programs that `sudo` starts, such as `sudo passwd` (the password of `sudo` itself works)
+- Programs that use XIM
+
 ## Moving from Fcitx5
 
 Do the steps in this order:

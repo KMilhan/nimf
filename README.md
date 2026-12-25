@@ -18,6 +18,7 @@ This project is based on the work of the [HamoniKR Team](https://hamonikr.org), 
 - An IBus engine reaches apps that accept input only through GNOME, such as JetBrains IDEs in Wayland mode.
 - Mozc replaces Anthy as the Japanese engine.
 - The tray icon uses StatusNotifierItem over D-Bus and no longer needs `libayatana-appindicator`.
+- Password fields use the system keyboard, and your language comes back when you leave them. This also works when `sudo`, `su` or `ssh` asks for a password in GNOME Terminal, Ptyxis and other VTE terminals. [INSTALL.md](INSTALL.md#password-fields) lists the cases that do not work.
 - The GTK2 input module is gone.
 
 ## What it supports
